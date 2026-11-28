@@ -327,9 +327,21 @@ def patch_page(text):
         "set notifications")
 
     # bell in the bottom bar (done BEFORE inserting new code, so the anchors stay unique)
+    old_iife = ('(() => { const nextCleared = myNotifications.length; setClearedNotifCount(nextCleared); '
+                'if (typeof window !== "undefined") { try { window.localStorage.setItem(getNotifClearKey(user), '
+                'String(nextCleared)); } catch {} } })()')
+    if old_iife in text:                       # the earlier "cleared count" attempt: replaced by the new logic
+        text = replace_once(text, old_iife, "", "old clear-count statement")
+    old_def = "const unreadNotifCount = Math.max(0, myNotifications.length - clearedNotifCount);"
+    if old_def in text:
+        text = replace_once(text, old_def, "", "old unread count")
     text = replace_once(text, "setShowNotificationsModal(true);", "openNotifications();", "bell onClick")
-    text = replace_once(text, "{user && myNotifications.length > 0 && (", "{user && unreadCount > 0 && (", "badge condition")
-    text = replace_once(text, "{myNotifications.length}", "{unreadCount > 99 ? '99+' : unreadCount}", "badge number")
+    if "{user && unreadNotifCount > 0 && (" in text:
+        text = replace_once(text, "{user && unreadNotifCount > 0 && (", "{user && unreadCount > 0 && (", "badge condition")
+        text = replace_once(text, "{unreadNotifCount}", "{unreadCount > 99 ? '99+' : unreadCount}", "badge number")
+    else:
+        text = replace_once(text, "{user && myNotifications.length > 0 && (", "{user && unreadCount > 0 && (", "badge condition")
+        text = replace_once(text, "{myNotifications.length}", "{unreadCount > 99 ? '99+' : unreadCount}", "badge number")
 
     # states + effects (before the main mount effect; all states they use are declared above it)
     text = sub_once(text, r"(\n)(  useEffect\(\(\) => \{\n    setMounted\(true\);)",
@@ -380,6 +392,8 @@ def main():
     page.write_text(new_text, encoding="utf-8")
     print("Done.")
     print(f"  updated : {page}   (backup: {bak})")
+    if (page.parent / "rupel-theme.css").exists():
+        print("Light mode detected -> also run:  python3 install_light_mode.py --regen")
     print("Next: npx tsc --noEmit   then reload the site")
     print("Undo any time: python3 install_notifications.py --undo")
 
