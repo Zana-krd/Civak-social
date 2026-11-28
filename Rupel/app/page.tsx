@@ -29,6 +29,11 @@ import {
   Compass,
   Sun,
   Moon,
+  Settings,
+  User,
+  ChevronDown,
+  Ban,
+  ShieldCheck,
 } from 'lucide-react';
 
 const supabase = createClient(
@@ -136,6 +141,19 @@ const t = {
     notifRepost: 'postek ji nû ve weşand',
     notifFollow: 'dest bi şopandina te kir',
     noFollowList: 'Hîn ti kes tune.',
+    sbBadgeActive: 'Çalak',
+    sbBadgeNew: 'Nûhatî',
+    sbProfile: 'Rûpela min / Profîl',
+    sbAccount: 'Hesab',
+    sbLangTranslate: 'Ziman û Werger',
+    sbFeedPrefs: 'Tercîhên Feedê',
+    sbBlocked: 'Lîsteya Astengkirinê',
+    sbLightMode: 'Moda Ronî',
+    sbPrivacy: 'Parastina Nehêniyê',
+    sbHelp: 'Navenda Alîkariyê',
+    sbTerms: 'Şertên Xizmetê',
+    sbCookies: 'Cookies',
+    sbLogout: 'Derkeve',
     suggestedTitle: 'Kesên ku dibe ku tu bişopînî',
     suggestedMutual: '{count} şopînerên hevpar',
     error: 'Çewtiyek çêbû: ',
@@ -215,6 +233,19 @@ const t = {
     notifRepost: 'بابەتێکی دووبارە بڵاوکردەوە',
     notifFollow: 'دەستی کرد بە شوێنکەوتنت',
     noFollowList: 'هیچ کەسێک نییە.',
+    sbBadgeActive: 'چالاک',
+    sbBadgeNew: 'نوێ',
+    sbProfile: 'پەڕەی من / پڕۆفایل',
+    sbAccount: 'هەژمار',
+    sbLangTranslate: 'زمان و وەرگێڕان',
+    sbFeedPrefs: 'ڕێکخستنی فید',
+    sbBlocked: 'لیستی بلۆککراوەکان',
+    sbLightMode: 'دۆخی ڕووناک',
+    sbPrivacy: 'پاراستنی تایبەتمەندی',
+    sbHelp: 'ناوەندی یارمەتی',
+    sbTerms: 'مەرجەکانی خزمەتگوزاری',
+    sbCookies: 'کووکیز',
+    sbLogout: 'دەرچوون',
     suggestedTitle: 'کەسانی پێشنیارکراو',
     suggestedMutual: '{count} شوێنکەوتووی هاوبەش',
     error: 'هەڵەیەک ڕوویدا: ',
@@ -241,6 +272,28 @@ const renderBrandLogo = (label: string) => {
   }
   return <>{label}</>;
 };
+
+// Small inline icons for the sidebar (no extra icon-library version risk)
+const SbAccountIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="10" r="3" />
+    <path d="M6.2 18.2a6 6 0 0 1 11.6 0" />
+  </svg>
+);
+const SbSlidersIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+    <path d="M1 14h6M9 8h6M17 16h6" />
+  </svg>
+);
+const SbHelpIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4" />
+    <path d="M12 17.5h.01" />
+  </svg>
+);
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
@@ -407,6 +460,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [editFullName, setEditFullName] = useState('');
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [sidebarSettingsOpen, setSidebarSettingsOpen] = useState(true);
   const [activeSection, setActiveSection] = useState<
     'feed' | 'bookmarks' | 'profile' | 'settings'
   >('feed');
@@ -1895,197 +1949,281 @@ aria-label={dict.searchPlaceholder}
       </header>
 
       {/* Lîsteya Alî (Sidebar Drawer) */}
-      {isSidebarOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          <div
-            onClick={() => setIsSidebarOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
-          />
+      {isSidebarOpen &&
+        (() => {
+          const sbName = profile?.full_name || (user ? getUsername(user) : dict.title);
+          const sbHandle = user ? `@${profile?.username || getUsername(user)}` : '';
+          const sbAvatar = profile?.avatar_url || (profile?.id === user?.id ? avatarUrl : '');
+          const sbCreated = Date.parse(String(profile?.created_at || user?.created_at || ''));
+          const sbMyPosts = user ? posts.filter((p: any) => isPostOwnedByCurrentUser(p)).length : 0;
+          const sbIsNew =
+            Number.isFinite(sbCreated) &&
+            Date.now() - sbCreated < 30 * 24 * 60 * 60 * 1000 &&
+            sbMyPosts < 20;
+          const sbClose = () => setIsSidebarOpen(false);
+          const sbRow =
+            'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold text-gray-200 hover:bg-gray-900 transition text-start';
+          const sbSub =
+            'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-gray-900 transition text-start';
+          return (
+            <div className="fixed inset-0 z-50 flex">
+              <div onClick={sbClose} className="fixed inset-0 bg-black/60 backdrop-blur-xs" />
 
-          <aside className="relative w-72 max-w-[80vw] bg-gray-950 border-e border-gray-800 h-full p-5 flex flex-col justify-between z-10 shadow-2xl">
-            <div className="space-y-5">
-              <div className="flex items-center justify-between border-b border-gray-800 pb-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 bg-amber-500/15 border border-amber-500/40 rounded-full flex items-center justify-center text-sm font-bold text-amber-400 overflow-hidden shrink-0">
-                    {(profile?.avatar_url || (profile?.id === user?.id ? avatarUrl : "")) ? (
-                  <img
-                    src={profile?.avatar_url || (profile?.id === user?.id ? avatarUrl : "")}
-                        alt="Avatar"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span>
-                        {(profile?.full_name || 'Zana Ibrahim').charAt(0)}
+              <aside className="relative w-80 max-w-[88vw] bg-gray-950 border-e border-gray-800 h-full flex flex-col z-10 shadow-2xl">
+                {/* Header (fixed) */}
+                <div className="shrink-0 p-5 pb-3 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-14 h-14 bg-amber-500/15 border border-amber-500/40 rounded-full flex items-center justify-center text-xl font-bold text-amber-400 overflow-hidden shrink-0">
+                        {sbAvatar ? (
+                          <img src={sbAvatar} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <span>{String(sbName || 'R').charAt(0).toUpperCase()}</span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <p dir="auto" className="font-bold text-white text-base truncate">
+                            {sbName}
+                          </p>
+                          {user && (
+                            <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
+                              ✦ {sbIsNew ? dict.sbBadgeNew : dict.sbBadgeActive}
+                            </span>
+                          )}
+                        </div>
+                        {sbHandle && (
+                          <p dir="auto" className="text-sm text-amber-400 truncate">
+                            {sbHandle}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={sbClose}
+                      aria-label={dict.cancel}
+                      className="shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {user && (
+                    <div className="flex items-center gap-5 text-sm px-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewedAuthor(null);
+                          setActiveSection('profile');
+                          setFollowModalType('followers');
+                          sbClose();
+                        }}
+                        className="hover:underline"
+                      >
+                        <span className="font-bold text-amber-400">{sidebarFollowersCount}</span>{' '}
+                        <span className="text-gray-400">{dict.followersLabel}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewedAuthor(null);
+                          setActiveSection('profile');
+                          setFollowModalType('following');
+                          sbClose();
+                        }}
+                        className="hover:underline"
+                      >
+                        <span className="font-bold text-amber-400">{sidebarFollowingCount}</span>{' '}
+                        <span className="text-gray-400">{dict.followingLabel}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Scrollable middle */}
+                <div className="flex-1 overflow-y-auto px-5 pb-4 border-t border-gray-800">
+                  <nav className="pt-3 space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewedAuthor(null);
+                        setActiveSection('profile');
+                        sbClose();
+                      }}
+                      className={`${sbRow} ${
+                        activeSection === 'profile' && !viewedAuthor ? 'bg-amber-500/15' : ''
+                      }`}
+                    >
+                      <User className="w-5 h-5" style={{ color: '#0ea5e9' }} />
+                      <span className="flex-1 truncate">{dict.sbProfile}</span>
+                    </button>
+
+                    <button type="button" onClick={handleNewPostShortcut} className={sbRow}>
+                      <SquarePen className="w-5 h-5" style={{ color: '#f59e0b' }} />
+                      <span className="flex-1 truncate">{dict.newPostNav}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewedAuthor(null);
+                        setActiveSection('bookmarks');
+                        sbClose();
+                      }}
+                      className={`${sbRow} ${activeSection === 'bookmarks' ? 'bg-amber-500/15' : ''}`}
+                    >
+                      <Bookmark className="w-5 h-5" style={{ color: '#14b8a6' }} />
+                      <span className="flex-1 truncate">{dict.bookmarksNav}</span>
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
+                        {bookmarkedPosts.length}
                       </span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-white text-sm truncate">
-                      {profile?.full_name || 'Zana Ibrahim'}
-                    </p>
-                    <p className="text-xs text-amber-400 truncate">
-                      @{profile?.username || getUsername(user)}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsSidebarOpen(false)}
-                  className="text-gray-400 hover:text-white px-2 py-1 rounded-lg hover:bg-gray-800"
-                >
-                  ✕
-                </button>
-              </div>
+                    </button>
+                  </nav>
 
-              {user && (
-                <div className="flex items-center gap-4 text-xs px-1">
-                  <div>
-                    <span className="font-bold text-amber-400">
-                      {sidebarFollowersCount}
-                    </span>{' '}
-                    <span className="text-gray-400">{dict.followersLabel}</span>
-                  </div>
-                  <div>
-                    <span className="font-bold text-amber-400">
-                      {sidebarFollowingCount}
-                    </span>{' '}
-                    <span className="text-gray-400">{dict.followingLabel}</span>
-                  </div>
-                </div>
-              )}
+                  <div className="my-3 border-t border-gray-800" />
 
-              <nav className="space-y-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewedAuthor(null);
-                    setActiveSection('feed');
-                    setSelectedTag('');
-                    setIsSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
-                    activeSection === 'feed'
-                      ? 'bg-amber-500 text-gray-950 font-semibold'
-                      : 'text-gray-300 hover:bg-gray-900'
-                  }`}
-                >
-                  <span>🏠</span>
-                  <span>{dict.mainFeed}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleNewPostShortcut}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-amber-400 hover:bg-gray-900 transition"
-                >
-                  <SquarePen className="w-4 h-4" />
-                  <span>{dict.newPostNav}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleExploreShortcut}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-gray-900 transition"
-                >
-                  <Compass className="w-4 h-4 text-amber-400" />
-                  <span>{dict.exploreNav}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewedAuthor(null);
-                    setActiveSection('bookmarks');
-                    setIsSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
-                    activeSection === 'bookmarks'
-                      ? 'bg-amber-500 text-gray-950 font-semibold'
-                      : 'text-gray-300 hover:bg-gray-900'
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <Bookmark className="w-4 h-4" />
-                    <span>{dict.bookmarksNav}</span>
-                  </span>
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-full ${
-                      activeSection === 'bookmarks'
-                        ? 'bg-gray-950/20 text-gray-950 font-bold'
-                        : 'bg-gray-900 text-amber-400'
-                    }`}
+                  {/* Settings (collapsible) */}
+                  <button
+                    type="button"
+                    onClick={() => setSidebarSettingsOpen((v) => !v)}
+                    aria-expanded={sidebarSettingsOpen}
+                    className={sbRow}
                   >
-                    {bookmarkedPosts.length}
-                  </span>
-                </button>
+                    <Settings className="w-5 h-5 text-gray-400" />
+                    <span className="flex-1 truncate">{dict.settingsNav}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-gray-400 transition-transform ${
+                        sidebarSettingsOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewedAuthor(null);
-                    setActiveSection('profile');
-                    setIsSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
-                    activeSection === 'profile'
-                      ? 'bg-amber-500 text-gray-950 font-semibold'
-                      : 'text-gray-300 hover:bg-gray-900'
-                  }`}
-                >
-                  <span>👤</span>
-                  <span>{dict.profileNav}</span>
-                </button>
+                  {sidebarSettingsOpen && (
+                    <div className="ms-6 mt-1 ps-3 border-s-2 border-amber-400/40 space-y-0.5">
+                      {/* Design only for now */}
+                      <button type="button" className={sbSub}>
+                        <SbAccountIcon className="w-5 h-5 text-gray-400" />
+                        <span className="flex-1 truncate">{dict.sbAccount}</span>
+                      </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewedAuthor(null);
-                    setActiveSection('settings');
-                    setIsSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
-                    activeSection === 'settings'
-                      ? 'bg-amber-500 text-gray-950 font-semibold'
-                      : 'text-gray-300 hover:bg-gray-900'
-                  }`}
-                >
-                  <span>⚙️</span>
-                  <span>{dict.settingsNav}</span>
-                </button>
-              </nav>
+                      <button
+                        type="button"
+                        onClick={() => changeLanguage(lang === 'ku' ? 'so' : 'ku')}
+                        className={sbSub}
+                      >
+                        <Languages className="w-5 h-5" style={{ color: '#6366f1' }} />
+                        <span className="flex-1 truncate">{dict.sbLangTranslate}</span>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-gray-800 text-gray-300">
+                          {lang.toUpperCase()}
+                        </span>
+                      </button>
+
+                      {/* Design only for now */}
+                      <button type="button" className={sbSub}>
+                        <SbSlidersIcon className="w-5 h-5" />
+                        <span className="flex-1 truncate">{dict.sbFeedPrefs}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sbClose();
+                          document.querySelector<HTMLButtonElement>('[data-rupel-bell]')?.click();
+                        }}
+                        className={sbSub}
+                      >
+                        <Bell className="w-5 h-5" style={{ color: '#ef4444' }} />
+                        <span className="flex-1 truncate">{dict.notificationsTitle}</span>
+                      </button>
+
+                      {/* Design only for now */}
+                      <button type="button" className={sbSub}>
+                        <Ban className="w-5 h-5" style={{ color: '#ef4444' }} />
+                        <span className="flex-1 truncate">{dict.sbBlocked}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={theme === 'light'}
+                        onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
+                        className={sbSub}
+                      >
+                        {theme === 'light' ? (
+                          <Sun className="w-5 h-5" style={{ color: '#f59e0b' }} />
+                        ) : (
+                          <Moon className="w-5 h-5" style={{ color: '#f59e0b' }} />
+                        )}
+                        <span className="flex-1 truncate">{dict.sbLightMode}</span>
+                        <span
+                          className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                            theme === 'light' ? 'bg-amber-500/40' : 'bg-gray-700'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-5 w-5 rounded-full bg-amber-500 shadow transition-all ${
+                              theme === 'light' ? 'ms-[22px]' : 'ms-0.5'
+                            }`}
+                          />
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="my-3 border-t border-gray-800" />
+
+                  {/* Design only for now */}
+                  <button type="button" className={sbRow}>
+                    <ShieldCheck className="w-5 h-5" style={{ color: '#14b8a6' }} />
+                    <span className="flex-1 truncate">{dict.sbPrivacy}</span>
+                  </button>
+                  <button type="button" className={sbRow}>
+                    <SbHelpIcon className="w-5 h-5" />
+                    <span className="flex-1 truncate">{dict.sbHelp}</span>
+                  </button>
+
+                  <div className="flex items-center gap-2 px-3.5 pt-2 text-xs text-gray-500">
+                    <button type="button" className="hover:underline">
+                      {dict.sbTerms}
+                    </button>
+                    <span>·</span>
+                    <button type="button" className="hover:underline">
+                      {dict.sbCookies}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Footer (fixed) */}
+                <div className="shrink-0 border-t border-gray-800 p-4">
+                  {user ? (
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full flex items-center justify-center gap-2 bg-red-950/40 hover:bg-red-950/60 border border-red-500/30 text-sm font-semibold text-red-400 px-3.5 py-3 rounded-xl transition"
+                    >
+                      <LogOut className="w-5 h-5" />
+                      <span>{dict.sbLogout}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sbClose();
+                        setIsRegisterMode(false);
+                        setShowAuthModal(true);
+                      }}
+                      className="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-sm font-semibold text-gray-950 px-3.5 py-3 rounded-xl transition"
+                    >
+                      <LogIn className="w-5 h-5" />
+                      <span>{dict.loginBtn}</span>
+                    </button>
+                  )}
+                </div>
+              </aside>
             </div>
-
-            <div className="border-t border-gray-800 pt-4 space-y-3">
-              {user ? (
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full flex items-center justify-center gap-2 bg-gray-900 hover:bg-red-950/40 border border-gray-800 hover:border-red-500/40 text-xs font-semibold text-red-400 px-3.5 py-2.5 rounded-xl transition"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>{dict.logoutBtn}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSidebarOpen(false);
-                    setIsRegisterMode(false);
-                    setShowAuthModal(true);
-                  }}
-                  className="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-xs font-semibold text-gray-950 px-3.5 py-2.5 rounded-xl transition"
-                >
-                  <LogIn className="w-4 h-4" />
-                  <span>{dict.loginBtn}</span>
-                </button>
-              )}
-              <div className="text-[11px] text-gray-500 text-center">
-                {dict.title}
-              </div>
-            </div>
-          </aside>
-        </div>
-      )}
+          );
+        })()}
 
       {/* Modal Agahdarî (Notifications) */}
       {showNotificationsModal && (
@@ -2950,6 +3088,7 @@ aria-label={dict.searchPlaceholder}
               (() => { const nextCleared = myNotifications.length; setClearedNotifCount(nextCleared); if (typeof window !== "undefined") { try { window.localStorage.setItem(getNotifClearKey(user), String(nextCleared)); } catch {} } })()
               setShowNotificationsModal(true);
             }}
+            data-rupel-bell="1"
             className="relative flex flex-col w-full items-center justify-center gap-0.5 py-1 text-gray-400 hover:text-amber-400 transition"
           >
             <span className="relative inline-flex items-center justify-center text-base">
