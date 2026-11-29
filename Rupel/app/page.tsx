@@ -34,6 +34,11 @@ import {
   ChevronDown,
   Ban,
   ShieldCheck,
+  Camera,
+  Share2,
+  VolumeX,
+  Flag,
+  Copy,
 } from 'lucide-react';
 
 const supabase = createClient(
@@ -154,6 +159,32 @@ const t = {
     sbTerms: 'Şertên Xizmetê',
     sbCookies: 'Cookies',
     sbLogout: 'Derkeve',
+    pcAgoNow: 'niha',
+    pcAgoMin: 'deqe berê',
+    pcAgoHour: 'saet berê',
+    pcAgoDay: 'roj berê',
+    pcLangKu: 'Kurmancî',
+    pcLangSo: 'Soranî',
+    pcQuote: 'Jêgirtin',
+    pcTranslateSo: 'Wergerîne Soranî',
+    pcTranslateKu: 'Wergerîne Kurmancî',
+    pcEditProfile: 'Profîlê biguherîne',
+    pcChangeCover: 'Berge biguherîne',
+    pcCoverLabel: 'Wêneyê berge',
+    pcCopyLink: 'Lînka profîlê kopî bike',
+    pcShowSuggested: 'Kesên Pêşniyarkirî nîşan bide',
+    pcHideSuggested: 'Kesên Pêşniyarkirî veşêre',
+    pcMute: 'Bêdeng bike',
+    pcBlock: 'Asteng bike',
+    pcReport: 'Gilî bike',
+    pcTabPosts: 'Post',
+    pcTabMedia: 'Mediya',
+    pcTabReplies: 'Bersiv',
+    pcTabSaved: 'Tomarkirî',
+    pcTierNew: 'Nûhatî',
+    pcTierActive: 'Çalak',
+    pcTierInfluencer: 'Bandor',
+    pcCoverSqlHint: 'Stûna cover_url di databasê de tune ye. SQL-ya cover_column.sql bimeşîne.',
     suggestedTitle: 'Kesên ku dibe ku tu bişopînî',
     suggestedMutual: '{count} şopînerên hevpar',
     error: 'Çewtiyek çêbû: ',
@@ -246,6 +277,32 @@ const t = {
     sbTerms: 'مەرجەکانی خزمەتگوزاری',
     sbCookies: 'کووکیز',
     sbLogout: 'دەرچوون',
+    pcAgoNow: 'ئێستا',
+    pcAgoMin: 'خولەک لەمەوبەر',
+    pcAgoHour: 'کاتژمێر لەمەوبەر',
+    pcAgoDay: 'ڕۆژ لەمەوبەر',
+    pcLangKu: 'کرمانجی',
+    pcLangSo: 'سۆرانی',
+    pcQuote: 'وەرگیراو',
+    pcTranslateSo: 'وەرگێڕان بۆ سۆرانی',
+    pcTranslateKu: 'وەرگێڕان بۆ کرمانجی',
+    pcEditProfile: 'دەستکاریکردنی پڕۆفایل',
+    pcChangeCover: 'گۆڕینی وێنەی بەرگ',
+    pcCoverLabel: 'وێنەی بەرگ',
+    pcCopyLink: 'کۆپیکردنی بەستەری پڕۆفایل',
+    pcShowSuggested: 'پیشاندانی کەسانی پێشنیارکراو',
+    pcHideSuggested: 'شاردنەوەی کەسانی پێشنیارکراو',
+    pcMute: 'بێدەنگکردن',
+    pcBlock: 'بلۆککردن',
+    pcReport: 'ڕاپۆرتکردن',
+    pcTabPosts: 'پۆست',
+    pcTabMedia: 'میدیا',
+    pcTabReplies: 'وەڵام',
+    pcTabSaved: 'پاشەکەوتکراو',
+    pcTierNew: 'نوێ',
+    pcTierActive: 'چالاک',
+    pcTierInfluencer: 'کاریگەر',
+    pcCoverSqlHint: 'ستوونی cover_url لە داتابەیس نییە. SQLـی cover_column.sql کار پێبکە.',
     suggestedTitle: 'کەسانی پێشنیارکراو',
     suggestedMutual: '{count} شوێنکەوتووی هاوبەش',
     error: 'هەڵەیەک ڕوویدا: ',
@@ -294,6 +351,63 @@ const SbHelpIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
     <path d="M12 17.5h.01" />
   </svg>
 );
+
+// ---- Rupel post/profile design helpers --------------------------------------------------
+// Handles (without @) that show the verified check. Empty for now: nobody is verified yet.
+const VERIFIED_HANDLES: string[] = [];
+
+const pcFormatTimeAgo = (iso: any, d: any): string => {
+  const ts = Date.parse(String(iso || ''));
+  if (!Number.isFinite(ts)) return '';
+  const min = Math.floor(Math.max(0, Date.now() - ts) / 60000);
+  if (min < 1) return d.pcAgoNow;
+  if (min < 60) return `${min} ${d.pcAgoMin}`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr} ${d.pcAgoHour}`;
+  const day = Math.floor(hr / 24);
+  if (day < 7) return `${day} ${d.pcAgoDay}`;
+  return new Date(ts).toLocaleDateString();
+};
+
+const PcVerifiedIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
+    <circle cx="12" cy="12" r="10" fill="#FBBF24" />
+    <path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const PcDotsIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <circle cx="12" cy="5" r="1.8" />
+    <circle cx="12" cy="12" r="1.8" />
+    <circle cx="12" cy="19" r="1.8" />
+  </svg>
+);
+
+const PcTierBadge = ({ tier, d, className = '' }: { tier: string; d: any; className?: string }) => {
+  if (tier === 'influencer') {
+    return (
+      <span
+        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${className}`}
+        style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7' }}
+      >
+        👑 {d.pcTierInfluencer}
+      </span>
+    );
+  }
+  if (tier === 'new') {
+    return (
+      <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300 ${className}`}>
+        ✦ {d.pcTierNew}
+      </span>
+    );
+  }
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 ${className}`}>
+      ⚡ {d.pcTierActive}
+    </span>
+  );
+};
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
@@ -358,7 +472,7 @@ useEffect(() => {
   const [uploadingPostImage, setUploadingPostImage] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-  const uploadImageToBucket = async (fileObj: File, folder: "posts" | "avatars"): Promise<string> => {
+  const uploadImageToBucket = async (fileObj: File, folder: "posts" | "avatars" | "covers"): Promise<string> => {
     if (!fileObj.type.startsWith("image/")) {
       throw new Error("Please select a valid image file.");
     }
@@ -458,6 +572,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [location, setLocation] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [editFullName, setEditFullName] = useState('');
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [profileTab, setProfileTab] = useState<'posts' | 'media' | 'saved'>('posts');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [profileShowSuggested, setProfileShowSuggested] = useState(true);
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sidebarSettingsOpen, setSidebarSettingsOpen] = useState(true);
@@ -582,7 +700,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const fetchNotifications = async () => {
     const [{ data, error }, { data: profilesRows }, { data: postsRows }] = await Promise.all([
       supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(100),
-      supabase.from("profiles").select("id, username, full_name, avatar_url, bio, location, created_at"),
+      supabase.from("profiles").select("*"),
       supabase.from("posts").select("user_id, author_handle").not("user_id", "is", null),
     ]);
     if (error || !data) return;
@@ -695,7 +813,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const [{ data: followsRows, error }, { data: profilesRows }, { data: postsRows }] =
       await Promise.all([
         supabase.from("follows").select("follower_id, following_id"),
-        supabase.from("profiles").select("id, username, full_name, avatar_url, bio, location, created_at"),
+        supabase.from("profiles").select("*"),
         supabase.from("posts").select("user_id, author_handle").not("user_id", "is", null),
       ]);
     if (error || !followsRows) return;
@@ -811,6 +929,24 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   if (!mounted) return null;
 
   const dict = t[lang];
+
+  const handleCoverUpload = async (f: File) => {
+    if (!user) return;
+    try {
+      setUploadingCover(true);
+      const url = await uploadImageToBucket(f, 'covers');
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({ id: user.id, cover_url: url }, { onConflict: 'id' });
+      if (error) throw error;
+      await fetchProfile();
+    } catch (err: any) {
+      const msg = String(err?.message || err);
+      alert(msg.includes('cover_url') ? dict.pcCoverSqlHint : (dict.error || 'Error: ') + msg);
+    } finally {
+      setUploadingCover(false);
+    }
+  };
 
   const getUsername = (userObj: any) => {
     if (profile?.username) return profile.username;
@@ -1473,7 +1609,41 @@ const handleSaveEditedPost = async (id: number) => {
     ? notifications.filter((n) => normHandle(n.targetHandle) === normHandle(myHandle))
     : [];
   const unreadNotifCount = Math.max(0, myNotifications.length - clearedNotifCount);
-const renderPostCard = (post: any) => {
+const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
+    // Levels: new (Nûhatî) < 1 month AND < 20 posts; influencer (Bandor) > 6 months AND > 100 posts
+    // AND >= 5000 followers AND >= 10 posts in the last 30 days; everything else = active (Çalak).
+    // Counts use the posts loaded in the app.
+    const uid = String(userIdRaw || '');
+    const h = normHandle(handleRaw).replace(/^@+/, '');
+    const sameHandle = (v: any) => Boolean(h) && normHandle(String(v || '')).replace(/^@+/, '') === h;
+    const prof: any =
+      (allProfiles || []).find(
+        (p: any) => (uid && String(p.id) === uid) || sameHandle(p.username)
+      ) ||
+      (profile && ((uid && String(profile.id) === uid) || sameHandle(profile.username)) ? profile : null);
+    const created = Date.parse(String(prof?.created_at || ''));
+    const DAY = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const ageDays = Number.isFinite(created) ? (now - created) / DAY : NaN;
+    const mine = posts.filter(
+      (p: any) =>
+        (uid && String(p.user_id || '') === uid) ||
+        sameHandle(p.author_handle || (p.author ? `@${p.author}` : ''))
+    );
+    const recent = mine.filter((p: any) => {
+      const ts = Date.parse(String(p.created_at || ''));
+      return Number.isFinite(ts) && ts >= now - 30 * DAY;
+    }).length;
+    const followers = follows.filter(
+      (f: any) => (uid && String(f.following_id || '') === uid) || sameHandle(f.following_handle)
+    ).length;
+    let tier = 'active';
+    if (ageDays < 30 && mine.length < 20) tier = 'new';
+    else if (ageDays >= 180 && mine.length > 100 && followers >= 5000 && recent >= 10) tier = 'influencer';
+    return { tier, postsCount: mine.length, followers };
+  };
+
+  const renderPostCard = (post: any) => {
     const postBody = post.content_ku || post.content || '';
     const repostLines: string[] = [];
     const repostHandles: string[] = [];
@@ -1514,93 +1684,105 @@ const renderPostCard = (post: any) => {
     const postImage = post.image_url || '';
 
     return (
-      <article
-        key={post.id}
-        className="bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-sm space-y-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <button
-                  type="button"
-                  onClick={() => openAuthorProfile(post)}
-                  className="flex items-center gap-2.5 text-start group min-w-0"
-                >
-                  {(() => {
-                    const cleanH = String(displayHandle || '').replace(/^@+/, '').toLowerCase();
-                    const profEntry = Object.values(((typeof allProfiles !== 'undefined' ? allProfiles : {}) as Record<string, any>)).find(
-                      (pr: any) =>
-                        String(pr?.handle || pr?.username || '').replace(/^@+/, '').toLowerCase() === cleanH
-                    );
-                    const candidates = [
-                      ownedByMe ? (typeof profile !== 'undefined' ? profile?.avatar_url : null) : null,
-                      ownedByMe ? (typeof profile !== 'undefined' ? profile?.avatar : null) : null,
-                      ownedByMe ? (typeof profile !== 'undefined' ? profile?.photo_url : null) : null,
-                      post?.author_avatar,
-                      post?.avatar_url,
-                      post?.avatar,
-                      post?.author_avatar_url,
-                      profEntry?.avatar_url,
-                      profEntry?.avatar,
-                      profEntry?.photo_url,
-                    ];
-                    const avatarSrc = String(
-                      candidates.find((v) => typeof v === 'string' && v.trim().length > 0) || ''
-                    );
-                    const initial = String(displayName || cleanH || '?').trim().charAt(0).toUpperCase() || '?';
-                    return avatarSrc ? (
-                      <img
-                        src={avatarSrc}
-                        alt={displayName}
-                        className="w-8 h-8 rounded-full object-cover border border-amber-400/40 shrink-0"
-                      />
-                    ) : (
-                      <span className="w-8 h-8 rounded-full bg-gray-800 border border-gray-700 text-amber-400 text-xs font-bold flex items-center justify-center shrink-0">
-                        {initial}
-                      </span>
-                    );
-                  })()}
-                  <span className="truncate">
-            <span className="text-sm font-semibold text-amber-400 group-hover:underline">
-              {displayName}
-            </span>
-            {displayHandle && (
-              <span className="text-xs text-gray-400 font-normal ms-1.5 group-hover:text-gray-300">
-                {displayHandle}
-              </span>
-            )}
-          </span>
-                </button>
+      <article key={post.id} className="flex gap-3 py-4 border-b border-gray-800/70">
+        {(() => {
+          const cleanH = String(displayHandle || '').replace(/^@+/, '').toLowerCase();
+          const profEntry = Object.values(((typeof allProfiles !== 'undefined' ? allProfiles : {}) as Record<string, any>)).find(
+            (pr: any) =>
+              String(pr?.handle || pr?.username || '').replace(/^@+/, '').toLowerCase() === cleanH
+          );
+          const candidates = [
+            ownedByMe ? (typeof profile !== 'undefined' ? profile?.avatar_url : null) : null,
+            ownedByMe ? (typeof profile !== 'undefined' ? profile?.avatar : null) : null,
+            ownedByMe ? (typeof profile !== 'undefined' ? profile?.photo_url : null) : null,
+            post?.author_avatar,
+            post?.avatar_url,
+            post?.avatar,
+            post?.author_avatar_url,
+            profEntry?.avatar_url,
+            profEntry?.avatar,
+            profEntry?.photo_url,
+          ];
+          const avatarSrc = String(
+            candidates.find((v) => typeof v === 'string' && v.trim().length > 0) || ''
+          );
+          const initial = String(displayName || cleanH || '?').trim().charAt(0).toUpperCase() || '?';
+          return (
+            <button type="button" onClick={() => openAuthorProfile(post)} className="shrink-0 self-start" aria-label={String(displayName)}>
+              {avatarSrc ? (
+                <img src={avatarSrc} alt={displayName} className="w-11 h-11 rounded-full object-cover border border-amber-400/40" />
+              ) : (
+                <span className="w-11 h-11 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-400 text-base font-bold flex items-center justify-center">
+                  {initial}
+                </span>
+              )}
+            </button>
+          );
+        })()}
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs text-gray-500">
-              {post.created_at
-                ? new Date(post.created_at).toLocaleDateString()
-                : ''}
-            </span>
-            {ownedByMe && editingPostId !== post.id && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingPostId(post.id);
-                    setEditingPostContent(splitEditableQuote(postBody).comment);
-                  }}
-                  className="p-1 text-gray-400 hover:text-amber-400 rounded-lg hover:bg-gray-800 transition"
-                  aria-label="Edit"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeletePost(post.id)}
-                  className="p-1 text-gray-400 hover:text-red-400 rounded-lg hover:bg-gray-800 transition"
-                  aria-label="Delete"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+        <div className="flex-1 min-w-0 space-y-2.5">
+        {(() => {
+          const plainBody = String(cleanPostBody || postBody || '');
+          const isSoranPost = /[؀-ۿ]/.test(plainBody);
+          const isQuotePost = Boolean(renderEmbeddedPostCard(String(cleanPostBody || '').trim()));
+          const handleNoAt = String(displayHandle || '').replace(/^@+/, '').toLowerCase();
+          const isVerifiedAuthor = VERIFIED_HANDLES.includes(handleNoAt);
+          const agoText = pcFormatTimeAgo(post.created_at, dict);
+          return (
+            <div className="flex items-start justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => openAuthorProfile(post)}
+                className="min-w-0 text-start group"
+              >
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <span className="text-sm font-bold text-gray-100 group-hover:underline max-w-full truncate">
+                    {displayName}
+                  </span>
+                  {isVerifiedAuthor && <PcVerifiedIcon className="w-4 h-4" />}
+                  {displayHandle && (
+                    <span className="text-xs text-gray-400">{displayHandle}</span>
+                  )}
+                  {agoText && <span className="text-xs text-gray-500">• {agoText}</span>}
+                </span>
+              </button>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {isQuotePost && (
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
+                    {dict.pcQuote}
+                  </span>
+                )}
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">
+                  {isSoranPost ? dict.pcLangSo : dict.pcLangKu}
+                </span>
+                {ownedByMe && editingPostId !== post.id && (
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPostId(post.id);
+                        setEditingPostContent(splitEditableQuote(postBody).comment);
+                      }}
+                      className="p-1 text-gray-400 hover:text-amber-400 rounded-lg hover:bg-gray-800 transition"
+                      aria-label="Edit"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePost(post.id)}
+                      className="p-1 text-gray-400 hover:text-red-400 rounded-lg hover:bg-gray-800 transition"
+                      aria-label="Delete"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </div>
+            </div>
+          );
+        })()}
 
         {editingPostId === post.id ? (
           <div className="space-y-2">
@@ -1612,7 +1794,7 @@ const renderPostCard = (post: any) => {
               className="w-full bg-gray-950 border border-gray-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
               dir="auto"
             />
-                      {(() => { const qInfo = splitEditableQuote(String(post?.content_ku || post?.content || "")); if (!qInfo.isQuoted) return null; return (<div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none">
+                      {(() => { const qInfo = splitEditableQuote(String(post?.content_ku || post?.content || "")); if (!qInfo.isQuoted) return null; return (<div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
                             <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">{qInfo.quotedBody}</div>
                             {qInfo.quotedHandle && (<div className="text-xs font-semibold text-amber-400">@{qInfo.quotedHandle}</div>)}
                           </div>); })()}
@@ -1651,7 +1833,7 @@ const renderPostCard = (post: any) => {
             {renderContentWithTagsAndMentions(parsed.userComment)}
           </div>
         )}
-        <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none">
+        <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
           <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
             {renderContentWithTagsAndMentions(parsed.quotedBody)}
           </div>
@@ -1672,7 +1854,7 @@ const renderPostCard = (post: any) => {
       "";
     const cleanHandle = rawHandle.replace(/^@/, "").trim();
     return (
-      <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none">
+      <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
         {cleanHandle && (
           <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
             <Repeat2 className="w-3.5 h-3.5 shrink-0" />
@@ -1713,104 +1895,117 @@ const renderPostCard = (post: any) => {
           </>
         )}
 
-        <div className="flex items-center justify-between gap-2 text-xs text-gray-400 pt-2.5 border-t border-gray-800/70">
-          <div className="flex items-center gap-5">
-            <button
-              type="button"
-              onClick={() => handleLike(post)}
-              className={`flex items-center gap-1.5 transition ${
-                isLiked ? 'text-amber-400 font-semibold' : 'hover:text-amber-400'
-              }`}
-            >
-              <Heart
-                className={`w-4 h-4 text-amber-400 ${
-                  isLiked ? 'fill-amber-400' : ''
-                }`}
-              />
-              <span>{post.likes || 0}</span>
-            </button>
+        {editingPostId !== post.id && String(cleanPostBody || '').trim() && (
+          <button
+            type="button"
+            disabled
+            title="soon"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold opacity-70 cursor-not-allowed"
+            style={{ color: '#6366f1' }}
+          >
+            <Languages className="w-4 h-4" />
+            <span>{/[؀-ۿ]/.test(String(cleanPostBody || '')) ? dict.pcTranslateKu : dict.pcTranslateSo}</span>
+          </button>
+        )}
 
-            <button
-              type="button"
-              onClick={() =>
-                setOpenCommentsPostId(commentsOpen ? null : post.id)
-              }
-              className={`flex items-center gap-1.5 transition ${
-                commentsOpen ? 'text-amber-400' : 'hover:text-amber-400'
-              }`}
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>{postComments.length}</span>
-            </button>
+        <div className="flex items-center justify-between gap-2 text-xs text-gray-400 pt-1">
+          <button
+            type="button"
+            onClick={() => setOpenCommentsPostId(commentsOpen ? null : post.id)}
+            className={`flex items-center gap-1.5 transition ${
+              commentsOpen ? 'text-amber-400' : 'hover:text-amber-400'
+            }`}
+          >
+            <MessageCircle className="w-[18px] h-[18px]" />
+            <span>{postComments.length}</span>
+          </button>
 
-            {(() => {
-              const normalizedMyHandle = String(myHandle || '').trim().toLowerCase();
-              const isRepostedByMe =
-                Array.isArray(repostHandles) &&
-                repostHandles.some((h) => String(h || '').trim().toLowerCase() === normalizedMyHandle) ||
-                (Array.isArray(posts) &&
-                  posts.some(
+          {(() => {
+            const normalizedMyHandle = String(myHandle || '').trim().toLowerCase();
+            const isRepostedByMe =
+              Array.isArray(repostHandles) &&
+              repostHandles.some((h) => String(h || '').trim().toLowerCase() === normalizedMyHandle) ||
+              (Array.isArray(posts) &&
+                posts.some(
+                  (other: any) =>
+                    String(other?.author_handle || '').trim().toLowerCase() === normalizedMyHandle &&
+                    String(other?.content_ku || other?.content || '').includes(
+                      String(post?.author_handle || '').trim()
+                    ) &&
+                    String(other?.content_ku || other?.content || '').includes(
+                      String(post?.content_ku || post?.content || '').slice(0, 40)
+                    )
+                ));
+            const needle = String(post?.content_ku || post?.content || '').slice(0, 40);
+            const authorTag = String(post?.author_handle || '').trim();
+            const repostCount =
+              needle && authorTag
+                ? posts.filter(
                     (other: any) =>
-                      String(other?.author_handle || '').trim().toLowerCase() === normalizedMyHandle &&
-                      String(other?.content_ku || other?.content || '').includes(
-                        String(post?.author_handle || '').trim()
-                      ) &&
-                      String(other?.content_ku || other?.content || '').includes(
-                        String(post?.content_ku || post?.content || '').slice(0, 40)
-                      )
-                  ));
-              return (
-                                <div className="relative" data-no-open="true">
-                  <button
+                      other?.id !== post.id &&
+                      String(other?.content_ku || other?.content || '').includes(authorTag) &&
+                      String(other?.content_ku || other?.content || '').includes(needle)
+                  ).length
+                : 0;
+            return (
+              <div className="relative" data-no-open="true">
+                <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); setRepostMenuPostId((prev) => (prev === post.id ? null : post.id)); }}
                   className={`flex items-center gap-1.5 transition ${
-                    isRepostedByMe ? 'text-amber-400 font-semibold' : 'hover:text-amber-400'
+                    isRepostedByMe ? 'font-semibold' : 'hover:text-amber-400'
                   }`}
+                  style={isRepostedByMe ? { color: '#10b981' } : undefined}
                 >
-                  <Repeat2
-                    className={`w-4 h-4 ${isRepostedByMe ? 'text-amber-400' : ''}`}
-                  />
-                  <span>{dict.repostBtn}</span>
+                  <Repeat2 className="w-[18px] h-[18px]" />
+                  <span>{repostCount}</span>
                 </button>
-                  {repostMenuPostId === post.id && (
-                    <div className="absolute bottom-full mb-2 start-0 z-30 w-52 rounded-xl border border-gray-700 bg-gray-900/95 p-1.5 shadow-xl space-y-1">
+                {repostMenuPostId === post.id && (
+                  <div className="absolute bottom-full mb-2 start-0 z-30 w-52 rounded-xl border border-gray-700 bg-gray-900/95 p-1.5 shadow-xl space-y-1">
+                    <button
+                      type="button"
+                      className="w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-gray-100 hover:bg-gray-800 transition"
+                      onClick={(e) => { e.stopPropagation(); setRepostMenuPostId(null); handleRepost(post); }}>
+                      {dict.repostBtn}
+                    </button>
+                    <button
+                      type="button"
+                      className="w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-amber-300 hover:bg-gray-800 transition"
+                      onClick={(e) => { e.stopPropagation(); handleQuote(post); }}>
+                      {lang === 'so' ? 'دووبارە بڵاوکردنەوە بە وەرگرتنی دەق' : 'Ji nû ve biweşîne bi jêgirtin'}
+                    </button>
+                    {isRepostedByMe && (
                       <button
                         type="button"
-                        className="w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-gray-100 hover:bg-gray-800 transition"
+                        className="w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-red-300 hover:bg-gray-800 transition"
                         onClick={(e) => { e.stopPropagation(); setRepostMenuPostId(null); handleRepost(post); }}>
-                        {dict.repostBtn}
+                        {lang === 'so' ? 'هەڵوەشاندنەوەی دووبارە بڵاوکردنەوە' : 'Betalkirina ji nû ve weşandinê'}
                       </button>
-                      <button
-                        type="button"
-                        className="w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-amber-300 hover:bg-gray-800 transition"
-                        onClick={(e) => { e.stopPropagation(); handleQuote(post); }}>
-                        {lang === 'so' ? 'دووبارە بڵاوکردنەوە بە وەرگرتنی دەق' : 'Ji nû ve biweşîne bi jêgirtin'}
-                      </button>
-                      {isRepostedByMe && (
-                        <button
-                          type="button"
-                          className="w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-red-300 hover:bg-gray-800 transition"
-                          onClick={(e) => { e.stopPropagation(); setRepostMenuPostId(null); handleRepost(post); }}>
-                          {lang === 'so' ? 'هەڵوەشاندنەوەی دووبارە بڵاوکردنەوە' : 'Betalkirina ji nû ve weşandinê'}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          <button
+            type="button"
+            onClick={() => handleLike(post)}
+            className={`flex items-center gap-1.5 transition ${isLiked ? 'font-semibold' : 'hover:text-red-400'}`}
+            style={isLiked ? { color: '#ef4444' } : undefined}
+          >
+            <Heart className="w-[18px] h-[18px]" fill={isLiked ? '#ef4444' : 'none'} />
+            <span>{post.likes || 0}</span>
+          </button>
 
           <button
             type="button"
             onClick={() => toggleBookmark(Number(post.id))}
-            className={`flex items-center gap-1 transition ${
-              isSaved ? 'text-amber-400' : 'hover:text-amber-400'
-            }`}
+            className="flex items-center gap-1 transition hover:opacity-80"
+            style={isSaved ? { color: '#14b8a6' } : undefined}
             aria-label="Bookmark"
           >
-            <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-amber-400' : ''}`} />
+            <Bookmark className="w-[18px] h-[18px]" fill={isSaved ? '#14b8a6' : 'none'} />
           </button>
         </div>
 
@@ -1887,6 +2082,7 @@ const renderPostCard = (post: any) => {
             </form>
           </div>
         )}
+        </div>
       </article>
     );
   };
@@ -1987,9 +2183,7 @@ aria-label={dict.searchPlaceholder}
                             {sbName}
                           </p>
                           {user && (
-                            <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
-                              ✦ {sbIsNew ? dict.sbBadgeNew : dict.sbBadgeActive}
-                            </span>
+                            <PcTierBadge tier={getTierInfo(user?.id, myHandle).tier} d={dict} className="shrink-0 !text-[10px] !px-2" />
                           )}
                         </div>
                         {sbHandle && (
@@ -2676,7 +2870,7 @@ aria-label={dict.searchPlaceholder}
                     : dict.noPosts}
               </div>
             ) : (
-              <div className="space-y-4">
+              <div>
                 {filteredPosts.map((post, index) => (
                   <Fragment key={post.id}>
                     {renderPostCard(post)}
@@ -2721,7 +2915,7 @@ aria-label={dict.searchPlaceholder}
                 {dict.noSavedPosts}
               </div>
             ) : (
-              <div className="space-y-4">
+              <div>
                 {bookmarkedPosts.map((post) => renderPostCard(post))}
               </div>
             )}
@@ -2729,295 +2923,482 @@ aria-label={dict.searchPlaceholder}
         )}
 
         {activeSection === 'profile' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  setViewedAuthor(null);
-                  setActiveSection('feed');
-                }}
-                className="flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 transition"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{dict.backToFeed}</span>
-              </button>
-            </div>
+          <div className="-mx-4 -mt-2">
+            {(() => {
+              const va: any = viewedAuthor;
+              const isOther = Boolean(va);
+              const cleanTargetHandle = String(va?.handle || '').replace(/^@/, '').toLowerCase();
+              const targetId = String(va?.userId || va?.user_id || va?.id || '');
+              const matchedProfile: any = isOther
+                ? (allProfiles || []).find(
+                    (p: any) =>
+                      (targetId &&
+                        (String(p.id) === targetId ||
+                          String(p.user_id || p.userId || '') === targetId)) ||
+                      (cleanTargetHandle &&
+                        String(p.username || p.handle || '').replace(/^@/, '').toLowerCase() === cleanTargetHandle)
+                  )
+                : null;
 
-            <section className="bg-gray-900 border border-gray-800 rounded-2xl p-5 shadow-lg space-y-4">
-              {viewedAuthor ? (() => {
-  const va: any = viewedAuthor;
-  const cleanTargetHandle = String(va.handle || "").replace(/^@/, "").toLowerCase();
-              const targetId = String(va.userId || va.user_id || va.id || "");
-              const matchedProfile = (allProfiles || []).find((p: any) =>
-                (targetId && (String(p.id) === targetId || String(p.user_id || p.userId || "") === targetId)) ||
-                (cleanTargetHandle && String(p.username || p.handle || "").replace(/^@/, "").toLowerCase() === cleanTargetHandle)
-              );
-              const viewedAvatar = va.avatar_url || va.avatarUrl || matchedProfile?.avatar_url || matchedProfile?.avatarUrl || "";
-              const viewedBio = va.bio || matchedProfile?.bio || "";
-              const viewedLocation = va.location || matchedProfile?.location || "";
-              const viewedDisplayName = matchedProfile?.full_name || matchedProfile?.fullName || va.name || va.full_name || "";
+              const pfName: string = isOther
+                ? matchedProfile?.full_name || matchedProfile?.fullName || va.name || va.full_name || ''
+                : profile?.full_name || getUsername(user);
+              const pfHandle: string = isOther
+                ? String(va.handle || '')
+                : `@${profile?.username || getUsername(user)}`;
+              const pfAvatar: string = isOther
+                ? va.avatar_url || va.avatarUrl || matchedProfile?.avatar_url || matchedProfile?.avatarUrl || ''
+                : profile?.avatar_url || (profile?.id === user?.id ? avatarUrl : '');
+              const pfBio: string = isOther
+                ? va.bio || matchedProfile?.bio || ''
+                : profile?.bio || dict.defaultBio;
+              const pfLocation: string = isOther
+                ? va.location || matchedProfile?.location || ''
+                : profile?.location || '';
+              const pfCover: string = isOther ? matchedProfile?.cover_url || '' : profile?.cover_url || '';
+              const rawJoined = isOther ? matchedProfile?.created_at || va.created_at || '' : profile?.created_at || '';
+              let pfJoined = '';
+              try {
+                pfJoined = rawJoined
+                  ? new Date(rawJoined).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+                  : '';
+              } catch {
+                pfJoined = rawJoined ? new Date(rawJoined).toLocaleDateString() : '';
+              }
 
-              const viewedUserId = String(matchedProfile?.id || targetId || "");
-              const viewedFollowersCount = viewedUserId ? (follows || []).filter((f: any) => String(f.following_id || "") === viewedUserId).length : 0;
-              const viewedFollowingCount = viewedUserId ? (follows || []).filter((f: any) => String(f.follower_id || "") === viewedUserId).length : 0;
-              const rawJoined = matchedProfile?.created_at || va.created_at || "";
-              const viewedJoinedDate = rawJoined ? new Date(rawJoined).toLocaleDateString() : "";
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex items-start gap-3.5">
-        <div className="w-14 h-14 bg-amber-500/15 border border-amber-500/40 rounded-full flex items-center justify-center text-lg font-bold text-amber-400 overflow-hidden shrink-0">
-          {viewedAvatar ? (
-            <img src={viewedAvatar} alt="Avatar" className="w-full h-full object-cover" />
-          ) : (
-            <span>{(viewedDisplayName || "U").charAt(0).toUpperCase()}</span>
-          )}
-        </div>
-        <div>
-          <h2 className="text-base font-bold text-white">{viewedDisplayName}</h2>
-          <p className="text-xs text-amber-400">{va.handle}</p>
-          {viewedBio && <p className="text-sm text-gray-300 mt-1.5">{viewedBio}</p>}
-          {viewedLocation && <p className="text-xs text-gray-400 mt-1">📍 {viewedLocation}</p>}
-                      <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-gray-400">
-                        <span><strong className="text-amber-400">{viewedFollowersCount}</strong> {dict.followersLabel}</span>
-                        <span><strong className="text-amber-400">{viewedFollowingCount}</strong> {dict.followingLabel}</span>
-                        {viewedJoinedDate && <span>{viewedJoinedDate}</span>}
-                      </div>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => handleToggleFollow(viewedAuthor.handle, viewedUserId || undefined)}
-        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition shrink-0 ${
-          isFollowingViewed
-            ? "bg-gray-800 text-amber-400 border border-amber-500/40 hover:bg-gray-700"
-            : "bg-amber-500 text-gray-950 hover:bg-amber-400"
-        }`}
-      >
-        {isFollowingViewed ? (
-          <>
-            <UserCheck className="w-3.5 h-3.5" />
-            <span>{dict.followingBtn}</span>
-          </>
-        ) : (
-          <>
-            <UserPlus2 className="w-3.5 h-3.5" />
-            <span>{dict.followBtn}</span>
-          </>
-        )}
-      </button>
-    </div>
-      );
-      })() : isEditingProfile ? (
+              const pfUserId = isOther ? String(matchedProfile?.id || targetId || '') : String(user?.id || '');
+              const pfFollowers = isOther
+                ? pfUserId
+                  ? (follows || []).filter((f: any) => String(f.following_id || '') === pfUserId).length
+                  : 0
+                : followersCount;
+              const pfFollowing = isOther
+                ? pfUserId
+                  ? (follows || []).filter((f: any) => String(f.follower_id || '') === pfUserId).length
+                  : 0
+                : followingCount;
+              const tierInfo = getTierInfo(pfUserId, pfHandle);
+              const isVerifiedProfile = VERIFIED_HANDLES.includes(pfHandle.replace(/^@+/, '').toLowerCase());
 
-                <div className="space-y-3">
-                  <h2 className="text-base font-bold text-amber-400">
-                    {dict.editProfileTitle}
-                  </h2>
-                  <div>
-                    <label className="text-xs text-gray-400 block mb-1">
-                      {dict.fullNameLabel}
-                    </label>
-                    <input
-                      type="text"
-                      value={editFullName}
-                      onChange={(e) => setEditFullName(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-white text-sm focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-gray-400 block mb-1">
-                      {dict.avatarLabel}
-                    </label>
-                    <div className="mt-2 flex items-center gap-2">
-                <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs text-amber-400 transition">
-                  <span>{uploadingAvatar ? (dict.uploadingLabel || "...") : (dict.uploadAvatarImage || "Upload avatar from device")}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    disabled={uploadingAvatar}
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!f) return;
-                      try {
-                        setUploadingAvatar(true);
-                        const url = await uploadImageToBucket(f, "avatars");
-                        setAvatarUrl(url);
-                      } catch (err: any) {
-                        alert((dict.error || "Error: ") + (err?.message || String(err)));
-                      } finally {
-                        setUploadingAvatar(false);
-                      }
-                    }}
-                  />
-                </label>
-              </div>
-              {avatarUrl && (
-                <div className="mt-2 flex items-center gap-3">
-                  <img src={avatarUrl} alt="Avatar preview" className="w-12 h-12 rounded-full object-cover border border-gray-700" />
-                </div>
-              )}
-                  </div>
-                  <div>
-                    <label className="text-xs text-gray-400 block mb-1">
-                      {dict.bioLabel}
-                    </label>
-                    <textarea
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-white text-sm focus:outline-none focus:border-amber-500"
-                      rows={3}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-gray-400 block mb-1">
-                      {dict.locationLabel}
-                    </label>
-                    <input
-                      type="text"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-white text-sm focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingProfile(false)}
-                      className="px-3.5 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs rounded-xl transition"
-                    >
-                      {dict.cancel}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveProfile}
-                      className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs font-semibold rounded-xl transition"
-                    >
-                      {dict.save}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-      <>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-14 h-14 bg-amber-500/15 border border-amber-500/40 rounded-full flex items-center justify-center text-lg font-bold text-amber-400 overflow-hidden shrink-0">
-                      {(profile?.avatar_url || (profile?.id === user?.id ? avatarUrl : "")) ? (
-                  <img
-                    src={profile?.avatar_url || (profile?.id === user?.id ? avatarUrl : "")}
-                          alt="Avatar"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span>
-                          {(profile?.full_name || 'Zana Ibrahim').charAt(0)}
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <h2 className="text-base font-bold text-white">
-                        {profile?.full_name || 'Zana Ibrahim'}
-                      </h2>
-                      <p className="text-xs text-amber-400">
-                        @{profile?.username || getUsername(user)}
-                      </p>
-                      <p className="text-sm text-gray-300 mt-1.5">
-                        {profile?.bio || dict.defaultBio}
-                      </p>
-                      {profile?.location && (
-                        <p className="text-xs text-gray-400 mt-1">
-                          📍 {profile.location}
+              const tab = !isOther || profileTab !== 'saved' ? profileTab : 'posts';
+              const listPosts =
+                tab === 'saved'
+                  ? bookmarkedPosts
+                  : tab === 'media'
+                    ? profilePosts.filter((p: any) => p.image_url)
+                    : profilePosts;
+
+              const disabledItem =
+                'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start opacity-50 cursor-not-allowed';
+              const roundBtn =
+                'w-11 h-11 rounded-full border border-gray-700 flex items-center justify-center text-gray-300 shrink-0';
+
+              return (
+                <>
+                  {/* Top bar */}
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewedAuthor(null);
+                          setActiveSection('feed');
+                        }}
+                        className="p-1.5 -ms-1.5 rounded-full text-gray-200 hover:bg-gray-800 transition"
+                        aria-label={dict.backToFeed}
+                      >
+                        <ArrowLeft className="w-5 h-5" />
+                      </button>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span dir="auto" className="font-bold text-gray-100 truncate">{pfName}</span>
+                          {isVerifiedProfile && <PcVerifiedIcon className="w-4 h-4" />}
+                        </div>
+                        <p className="text-xs text-gray-400">
+                          {profilePosts.length} {dict.postsCountLabel}
                         </p>
+                      </div>
+                    </div>
+
+                    <div className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setProfileMenuOpen((v) => !v)}
+                        className="p-2 rounded-full bg-gray-800 text-gray-200 hover:bg-gray-700 transition"
+                        aria-label="Menu"
+                      >
+                        <PcDotsIcon className="w-5 h-5" />
+                      </button>
+                      {profileMenuOpen && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label="close"
+                            onClick={() => setProfileMenuOpen(false)}
+                            className="fixed inset-0 z-30 cursor-default"
+                          />
+                          <div className="absolute end-0 top-full mt-2 z-40 w-72 max-w-[85vw] rounded-2xl border border-gray-800 bg-gray-900 shadow-2xl p-1.5">
+                            <button type="button" disabled className={`${disabledItem} text-gray-100`}>
+                              <Copy className="w-5 h-5" />
+                              <span>{dict.pcCopyLink}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProfileShowSuggested((v) => !v);
+                                setProfileMenuOpen(false);
+                              }}
+                              className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start text-gray-100 hover:bg-gray-800 transition"
+                            >
+                              <Users className="w-5 h-5 text-amber-500" />
+                              <span>{profileShowSuggested ? dict.pcHideSuggested : dict.pcShowSuggested}</span>
+                            </button>
+                            {isOther && (
+                              <>
+                                <div className="my-1 border-t border-gray-800" />
+                                <button type="button" disabled className={`${disabledItem} text-gray-100`}>
+                                  <VolumeX className="w-5 h-5" />
+                                  <span>{dict.pcMute} ({pfHandle})</span>
+                                </button>
+                                <button type="button" disabled className={`${disabledItem} text-red-500`}>
+                                  <Ban className="w-5 h-5" />
+                                  <span>{dict.pcBlock} ({pfHandle})</span>
+                                </button>
+                                <button type="button" disabled className={`${disabledItem} text-amber-500`}>
+                                  <Flag className="w-5 h-5" />
+                                  <span>{dict.pcReport}</span>
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </>
                       )}
                     </div>
                   </div>
 
-                  {user && (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingProfile(true)}
-                      className="px-3.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-amber-400 border border-gray-700 text-xs font-medium rounded-xl transition shrink-0"
-                    >
-                      {dict.editProfile}
-                    </button>
-      )}
+                  {/* Cover */}
+                  <div
+                    className="relative h-40 w-full overflow-hidden"
+                    style={{ background: 'linear-gradient(135deg,#FDE68A 0%,#FBBF24 100%)' }}
+                  >
+                    {pfCover && <img src={pfCover} alt="" className="w-full h-full object-cover" />}
+                    {!isOther && user && (
+                      <label
+                        className="absolute bottom-3 end-3 cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
+                        style={{ background: 'rgba(0,0,0,0.55)' }}
+                      >
+                        <Camera className="w-4 h-4" />
+                        <span>{uploadingCover ? '...' : dict.pcChangeCover}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={uploadingCover}
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = '';
+                            if (f) await handleCoverUpload(f);
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
 
-              <div className="flex items-center gap-6 pt-3 border-t border-gray-800 text-xs">
-                <div>
-                  <span className="font-bold text-white">{profilePosts.length}</span>{' '}
-                  <span className="text-gray-400">{dict.postsCountLabel}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setFollowModalType('followers')}
-                  className="hover:underline"
-                >
-                  <span className="font-bold text-amber-400">{followersCount}</span>{' '}
-                  <span className="text-gray-400">{dict.followersLabel}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFollowModalType('following')}
-                  className="hover:underline"
-                >
-                  <span className="font-bold text-amber-400">{followingCount}</span>{' '}
-                  <span className="text-gray-400">{dict.followingLabel}</span>
-                </button>
-              </div>
-          </div>
-      </>
-    )
-  }
-            </section>
+                  {/* Avatar + actions */}
+                  <div className="px-4 -mt-12 flex items-end justify-between gap-3">
+                    <div className="w-24 h-24 rounded-full border-4 border-gray-950 overflow-hidden shrink-0 flex items-center justify-center text-3xl font-bold text-white"
+                      style={{ background: 'linear-gradient(135deg,#F59E0B,#EA580C)' }}>
+                      {pfAvatar ? (
+                        <img src={pfAvatar} alt="Avatar" className="w-full h-full object-cover" />
+                      ) : (
+                        <span>{String(pfName || 'U').charAt(0).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 pb-1">
+                      {isOther ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFollow(va.handle, pfUserId || undefined)}
+                            className={`flex items-center gap-1.5 px-5 h-11 rounded-full text-sm font-semibold transition ${
+                              isFollowingViewed
+                                ? 'bg-gray-800 text-amber-400 border border-amber-500/40 hover:bg-gray-700'
+                                : 'bg-amber-500 text-gray-950 hover:bg-amber-400'
+                            }`}
+                          >
+                            {isFollowingViewed ? (
+                              <>
+                                <UserCheck className="w-4 h-4" />
+                                <span>{dict.followingBtn}</span>
+                              </>
+                            ) : (
+                              <>
+                                <UserPlus2 className="w-4 h-4" />
+                                <span>{dict.followBtn}</span>
+                              </>
+                            )}
+                          </button>
+                          <button type="button" disabled className={`${roundBtn} opacity-50 cursor-not-allowed`} aria-label={dict.pcMute}>
+                            <VolumeX className="w-5 h-5" />
+                          </button>
+                          <button type="button" disabled className={`${roundBtn} opacity-50 cursor-not-allowed`} aria-label={dict.pcBlock}>
+                            <Ban className="w-5 h-5" />
+                          </button>
+                          <button type="button" disabled className={`${roundBtn} opacity-50 cursor-not-allowed`} aria-label={dict.pcReport}>
+                            <Flag className="w-5 h-5" />
+                          </button>
+                        </>
+                      ) : (
+                        user && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setIsEditingProfile(true)}
+                              className="px-5 h-11 rounded-full border border-gray-700 text-sm font-semibold text-gray-100 hover:bg-gray-800 transition"
+                            >
+                              {dict.pcEditProfile}
+                            </button>
+                            <button type="button" disabled className={`${roundBtn} opacity-50 cursor-not-allowed`} aria-label="Share">
+                              <Share2 className="w-5 h-5" />
+                            </button>
+                          </>
+                        )
+                      )}
+                    </div>
+                  </div>
 
-            {user &&
-              (() => {
-                const vaHandle = viewedAuthor
-                  ? normHandle(viewedAuthor.handle).replace(/^@/, '')
-                  : '';
-                const vaId = viewedAuthor
-                  ? String(
-                      viewedAuthor.userId ||
-                        (allProfiles || []).find(
-                          (p: any) =>
-                            normHandle(p.username).replace(/^@/, '') === vaHandle
-                        )?.id ||
-                        ''
-                    )
-                  : '';
-                return (
-                  <SuggestedUsersCard
-                    key={vaId || 'me'}
-                    dict={dict}
-                    profiles={allProfiles}
-                    follows={follows}
-                    currentUserId={user.id}
-                    myHandle={myHandle}
-                    excludeIds={vaId ? [vaId] : []}
-                    onFollow={(handle, id) => handleToggleFollow(handle, id)}
-                    onOpenProfile={(handle, name) => openHandleProfile(handle, name)}
-                  
-              limit={SUGGESTED_LIMITS.profile}
-            />
-                );
-              })()}
+                  {/* Info */}
+                  <div className="px-4 mt-3 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 dir="auto" className="text-2xl font-extrabold text-gray-100 break-words [overflow-wrap:anywhere]">{pfName}</h2>
+                      {isVerifiedProfile && <PcVerifiedIcon className="w-6 h-6" />}
+                      <PcTierBadge tier={tierInfo.tier} d={dict} />
+                    </div>
+                    <p className="text-base font-semibold text-amber-500">{pfHandle}</p>
+                    {pfBio && (
+                      <p dir="auto" className="text-base text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                        {pfBio}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-400">
+                      {pfLocation && <span>📍 {pfLocation}</span>}
+                      {pfJoined && <span>📅 {pfJoined}</span>}
+                    </div>
+                    <div className="flex items-center gap-5 pt-1 text-base">
+                      <button type="button" onClick={() => setFollowModalType('followers')} className="hover:underline">
+                        <span className="font-bold text-gray-100">{pfFollowers}</span>{' '}
+                        <span className="text-gray-400">{dict.followersLabel}</span>
+                      </button>
+                      <button type="button" onClick={() => setFollowModalType('following')} className="hover:underline">
+                        <span className="font-bold text-gray-100">{pfFollowing}</span>{' '}
+                        <span className="text-gray-400">{dict.followingLabel}</span>
+                      </button>
+                    </div>
+                  </div>
 
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-amber-400 px-1">
-                {dict.userPostsTitle} ({profilePosts.length})
-              </h3>
-              {profilePosts.length === 0 ? (
-                <div className="bg-gray-900/50 border border-gray-800 rounded-2xl p-6 text-center text-sm text-gray-400">
-                  {dict.noUserPosts}
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {profilePosts.map((post) => renderPostCard(post))}
-                </div>
-              )}
-            </div>
+                  {/* Suggested users */}
+                  {user && profileShowSuggested &&
+                    (() => {
+                      const vaHandle = viewedAuthor
+                        ? normHandle(viewedAuthor.handle).replace(/^@/, '')
+                        : '';
+                      const vaId = viewedAuthor
+                        ? String(
+                            viewedAuthor.userId ||
+                              (allProfiles || []).find(
+                                (p: any) => normHandle(p.username).replace(/^@/, '') === vaHandle
+                              )?.id ||
+                              ''
+                          )
+                        : '';
+                      return (
+                        <div className="px-4 mt-5">
+                          <SuggestedUsersCard
+                            key={vaId || 'me'}
+                            dict={dict}
+                            profiles={allProfiles}
+                            follows={follows}
+                            currentUserId={user.id}
+                            myHandle={myHandle}
+                            excludeIds={vaId ? [vaId] : []}
+                            onFollow={(handle, id) => handleToggleFollow(handle, id)}
+                            onOpenProfile={(handle, name) => openHandleProfile(handle, name)}
+                            limit={SUGGESTED_LIMITS.profile}
+                          />
+                        </div>
+                      );
+                    })()}
+
+                  {/* Tabs */}
+                  <div className="mt-5 flex border-b border-gray-800">
+                    {[
+                      { id: 'posts', label: dict.pcTabPosts, enabled: true },
+                      { id: 'media', label: dict.pcTabMedia, enabled: true },
+                      { id: 'replies', label: dict.pcTabReplies, enabled: false },
+                      ...(!isOther ? [{ id: 'saved', label: dict.pcTabSaved, enabled: true }] : []),
+                    ].map((tb) => (
+                      <button
+                        key={tb.id}
+                        type="button"
+                        disabled={!tb.enabled}
+                        onClick={() => setProfileTab(tb.id as 'posts' | 'media' | 'saved')}
+                        className={`flex-1 py-3 text-sm font-semibold text-center border-b-2 transition ${
+                          tab === tb.id
+                            ? 'text-amber-500 border-amber-500'
+                            : 'text-gray-400 border-transparent'
+                        } ${tb.enabled ? 'hover:text-amber-500' : 'opacity-50 cursor-not-allowed'}`}
+                      >
+                        {tb.label}
+                        {tb.id === 'saved' && bookmarkedPosts.length > 0 && (
+                          <span className="ms-1.5 text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
+                            {bookmarkedPosts.length}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Posts list (same card as the feed) */}
+                  <div className="px-4">
+                    {listPosts.length === 0 ? (
+                      <div className="py-10 text-center text-sm text-gray-400">{dict.noUserPosts}</div>
+                    ) : (
+                      listPosts.map((post: any) => renderPostCard(post))
+                    )}
+                  </div>
+
+                  {/* Edit profile (bottom sheet) */}
+                  {!isOther && user && isEditingProfile && (
+                    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60">
+                      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-gray-900 border border-gray-800 rounded-t-3xl p-6 space-y-5 shadow-2xl">
+                        <div className="flex items-center justify-between">
+                          <h2 className="text-xl font-bold text-gray-100">{dict.pcEditProfile}</h2>
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingProfile(false)}
+                            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition"
+                            aria-label={dict.cancel}
+                          >
+                            <X className="w-5 h-5" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="text-sm font-semibold text-gray-400 block mb-2">{dict.pcCoverLabel}</label>
+                          <div
+                            className="relative h-24 w-full rounded-xl overflow-hidden"
+                            style={{ background: 'linear-gradient(135deg,#FDE68A 0%,#FBBF24 100%)' }}
+                          >
+                            {pfCover && <img src={pfCover} alt="" className="w-full h-full object-cover" />}
+                            <label
+                              className="absolute bottom-2 end-2 cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-white"
+                              style={{ background: 'rgba(0,0,0,0.55)' }}
+                            >
+                              <Camera className="w-4 h-4" />
+                              <span>{uploadingCover ? '...' : dict.pcChangeCover}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploadingCover}
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  e.target.value = '';
+                                  if (f) await handleCoverUpload(f);
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-sm font-semibold text-gray-400 block mb-2">{dict.avatarLabel}</label>
+                          <div className="flex items-center gap-3">
+                            {avatarUrl && (
+                              <img src={avatarUrl} alt="Avatar preview" className="w-12 h-12 rounded-full object-cover border border-gray-700" />
+                            )}
+                            <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs text-amber-400 transition">
+                              <span>{uploadingAvatar ? (dict.uploadingLabel || '...') : (dict.uploadAvatarImage || 'Upload avatar from device')}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploadingAvatar}
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  e.target.value = '';
+                                  if (!f) return;
+                                  try {
+                                    setUploadingAvatar(true);
+                                    const url = await uploadImageToBucket(f, 'avatars');
+                                    setAvatarUrl(url);
+                                  } catch (err: any) {
+                                    alert((dict.error || 'Error: ') + (err?.message || String(err)));
+                                  } finally {
+                                    setUploadingAvatar(false);
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-sm font-semibold text-gray-400 block mb-2">{dict.fullNameLabel}</label>
+                          <input
+                            type="text"
+                            value={editFullName}
+                            onChange={(e) => setEditFullName(e.target.value)}
+                            className="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-gray-100 text-base focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <label className="text-sm font-semibold text-gray-400">{dict.bioLabel}</label>
+                            <span className="text-xs text-gray-500">{bio.length}/160</span>
+                          </div>
+                          <textarea
+                            value={bio}
+                            maxLength={160}
+                            onChange={(e) => setBio(e.target.value)}
+                            rows={3}
+                            className="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-gray-100 text-base focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-sm font-semibold text-gray-400 block mb-2">{dict.locationLabel}</label>
+                          <input
+                            type="text"
+                            value={location}
+                            onChange={(e) => setLocation(e.target.value)}
+                            className="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-gray-100 text-base focus:outline-none focus:border-amber-500"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingProfile(false)}
+                            className="py-3 rounded-full border border-gray-700 text-sm font-semibold text-gray-200 hover:bg-gray-800 transition"
+                          >
+                            {dict.cancel}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSaveProfile}
+                            className="py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-sm font-semibold text-gray-950 transition"
+                          >
+                            {dict.save}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -3352,7 +3733,7 @@ aria-label={dict.searchPlaceholder}
           const handleQ = (parsedQ ? parsedQ.quotedHandle : ((rawQ.match(/@([A-Za-z0-9_.-]+)s*[❞”s]*$/) || [])[1] || String(tp.author_handle || tp.handle || tp.username || ""))).replace(/^@/, "").trim();
           if (!bodyQ && !handleQ) return null;
           return (
-            <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none">
+            <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
               <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">{bodyQ}</div>
               {handleQ && (<div className="text-xs font-semibold text-amber-400">@{handleQ}</div>)}
             </div>
