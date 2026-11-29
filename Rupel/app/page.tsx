@@ -1613,7 +1613,7 @@ const renderPostCard = (post: any) => {
               dir="auto"
             />
                       {(() => { const qInfo = splitEditableQuote(String(post?.content_ku || post?.content || "")); if (!qInfo.isQuoted) return null; return (<div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none">
-                            <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap" dir="auto">{qInfo.quotedBody}</div>
+                            <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">{qInfo.quotedBody}</div>
                             {qInfo.quotedHandle && (<div className="text-xs font-semibold text-amber-400">@{qInfo.quotedHandle}</div>)}
                           </div>); })()}
             <div className="flex items-center justify-end gap-2">
@@ -1647,12 +1647,12 @@ const renderPostCard = (post: any) => {
     return (
       <div className="space-y-2.5">
         {parsed.userComment && (
-          <div className="text-base text-gray-100 leading-relaxed whitespace-pre-wrap" dir="auto">
+          <div className="text-base text-gray-100 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
             {renderContentWithTagsAndMentions(parsed.userComment)}
           </div>
         )}
         <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none">
-          <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap" dir="auto">
+          <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
             {renderContentWithTagsAndMentions(parsed.quotedBody)}
           </div>
               {parsed.quotedHandle && (
@@ -1688,14 +1688,14 @@ const renderPostCard = (post: any) => {
             </button>
           </div>
         )}
-        <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap" dir="auto">
+        <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
           {renderContentWithTagsAndMentions(rawBody)}
         </div>
       </div>
     );
   }
   return (
-    <div className="text-base text-gray-100 leading-relaxed whitespace-pre-wrap" dir="auto">
+    <div className="text-base text-gray-100 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
       {renderContentWithTagsAndMentions(rawBody)}
     </div>
   );
@@ -1852,7 +1852,7 @@ const renderPostCard = (post: any) => {
                           </button>
                         )}
                       </div>
-                      <p className="text-gray-200 whitespace-pre-wrap" dir="auto">
+                      <p className="text-gray-200 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
                         {c.content}
                       </p>
                     </div>
@@ -3353,7 +3353,7 @@ aria-label={dict.searchPlaceholder}
           if (!bodyQ && !handleQ) return null;
           return (
             <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none">
-              <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap" dir="auto">{bodyQ}</div>
+              <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">{bodyQ}</div>
               {handleQ && (<div className="text-xs font-semibold text-amber-400">@{handleQ}</div>)}
             </div>
           );
