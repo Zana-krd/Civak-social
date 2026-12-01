@@ -69,6 +69,7 @@ interface NotificationItem {
   postId?: number;
   preview?: string;
   createdAt: string;
+  isRead?: boolean;
 }
 
 const t = {
@@ -594,7 +595,7 @@ useEffect(() => {
     } catch {
       // Ignore storage access issues
     }
-    const initial = saved === 'light' ? 'light' : 'dark';
+    const initial = saved === 'dark' ? 'dark' : 'light';
     setTheme(initial);
     document.documentElement.setAttribute('data-theme', initial);
   }, []);
@@ -691,7 +692,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [notifSeenAt, setNotifSeenAt] = useState<number>(0);
-  const [notifPrevSeen, setNotifPrevSeen] = useState<number>(0);
+  const [notifNewIds, setNotifNewIds] = useState<Set<string>>(new Set());
   const [notifVisible, setNotifVisible] = useState<number>(20);
   const allProfilesRef = useRef<any[]>([]);
 
@@ -899,6 +900,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       targetHandle: resolvedTarget,
       postId: row.post_id ?? undefined,
       createdAt: row.created_at ?? new Date().toISOString(),
+      isRead: row.is_read === true,
       recipientId,
       actorId,
     };
@@ -1082,10 +1084,19 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const merge = (rows: any[]) => {
       const map = idMap();
       setNotifications((prev) => {
+        const readIds = new Set(rows.filter((r) => r.is_read === true).map((r) => String(r.id)));
+        let changed = false;
+        const next = prev.map((n) => {
+          if (readIds.has(n.id) && !n.isRead) {
+            changed = true;
+            return { ...n, isRead: true };
+          }
+          return n;
+        });
         const have = new Set(prev.map((n) => n.id));
         const add = rows.filter((r) => !have.has(String(r.id))).map((r) => mapDbNotification(r, map));
-        if (add.length === 0) return prev;
-        return [...add, ...prev].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+        if (add.length === 0) return changed ? next : prev;
+        return [...add, ...next].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
       });
     };
     const poll = async () => {
@@ -1109,6 +1120,13 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications' },
+        (payload: any) => {
+          if (payload?.new) merge([payload.new]);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'notifications' },
         (payload: any) => {
           if (payload?.new) merge([payload.new]);
         }
@@ -2047,16 +2065,27 @@ const handleSaveEditedPost = async (id: number) => {
         return mine && !self;
       })
     : [];
-  const unreadNotifCount = myNotifications.filter((n) => Date.parse(n.createdAt) > notifSeenAt).length;
+  const unreadNotifCount = myNotifications.filter((n) => !n.isRead && Date.parse(n.createdAt) > notifSeenAt).length;
   const openNotifications = () => {
-    const newest = myNotifications.reduce((m, n) => Math.max(m, Date.parse(n.createdAt) || 0), 0);
-    setNotifPrevSeen(notifSeenAt);
+    const unread = myNotifications.filter((n) => !n.isRead && Date.parse(n.createdAt) > notifSeenAt);
+    setNotifNewIds(new Set(unread.map((n) => n.id)));
     setNotifVisible(20);
+    const newest = myNotifications.reduce((m, n) => Math.max(m, Date.parse(n.createdAt) || 0), 0);
     if (newest > notifSeenAt) {
       setNotifSeenAt(newest);
       try {
         window.localStorage.setItem('rupel_notif_seen_' + String(user?.id || ''), String(newest));
       } catch {}
+    }
+    if (unread.length > 0 && user?.id) {
+      const ids = new Set(unread.map((n) => n.id));
+      setNotifications((prev) => prev.map((n) => (ids.has(n.id) ? { ...n, isRead: true } : n)));
+      supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('recipient_id', user.id)
+        .eq('is_read', false)
+        .then(() => {});
     }
     setShowNotificationsModal(true);
   };
@@ -2972,7 +3001,7 @@ aria-label={dict.searchPlaceholder}
                         : n.type === 'repost'
                           ? dict.notifRepost
                           : dict.notifFollow;
-                  const isNew = Date.parse(n.createdAt) > notifPrevSeen;
+                  const isNew = notifNewIds.has(n.id);
                   let actorH = n.actorHandle || '';
                   if (!actorH.startsWith('@')) {
                     const pr = ((allProfiles || []) as any[]).find(
