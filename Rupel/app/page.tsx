@@ -4703,12 +4703,12 @@ aria-label={dict.searchPlaceholder}
                 }}
                 className={
                   composerOpen
-                    ? 'fixed inset-0 z-[60] max-w-2xl mx-auto overflow-y-auto bg-gray-900 p-4 pt-3 shadow-2xl'
+                    ? 'fixed inset-0 z-[60] max-w-2xl mx-auto my-0 overflow-y-auto bg-gray-900 p-4 pt-3 shadow-2xl'
                     : 'bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-lg'
                 }
               >
                 {composerOpen && (
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-800">
                     <button
                       type="button"
                       onClick={closeComposer}
@@ -4744,9 +4744,9 @@ aria-label={dict.searchPlaceholder}
                       onInput={(e) => {
                         const el = e.currentTarget;
                         el.style.height = 'auto';
-                        el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+                        el.style.height = `${Math.min(el.scrollHeight, composerOpen ? 600 : 220)}px`;
                       }}
-                      className="w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none min-h-[56px] max-h-56 mt-1 text-base leading-relaxed"
+                      className={`w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none mt-1 text-base leading-relaxed ${composerOpen ? 'min-h-[38vh] max-h-none' : 'min-h-[56px] max-h-56'}`}
                       dir="auto"
                     />
                     {composerPlace && (
