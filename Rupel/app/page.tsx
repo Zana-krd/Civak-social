@@ -572,6 +572,80 @@ const rsSnippet = (text: string, qn: string, max = 160): string => {
   return (at > 0 ? '…' : '') + clean.slice(at, at + max) + (at + max < clean.length ? '…' : '');
 };
 
+// ---- Link preview card (any link) ---------------------------------------------------------------
+const pcPreviewCache = new Map<string, any>();
+
+function PcLinkCard({ url }: { url: string }) {
+  const [data, setData] = useState<any>(() => {
+    const c = pcPreviewCache.get(url);
+    return c ? c : null;
+  });
+  const [failed, setFailed] = useState<boolean>(() => pcPreviewCache.get(url) === false);
+  const [imgOk, setImgOk] = useState(true);
+
+  useEffect(() => {
+    const cached = pcPreviewCache.get(url);
+    if (cached !== undefined) {
+      setData(cached || null);
+      setFailed(cached === false);
+      return;
+    }
+    let cancelled = false;
+    fetch('/api/link-preview?url=' + encodeURIComponent(url))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('no preview'))))
+      .then((j) => {
+        if (j && (j.title || j.image)) {
+          pcPreviewCache.set(url, j);
+          if (!cancelled) setData(j);
+        } else {
+          pcPreviewCache.set(url, false);
+          if (!cancelled) setFailed(true);
+        }
+      })
+      .catch(() => {
+        pcPreviewCache.set(url, false);
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+
+  if (failed || !data) return null;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer nofollow ugc"
+      onClick={(e) => e.stopPropagation()}
+      data-link-card="1"
+      className="block overflow-hidden rounded-xl border border-gray-800 bg-gray-950 hover:border-amber-400/40 transition"
+    >
+      {data.image && imgOk && (
+        <img
+          src={data.image}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="w-full max-h-56 object-cover"
+          onError={() => setImgOk(false)}
+        />
+      )}
+      <span className="block px-3 py-2.5 space-y-0.5">
+        <span className="block text-[11px] text-gray-500 truncate" dir="ltr">
+          {data.siteName || data.domain}
+        </span>
+        {data.title && (
+          <span className="block text-sm font-semibold text-white line-clamp-2 break-words">{data.title}</span>
+        )}
+        {data.description && (
+          <span className="block text-xs text-gray-400 line-clamp-2 break-words">{data.description}</span>
+        )}
+      </span>
+    </a>
+  );
+}
+
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
@@ -2500,7 +2574,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
             </a>
           );
         }
-        return null;
+        return <PcLinkCard url={firstUrl} />;
       })()}
             {postImage && (
               <div className="overflow-hidden rounded-xl border border-gray-800 bg-gray-950">
