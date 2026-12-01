@@ -86,6 +86,18 @@ const t = {
     placeholder: 'Çi di mejiyê te de ye? Li vir binivîse... (mînak: #werzîş @rupel)',
     imagePlaceholder: 'Lînka wêneyî (Image URL - opsiyonel)...',
     searchPlaceholder: 'Li post, @nav an #etîketan bigere...',
+    searchTabAll: 'Hemû',
+    searchTabPeople: 'Mirov',
+    searchTabPosts: 'Post',
+    searchTabTags: 'Etîket',
+    searchPeopleTitle: 'Mirov',
+    searchTagsTitle: 'Etîket',
+    searchPostsTitle: 'Post',
+    searchTrending: 'Etîketên di rojevê de',
+    searchPostWord: 'post',
+    searchNoResults: 'Tiştek nehat dîtin.',
+    searchHint: 'Nav, @bikarhêner an #etîket binivîse',
+    searchMore: 'Bêtir',
     publish: 'Weşandin',
     loginBtn: 'Têketin',
     logoutBtn: 'Derketin',
@@ -209,6 +221,18 @@ const t = {
     placeholder: 'چی لە مێشکتدایە؟ لێرە بنووسە... (بۆ نموونە: #werzîş @rupel)',
     imagePlaceholder: 'بەستەری وێنە (Image URL - ئارەزوومەندانە)...',
     searchPlaceholder: 'گەڕان لە بابەت، @ناو یان #هاشتاگەکان...',
+    searchTabAll: 'هەموو',
+    searchTabPeople: 'کەسەکان',
+    searchTabPosts: 'بابەتەکان',
+    searchTabTags: 'هاشتاگەکان',
+    searchPeopleTitle: 'کەسەکان',
+    searchTagsTitle: 'هاشتاگەکان',
+    searchPostsTitle: 'بابەتەکان',
+    searchTrending: 'هاشتاگە باوەکان',
+    searchPostWord: 'بابەت',
+    searchNoResults: 'هیچ شتێک نەدۆزرایەوە.',
+    searchHint: 'ناو، @بەکارهێنەر یان #هاشتاگ بنووسە',
+    searchMore: 'زیاتر',
     publish: 'بڵاوکردنەوە',
     loginBtn: 'چوونەژوورەوە',
     logoutBtn: 'دەرچوون',
@@ -502,6 +526,41 @@ const pcIsImageUrl = (url: string): boolean => {
   }
 };
 
+// ---- Search helpers ---------------------------------------------------------------------------
+const rsNorm = (s: any): string =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[̀-ًͯ-ٰٟـ]/g, '')
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .toLowerCase();
+
+const rsTagsOf = (text: string): string[] => {
+  // links are removed first, so '#part' inside a URL is not a hashtag
+  const noUrls = String(text || '').replace(/https?:\/\/[^\s<>"'`]+/gi, ' ');
+  const found = noUrls.match(/(?:^|[\s(])#[^\s#]+/g) || [];
+  const out: string[] = [];
+  found.forEach((raw) => {
+    const clean = raw.trim().replace(/^\(/, '').slice(1).replace(/[.,;:!?)\]}»”’…،؛؟]+$/, '').toLowerCase();
+    if (clean && !out.includes(clean)) out.push(clean);
+  });
+  return out;
+};
+
+const rsHandle = (h: any): string => String(h || '').trim().replace(/^@+/, '');
+
+const rsSnippet = (text: string, qn: string, max = 160): string => {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  let at = 0;
+  if (qn) {
+    const nc = rsNorm(clean);
+    const i = nc.indexOf(qn);
+    if (i > 40 && nc.length === clean.length) at = i - 40;
+  }
+  return (at > 0 ? '…' : '') + clean.slice(at, at + max) + (at + max < clean.length ? '…' : '');
+};
+
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
@@ -592,6 +651,7 @@ useEffect(() => {
   const [selectedTag, setSelectedTag] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchModal, setShowSearchModal] = useState(false);
+  const [searchViewPostId, setSearchViewPostId] = useState<number | string | null>(null);
   const [searchTab, setSearchTab] = useState<'all' | 'posts' | 'people' | 'tags'>('all');
   const [showSuggestedModal, setShowSuggestedModal] = useState(false);
 const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
@@ -1086,6 +1146,12 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   useEffect(() => {
     fetchFavorites();
   }, [user?.id]);
+
+  // Close the search windows when a profile / another section opens (e.g. from the post view window)
+  useEffect(() => {
+    setSearchViewPostId(null);
+    setShowSearchModal(false);
+  }, [viewedAuthor, activeSection]);
 
   if (!mounted) return null;
 
@@ -1792,6 +1858,63 @@ const handleSaveEditedPost = async (id: number) => {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([tag]) => tag);
+
+  // ---- Search results (search modal) ----
+  const rsQ = searchQuery.trim();
+  const rsIsTag = rsQ.startsWith('#');
+  const rsIsMention = rsQ.startsWith('@');
+  const rsQn = rsNorm(rsQ.replace(/^[@#]+/, '')).trim();
+  const rsTagMap = new Map<string, number>();
+  posts.forEach((pt: any) => {
+    rsTagsOf(pt.content_ku || pt.content || '').forEach((tg) => {
+      rsTagMap.set(tg, (rsTagMap.get(tg) || 0) + 1);
+    });
+  });
+  const rsAllTags = Array.from(rsTagMap.entries()).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+  );
+  const rsTrending = rsAllTags.slice(0, 10);
+  const rsTagResults = rsQn ? rsAllTags.filter(([tg]) => rsNorm(tg).includes(rsQn)) : [];
+  const rsPeopleResults =
+    rsQn && !rsIsTag
+      ? ((allProfiles || []) as any[])
+          .filter((pr: any) => {
+            const un = rsNorm(rsHandle(pr?.username));
+            if (!un) return false;
+            return un.includes(rsQn) || rsNorm(pr?.full_name).includes(rsQn);
+          })
+          .sort((a: any, b: any) => {
+            const as = rsNorm(rsHandle(a.username)).startsWith(rsQn) ? 0 : 1;
+            const bs = rsNorm(rsHandle(b.username)).startsWith(rsQn) ? 0 : 1;
+            return as - bs;
+          })
+      : [];
+  const rsPostResults = !rsQn
+    ? []
+    : posts.filter((pt: any) => {
+        const body = pt.content_ku || pt.content || '';
+        if (rsIsTag) {
+          return rsTagsOf(body).some((tg) =>
+            selectedTag ? rsNorm(tg) === rsQn : rsNorm(tg).startsWith(rsQn)
+          );
+        }
+        const h = rsNorm(rsHandle(pt.author_handle));
+        if (rsIsMention) return h.includes(rsQn) || rsNorm(body).includes('@' + rsQn);
+        return (
+          rsNorm(body).includes(rsQn) ||
+          rsNorm(pt.author_name).includes(rsQn) ||
+          h.includes(rsQn)
+        );
+      });
+  const rsOnAll = searchTab === 'all';
+  const rsPeopleShown = rsPeopleResults.slice(0, rsOnAll ? 3 : 30);
+  const rsTagsShown = rsTagResults.slice(0, rsOnAll ? 5 : 30);
+  const rsPostsShown = rsPostResults.slice(0, rsOnAll ? 6 : 40);
+  const rsNothing =
+    rsQn.length > 0 &&
+    rsPeopleResults.length === 0 &&
+    rsTagResults.length === 0 &&
+    rsPostResults.length === 0;
 
   const myFollowingHandles = user
     ? follows
@@ -3872,7 +3995,10 @@ aria-label={dict.searchPlaceholder}
                 type="text"
                 autoFocus
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (selectedTag) setSelectedTag('');
+                }}
                 placeholder={dict.searchPlaceholder}
                 className="flex-1 bg-gray-950 border border-gray-800 focus:border-amber-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder-gray-500 focus:outline-none"
               />
@@ -3897,120 +4023,213 @@ aria-label={dict.searchPlaceholder}
               </button>
             </div>
 
-            {!searchQuery.trim() && !selectedTag && (
+            {!rsQ && (
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-amber-400">#{dict.exploreNav}</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {Array.from(
-                    (posts as Array<{ content?: string }>).reduce(
-                      (acc: Map<string, number>, item: { content?: string }) => {
-                      const matches = (item.content || '').match(/#[^\s#]+/g) || [];
-                      for (const m of matches) {
-                        const clean = m.slice(1).toLowerCase();
-                        if (clean) acc.set(clean, (acc.get(clean) || 0) + 1);
-                      }
-                      return acc;
-                    }, new Map<string, number>())
-                  )
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 7)
-                    .map(([tag]) => (
+                <div className="text-xs font-semibold text-amber-400">{dict.searchTrending}</div>
+                {rsTrending.length === 0 ? (
+                  <div className="text-center text-xs text-gray-400 py-6">{dict.searchHint}</div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {rsTrending.map(([tag, count], i) => (
                       <button
                         key={tag}
                         type="button"
                         onClick={() => {
                           setSelectedTag(tag);
                           setSearchQuery('#' + tag);
-                        }}
-                        className="text-xs px-3 py-1.5 rounded-full bg-gray-950 border border-gray-800 hover:border-amber-400/50 text-amber-400 transition"
-                      >
-                        #{tag}
-                      </button>
-                    ))}
-                </div>
-              </div>
-            )}
-
-            <div className="flex gap-1.5 border-b border-gray-800 pb-2 text-xs overflow-x-auto">
-              {(['all', 'posts', 'people', 'tags'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setSearchTab(tab)}
-                  className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap ${
-                    searchTab === tab ? 'bg-amber-400 text-gray-950' : 'bg-gray-950 text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {tab === 'all'
-                    ? dict.exploreNav
-                    : tab === 'posts'
-                    ? dict.mainFeed
-                    : tab === 'people'
-                    ? dict.followersLabel
-                    : '#'}
-                </button>
-              ))}
-            </div>
-
-            <div className="max-h-[55vh] overflow-y-auto space-y-3">
-              {(searchTab === 'all' || searchTab === 'people') && searchQuery.trim() && (
-                <div className="space-y-1.5">
-                  {Object.values(allProfiles || {})
-                    .filter((prof) => {
-                      const q = searchQuery.replace(/^[@#]/, '').toLowerCase();
-                      return (prof.name || '').toLowerCase().includes(q) || (prof.handle || '').toLowerCase().includes(q);
-                    })
-                    .slice(0, 6)
-                    .map((prof) => (
-                      <button
-                        key={prof.handle}
-                        type="button"
-                        onClick={() => {
-                          openHandleProfile(prof.handle, prof.name);
-                          setShowSearchModal(false);
+                          setSearchTab('all');
                         }}
                         className="w-full flex items-center justify-between p-2.5 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 text-left"
                       >
-                        <div>
-                          <div className="text-sm font-semibold text-white">{prof.name || prof.handle}</div>
-                          <div className="text-xs text-gray-400">@{prof.handle}</div>
-                        </div>
-                        <span className="text-xs text-amber-400">→</span>
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs text-gray-400 w-5 shrink-0">{i + 1}</span>
+                          <span className="text-sm font-semibold text-amber-400 truncate">#{tag}</span>
+                        </span>
+                        <span className="text-xs text-gray-400 shrink-0">
+                          {count} {dict.searchPostWord}
+                        </span>
                       </button>
                     ))}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
+            )}
 
-              {(searchTab === 'all' || searchTab === 'posts' || searchTab === 'tags') && (
-                <div className="space-y-2">
-                  {filteredPosts.length === 0 ? (
-                    <div className="text-center text-xs text-gray-400 py-6">
-                      {selectedTag || searchQuery ? dict.noTagPosts : dict.noPosts}
-                    </div>
-                  ) : (
-                    filteredPosts.slice(0, 10).map((post) => (
-                      <div
-                        key={post.id}
-                        onClick={() => {
-                          setViewedAuthor(null);
-                          setActiveSection('feed');
-                          setShowSearchModal(false);
-                        }}
-                        className="p-3 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 cursor-pointer space-y-1"
-                      >
-                        <div className="flex items-center justify-between text-xs text-gray-400">
-                          <span className="font-semibold text-amber-400">@{post.author_handle}</span>
-                        </div>
-                        <p className="text-sm text-gray-200 line-clamp-3">{post.content}</p>
+            {rsQ && (
+              <div className="flex gap-1.5 border-b border-gray-800 pb-2 text-xs overflow-x-auto">
+                {(['all', 'people', 'posts', 'tags'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setSearchTab(tab)}
+                    className={`px-3 py-1 rounded-lg font-medium whitespace-nowrap ${
+                      searchTab === tab ? 'bg-amber-400 text-gray-950' : 'bg-gray-950 text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {tab === 'all'
+                      ? dict.searchTabAll
+                      : tab === 'people'
+                      ? `${dict.searchTabPeople} (${rsPeopleResults.length})`
+                      : tab === 'posts'
+                      ? `${dict.searchTabPosts} (${rsPostResults.length})`
+                      : `${dict.searchTabTags} (${rsTagResults.length})`}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {rsQ && (
+              <div className="max-h-[55vh] overflow-y-auto space-y-4">
+                {rsNothing && (
+                  <div className="text-center text-xs text-gray-400 py-6">{dict.searchNoResults}</div>
+                )}
+
+                {(rsOnAll || searchTab === 'people') && rsPeopleShown.length > 0 && (
+                  <div className="space-y-1.5">
+                    {rsOnAll && (
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-gray-400">{dict.searchPeopleTitle}</span>
+                        {rsPeopleResults.length > rsPeopleShown.length && (
+                          <button type="button" onClick={() => setSearchTab('people')} className="text-amber-400">
+                            {dict.searchMore} →
+                          </button>
+                        )}
                       </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
+                    )}
+                    {rsPeopleShown.map((prof: any) => {
+                      const uname = rsHandle(prof.username);
+                      const shown = prof.full_name || uname;
+                      return (
+                        <button
+                          key={prof.id || uname}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('');
+                            setSelectedTag('');
+                            setShowSearchModal(false);
+                            openHandleProfile('@' + uname, shown);
+                          }}
+                          className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 text-left"
+                        >
+                          {prof.avatar_url ? (
+                            <img src={prof.avatar_url} alt={shown} className="w-9 h-9 rounded-full object-cover shrink-0" />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-gray-800 text-amber-400 flex items-center justify-center text-sm font-bold shrink-0">
+                              {String(shown).charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-semibold text-white truncate">{shown}</div>
+                            <div className="text-xs text-gray-400 truncate">@{uname}</div>
+                          </div>
+                          <span className="text-xs text-amber-400">→</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {(rsOnAll || searchTab === 'tags') && rsTagsShown.length > 0 && (
+                  <div className="space-y-1.5">
+                    {rsOnAll && (
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-gray-400">{dict.searchTagsTitle}</span>
+                        {rsTagResults.length > rsTagsShown.length && (
+                          <button type="button" onClick={() => setSearchTab('tags')} className="text-amber-400">
+                            {dict.searchMore} →
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {rsTagsShown.map(([tag, count]) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTag(tag);
+                          setSearchQuery('#' + tag);
+                          setSearchTab('all');
+                        }}
+                        className="w-full flex items-center justify-between p-2.5 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 text-left"
+                      >
+                        <span className="text-sm font-semibold text-amber-400 truncate">#{tag}</span>
+                        <span className="text-xs text-gray-400 shrink-0">
+                          {count} {dict.searchPostWord}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {(rsOnAll || searchTab === 'posts') && rsPostsShown.length > 0 && (
+                  <div className="space-y-2">
+                    {rsOnAll && (
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-gray-400">
+                          {dict.searchPostsTitle} ({rsPostResults.length})
+                        </span>
+                        {rsPostResults.length > rsPostsShown.length && (
+                          <button type="button" onClick={() => setSearchTab('posts')} className="text-amber-400">
+                            {dict.searchMore} →
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {rsPostsShown.map((post: any) => {
+                      const ph = rsHandle(post.author_handle);
+                      return (
+                        <div
+                          key={post.id}
+                          onClick={() => setSearchViewPostId(post.id)}
+                          className="p-3 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 cursor-pointer space-y-1"
+                        >
+                          <div className="flex items-center gap-1.5 text-xs min-w-0">
+                            {post.author_name && (
+                              <span className="font-semibold text-white truncate">{post.author_name}</span>
+                            )}
+                            {ph && <span className="text-amber-400 shrink-0">@{ph}</span>}
+                          </div>
+                          <p className="text-sm text-gray-200 line-clamp-3 break-words">
+                            {rsSnippet(post.content_ku || post.content || '', rsQn)}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
+
+      {/* Post view window (opened from search) */}
+      {searchViewPostId !== null && (() => {
+        const vp = posts.find((x: any) => x.id === searchViewPostId);
+        if (!vp) return null;
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-start justify-center p-3 sm:p-6 overflow-y-auto"
+            onClick={() => setSearchViewPostId(null)}
+          >
+            <div
+              className="w-full max-w-xl bg-gray-900 border border-gray-800 rounded-2xl px-4 pb-2 pt-3 mt-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSearchViewPostId(null)}
+                  className="px-2.5 py-1 text-xs text-gray-400 hover:text-white bg-gray-800 rounded-lg"
+                >
+                  ✕
+                </button>
+              </div>
+              {renderPostCard(vp)}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Suggested Users Modal */}
       {showSuggestedModal && user && (
