@@ -394,6 +394,9 @@ const t = {
     stNWhat: 'Kîjan agahdarî',
     stNHow: 'Çawa',
     stDanger: 'Cihê metirsîdar',
+    stApp: 'Sepana Rûpelê',
+    stAppHint: 'Rûpelê wekî sepanê saz bike',
+    stAppOpen: 'Veke',
     stDeactivate: 'Hejmara min demkî veşêre',
     stDeactivateHint: 'Post û rûpela te ji kesî re nayên nîşandan. Dema vegerî, her tişt wekî xwe ye.',
     stDuration: 'Ji bo çend roj?',
@@ -683,6 +686,9 @@ const t = {
     stNWhat: 'کام ئاگادارکردنەوە',
     stNHow: 'چۆن',
     stDanger: 'ناوچەی مەترسیدار',
+    stApp: 'ئەپی ڕووپەڵ',
+    stAppHint: 'ڕووپەڵ وەک ئەپ دابمەزرێنە',
+    stAppOpen: 'بیکەرەوە',
     stDeactivate: 'هەژمارەکەم بۆ ماوەیەک بشارەوە',
     stDeactivateHint: 'پۆست و ڕووپەڵەکەت بۆ کەس نیشان نادرێت. کاتێک دەگەڕێیتەوە هەموو شتێک وەک خۆیەتی.',
     stDuration: 'بۆ چەند ڕۆژ؟',
@@ -6993,6 +6999,18 @@ aria-label={dict.searchPlaceholder}
                       >
                         <Ban className="w-4 h-4" />
                       </button>
+                    ))}
+                  </div>
+
+                  {head(dict.stApp)}
+                  <div className="bg-gray-900 border border-gray-800 rounded-2xl px-4 py-1">
+                    {row('app', dict.stApp, dict.stAppHint, (
+                      <a
+                        href="/app"
+                        className="px-3.5 h-9 inline-flex items-center rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
+                      >
+                        {dict.stAppOpen}
+                      </a>
                     ))}
                   </div>
 
