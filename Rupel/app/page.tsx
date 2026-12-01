@@ -49,7 +49,26 @@ const supabase = createClient(
 
 const MAX_POST_LENGTH = 300;
 const MAX_FAVORITES = 50;
+const INTERESTS: { id: string; ku: string; so: string }[] = [
+  { id: 'sport', ku: 'Werziş', so: 'وەرزش' },
+  { id: 'news', ku: 'Nûçe', so: 'هەواڵ' },
+  { id: 'tech', ku: 'Teknolojî', so: 'تەکنەلۆژیا' },
+  { id: 'cinema', ku: 'Sînema û Rêzefîlm', so: 'سینەما و زنجیرە' },
+  { id: 'music', ku: 'Muzîk', so: 'مۆسیقا' },
+  { id: 'culture', ku: 'Çand û Wêje', so: 'کولتوور و وێژە' },
+  { id: 'politics', ku: 'Dîrok û Siyaset', so: 'مێژوو و سیاسەت' },
+  { id: 'science', ku: 'Zanist', so: 'زانست' },
+  { id: 'travel', ku: 'Gerr û Xweza', so: 'گەشت و سروشت' },
+  { id: 'games', ku: 'Lîstik', so: 'یاری' },
+  { id: 'food', ku: 'Xwarin û Pêjge', so: 'خواردن و چێشتلێنان' },
+  { id: 'art', ku: 'Huner û Sêwiran', so: 'هونەر و دیزاین' },
+  { id: 'business', ku: 'Aborî û Karsazî', so: 'ئابووری و بازرگانی' },
+  { id: 'health', ku: 'Tenduristî', so: 'تەندروستی' },
+  { id: 'cars', ku: 'Otomobîl', so: 'ئۆتۆمبێل' },
+  { id: 'fun', ku: 'Tinaz û Şahî', so: 'کۆمیدیا و کاتبەسەر' },
+];
 type Prefs = {
+  interests: string[];
   dialect: 'all' | 'ku' | 'so';
   hideLinks: boolean;
   mutedWords: string[];
@@ -62,6 +81,7 @@ type Prefs = {
   nFollow: boolean;
 };
 const DEFAULT_PREFS: Prefs = {
+  interests: [],
   dialect: 'all',
   hideLinks: false,
   mutedWords: [],
@@ -319,7 +339,7 @@ const t = {
     rzPart: 'Beş',
     pmEdit: 'Sererast bike',
     pmDelete: 'Jê bibe',
-    stAccount: 'Hejmar',
+    stAccount: 'Hejmara min',
     stContent: 'Hilbijartina Naverokê',
     stNotif: 'Agahdarî',
     stBijare: 'Hesabên Bijare',
@@ -372,6 +392,11 @@ const t = {
     stSoon: 'Zû tê',
     stNWhat: 'Kîjan agahdarî',
     stNHow: 'Çawa',
+    stInterests: 'Mijarên min',
+    stInterestsHint: 'Mijarên ku ji te re xweş in hilbijêre.',
+    stNext: 'Pêşve',
+    stSkip: 'Niha derbas bike',
+    stFinish: 'Tomar bibe',
     rzCount: 'beş',
     rzOpen: 'Rêzê bixwîne',
     rzNeed: 'Divê her beşê rêzê nivîs hebe.',
@@ -579,7 +604,7 @@ const t = {
     rzPart: 'بەش',
     pmEdit: 'دەستکاری',
     pmDelete: 'سڕینەوە',
-    stAccount: 'هەژمار',
+    stAccount: 'هەژماری من',
     stContent: 'هەڵبژاردنی ناوەڕۆک',
     stNotif: 'ئاگادارکردنەوە',
     stBijare: 'هەژمارە بژاردەکان',
@@ -632,6 +657,11 @@ const t = {
     stSoon: 'بەم زووانە',
     stNWhat: 'کام ئاگادارکردنەوە',
     stNHow: 'چۆن',
+    stInterests: 'ئارەزووەکانی من',
+    stInterestsHint: 'ئەو بابەتانە هەڵبژێرە کە بەدڵتن.',
+    stNext: 'دواتر',
+    stSkip: 'ئێستا تێپەڕێنە',
+    stFinish: 'تۆمار ببە',
     rzCount: 'بەش',
     rzOpen: 'ڕیزەکە بخوێنەوە',
     rzNeed: 'دەبێت هەر بەشێکی ڕیز نووسینی هەبێت.',
@@ -1505,6 +1535,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [prefsPage, setPrefsPage] = useState<'account' | 'content' | 'bijare' | 'notifs'>('account');
   const [prefsLoaded, setPrefsLoaded] = useState(false);
+  const [regStep, setRegStep] = useState<1 | 2>(1);
+  const [regInterests, setRegInterests] = useState<string[]>([]);
   const [pwNew, setPwNew] = useState('');
   const [pwNew2, setPwNew2] = useState('');
   const [pwBusy, setPwBusy] = useState(false);
@@ -2071,12 +2103,16 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       const raw = localStorage.getItem('rupel_prefs_' + uid);
       if (raw) merged = { ...DEFAULT_PREFS, ...JSON.parse(raw) };
     } catch {}
+    const metaInt: string[] = Array.isArray((user as any)?.user_metadata?.interests) ? (user as any).user_metadata.interests : [];
+    const withMeta = (pr: Prefs): Prefs =>
+      pr.interests && pr.interests.length ? pr : metaInt.length ? { ...pr, interests: metaInt } : pr;
+    merged = withMeta(merged);
     setPrefs(merged);
     (async () => {
       try {
         const { data } = await supabase.from('user_settings').select('data').eq('user_id', uid).maybeSingle();
         if (!cancelled && data?.data && typeof data.data === 'object') {
-          setPrefs({ ...DEFAULT_PREFS, ...(data.data as any) });
+          setPrefs(withMeta({ ...DEFAULT_PREFS, ...(data.data as any) }));
         }
       } catch {}
       if (!cancelled) setPrefsLoaded(true);
@@ -2672,8 +2708,13 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
   };
 
-  const handleAuth = async (e: React.FormEvent) => {
+  const handleAuth = async (e: React.FormEvent | React.MouseEvent, skipInterests = false) => {
     e.preventDefault();
+    if (isRegisterMode && regStep === 1) {
+      setRegStep(2);
+      return;
+    }
+    const pickedInterests = isRegisterMode && !skipInterests ? regInterests : [];
     setAuthLoading(true);
 
     if (isRegisterMode) {
@@ -2685,6 +2726,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
           data: {
             fullname: fullName.trim(),
             username: cleanUsername,
+            interests: pickedInterests,
           },
         },
       });
@@ -2706,6 +2748,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         setPassword('');
         setFullName('');
         setUsername('');
+        setRegStep(1);
+        setRegInterests([]);
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({
@@ -5025,7 +5069,10 @@ aria-label={dict.searchPlaceholder}
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative">
             <button
               type="button"
-              onClick={() => setShowAuthModal(false)}
+              onClick={() => {
+                setShowAuthModal(false);
+                setRegStep(1);
+              }}
               className="absolute top-4 end-4 text-gray-400 hover:text-white"
             >
               <X className="w-5 h-5" />
@@ -5041,7 +5088,37 @@ aria-label={dict.searchPlaceholder}
             </h2>
 
             <form onSubmit={handleAuth} className="space-y-4">
-              {isRegisterMode && (
+              {isRegisterMode && regStep === 2 && (
+                <div className="space-y-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-white">{dict.stInterests}</h3>
+                    <p className="text-xs text-gray-400 mt-0.5">{dict.stInterestsHint}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 max-h-64 overflow-y-auto">
+                    {INTERESTS.map((it) => {
+                      const on = regInterests.includes(it.id);
+                      return (
+                        <button
+                          key={it.id}
+                          type="button"
+                          onClick={() =>
+                            setRegInterests((p) => (p.includes(it.id) ? p.filter((x) => x !== it.id) : [...p, it.id]))
+                          }
+                          aria-pressed={on}
+                          className={`px-3 h-9 rounded-full border text-xs font-semibold transition ${
+                            on
+                              ? 'bg-amber-500 border-amber-500 text-gray-950'
+                              : 'bg-gray-950 border-gray-700 text-gray-200 hover:border-amber-500'
+                          }`}
+                        >
+                          {lang === 'so' ? it.so : it.ku}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {isRegisterMode && regStep === 1 && (
                 <>
                   <div>
                     <label className="block text-xs text-gray-400 mb-1">
@@ -5052,7 +5129,7 @@ aria-label={dict.searchPlaceholder}
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Zana Ibrahim"
+                      placeholder="Baran Amed"
                       className="w-full bg-gray-950 border border-gray-800 p-3 rounded-xl text-white text-sm focus:outline-none focus:border-amber-500"
                       dir="ltr"
                     />
@@ -5066,7 +5143,7 @@ aria-label={dict.searchPlaceholder}
                       required
                       value={username}
                       onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
-                      placeholder="zana2ibrahim"
+                      placeholder="baran_amed"
                       className="w-full bg-gray-950 border border-gray-800 p-3 rounded-xl text-white text-sm focus:outline-none focus:border-amber-500"
                       dir="ltr"
                     />
@@ -5074,6 +5151,7 @@ aria-label={dict.searchPlaceholder}
                 </>
               )}
 
+              {!(isRegisterMode && regStep === 2) && (
               <div>
                 <label className="block text-xs text-gray-400 mb-1">
                   {dict.emailLabel}
@@ -5088,7 +5166,9 @@ aria-label={dict.searchPlaceholder}
                   dir="ltr"
                 />
               </div>
+              )}
 
+              {!(isRegisterMode && regStep === 2) && (
               <div>
                 <label className="block text-xs text-gray-400 mb-1">
                   {dict.passwordLabel}
@@ -5104,19 +5184,48 @@ aria-label={dict.searchPlaceholder}
                   dir="ltr"
                 />
               </div>
+              )}
 
               <button
                 type="submit"
                 disabled={authLoading}
                 className="w-full bg-amber-500 hover:bg-amber-400 text-gray-950 p-3 rounded-xl font-semibold text-sm transition disabled:opacity-50"
               >
-                {authLoading ? '...' : isRegisterMode ? dict.registerBtn : dict.loginBtn}
+                {authLoading
+                  ? '...'
+                  : isRegisterMode
+                    ? regStep === 1
+                      ? dict.stNext
+                      : dict.stFinish
+                    : dict.loginBtn}
               </button>
+              {isRegisterMode && regStep === 2 && (
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setRegStep(1)}
+                    className="text-xs text-gray-400 hover:text-amber-400 transition"
+                  >
+                    {dict.modBack}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={(e) => handleAuth(e, true)}
+                    className="text-xs text-gray-400 hover:text-amber-400 transition"
+                  >
+                    {dict.stSkip}
+                  </button>
+                </div>
+              )}
             </form>
 
             <button
               type="button"
-              onClick={() => setIsRegisterMode(!isRegisterMode)}
+              onClick={() => {
+                setIsRegisterMode(!isRegisterMode);
+                setRegStep(1);
+              }}
               className="w-full mt-4 text-xs text-gray-400 hover:text-amber-400 text-center transition"
             >
               {isRegisterMode ? dict.hasAccount : dict.noAccount}
@@ -6578,6 +6687,35 @@ aria-label={dict.searchPlaceholder}
                     {row('tr', dict.stShowTranslate, null, (
                       <PcToggle on={prefs.showTranslate} onChange={(v) => setP({ showTranslate: v })} label={dict.stShowTranslate} />
                     ))}
+                  </div>
+
+                  {head(dict.stInterests)}
+                  <div className={`${card} py-3 space-y-3`}>
+                    <p className="text-xs text-gray-400">{dict.stInterestsHint}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {INTERESTS.map((it) => {
+                        const on = prefs.interests.includes(it.id);
+                        return (
+                          <button
+                            key={it.id}
+                            type="button"
+                            onClick={() =>
+                              setP({
+                                interests: on ? prefs.interests.filter((x) => x !== it.id) : [...prefs.interests, it.id],
+                              })
+                            }
+                            aria-pressed={on}
+                            className={`px-3 h-9 rounded-full border text-xs font-semibold transition ${
+                              on
+                                ? 'bg-amber-500 border-amber-500 text-gray-950'
+                                : 'bg-gray-950 border-gray-700 text-gray-200 hover:border-amber-500'
+                            }`}
+                          >
+                            {lang === 'so' ? it.so : it.ku}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {head(dict.stMuted)}
