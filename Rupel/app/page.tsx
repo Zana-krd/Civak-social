@@ -393,7 +393,7 @@ const t = {
     stSoon: 'Zû tê',
     stNWhat: 'Kîjan agahdarî',
     stNHow: 'Çawa',
-    stDanger: 'Cihê tehlûkeyê',
+    stDanger: 'Cihê metirsîdar',
     stDeactivate: 'Hejmara min demkî veşêre',
     stDeactivateHint: 'Post û rûpela te ji kesî re nayên nîşandan. Dema vegerî, her tişt wekî xwe ye.',
     stDuration: 'Ji bo çend roj?',
