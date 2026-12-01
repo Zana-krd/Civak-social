@@ -154,6 +154,8 @@ const t = {
     noComments: 'Hîn ti şîrove nehatine nivîsandin.',
     notificationsTitle: 'Agahdarî',
     noNotifications: 'Hîn ti agahdarî nînin.',
+    notifMore: 'Bêtir nîşan bide',
+    notifNew: 'Nû',
     notifLike: 'postek eciband',
     notifComment: 'şîrove li ser postê kir',
     notifRepost: 'postek ji nû ve weşand',
@@ -289,6 +291,8 @@ const t = {
     noComments: 'هێشتا هیچ کۆمێنتێک نەنووسراوە.',
     notificationsTitle: 'ئاگادارکردنەوەکان',
     noNotifications: 'هیچ ئاگادارکردنەوەیەک نییە.',
+    notifMore: 'زیاتر پیشان بدە',
+    notifNew: 'نوێ',
     notifLike: 'بابەتێکی بەدڵ بوو',
     notifComment: 'کۆمێنتی لەسەر بابەتێک نووسی',
     notifRepost: 'بابەتێکی دووبارە بڵاوکردەوە',
@@ -686,6 +690,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [notifSeenAt, setNotifSeenAt] = useState<number>(0);
+  const [notifPrevSeen, setNotifPrevSeen] = useState<number>(0);
+  const [notifVisible, setNotifVisible] = useState<number>(20);
+  const allProfilesRef = useRef<any[]>([]);
 
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [editingPostContent, setEditingPostContent] = useState('');
@@ -981,7 +989,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         actorHandle: actor,
         targetHandle: target,
       });
-      setNotifications((prev) => [saved, ...prev.filter((n) => n.id !== optimistic.id)]);
+      setNotifications((prev) => [saved, ...prev.filter((n) => n.id !== optimistic.id && n.id !== saved.id)]);
     }
   };
   const fetchPosts = async () => {
@@ -1048,26 +1056,71 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   };
 
   useEffect(() => {
-    fetchNotifications();
+    allProfilesRef.current = allProfiles as any[];
+  }, [allProfiles]);
+
+  useEffect(() => {
+    const uid = user?.id ? String(user.id) : '';
+    const seenKey = 'rupel_notif_seen_' + uid;
+    try {
+      const raw = uid ? window.localStorage.getItem(seenKey) : null;
+      const n = raw ? Number(raw) : 0;
+      setNotifSeenAt(Number.isFinite(n) ? n : 0);
+    } catch {
+      setNotifSeenAt(0);
+    }
+    fetchNotifications().catch(() => {});
+    if (!uid) return;
+
+    const idMap = () => {
+      const m = new Map<string, string>();
+      (allProfilesRef.current || []).forEach((p: any) => {
+        if (p?.id && p?.username) m.set(String(p.id), '@' + normHandle(p.username).replace(/^@/, ''));
+      });
+      return m;
+    };
+    const merge = (rows: any[]) => {
+      const map = idMap();
+      setNotifications((prev) => {
+        const have = new Set(prev.map((n) => n.id));
+        const add = rows.filter((r) => !have.has(String(r.id))).map((r) => mapDbNotification(r, map));
+        if (add.length === 0) return prev;
+        return [...add, ...prev].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      });
+    };
+    const poll = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const { data } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('recipient_id', uid)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (data) merge(data);
+    };
+    const timer = window.setInterval(poll, 30000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') poll();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
     const channel = supabase
-      .channel("notifications-realtime")
+      .channel('notifications-realtime-' + uid)
       .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications" },
-        (payload) => {
-          const incoming = mapDbNotification(payload.new);
-          setNotifications((prev) => {
-            if (prev.some((n) => n.id === incoming.id)) return prev;
-            return [incoming, ...prev];
-          });
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications' },
+        (payload: any) => {
+          if (payload?.new) merge([payload.new]);
         }
       )
       .subscribe();
 
     return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [user?.id]);
 
   async function fetchProfile() {
     const { data: authData } = await supabase.auth.getUser();
@@ -1984,9 +2037,29 @@ const handleSaveEditedPost = async (id: number) => {
   );
 
   const myNotifications = user
-    ? notifications.filter((n) => normHandle(n.targetHandle) === normHandle(myHandle))
+    ? notifications.filter((n) => {
+        const mine =
+          String((n as any).recipientId || '') === String(user.id) ||
+          (!!myHandle && normHandle(n.targetHandle) === normHandle(myHandle));
+        const self =
+          String((n as any).actorId || '') === String(user.id) ||
+          (!!myHandle && normHandle(n.actorHandle) === normHandle(myHandle));
+        return mine && !self;
+      })
     : [];
-  const unreadNotifCount = Math.max(0, myNotifications.length - clearedNotifCount);
+  const unreadNotifCount = myNotifications.filter((n) => Date.parse(n.createdAt) > notifSeenAt).length;
+  const openNotifications = () => {
+    const newest = myNotifications.reduce((m, n) => Math.max(m, Date.parse(n.createdAt) || 0), 0);
+    setNotifPrevSeen(notifSeenAt);
+    setNotifVisible(20);
+    if (newest > notifSeenAt) {
+      setNotifSeenAt(newest);
+      try {
+        window.localStorage.setItem('rupel_notif_seen_' + String(user?.id || ''), String(newest));
+      } catch {}
+    }
+    setShowNotificationsModal(true);
+  };
 const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     // Levels: new (Nûhatî) < 1 month AND < 20 posts; influencer (Bandor) > 6 months AND > 100 posts
     // AND >= 5000 followers AND >= 10 posts in the last 30 days; everything else = active (Çalak).
@@ -2889,8 +2962,8 @@ aria-label={dict.searchPlaceholder}
                 {dict.noNotifications}
               </p>
             ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto">
-                {myNotifications.map((n) => {
+              <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+                {myNotifications.slice(0, notifVisible).map((n) => {
                   const label =
                     n.type === 'like'
                       ? dict.notifLike
@@ -2899,30 +2972,70 @@ aria-label={dict.searchPlaceholder}
                         : n.type === 'repost'
                           ? dict.notifRepost
                           : dict.notifFollow;
+                  const isNew = Date.parse(n.createdAt) > notifPrevSeen;
+                  let actorH = n.actorHandle || '';
+                  if (!actorH.startsWith('@')) {
+                    const pr = ((allProfiles || []) as any[]).find(
+                      (p: any) => String(p.id) === String((n as any).actorId || actorH)
+                    );
+                    if (pr?.username) actorH = '@' + rsHandle(pr.username);
+                  }
+                  const np =
+                    n.postId !== undefined && n.postId !== null
+                      ? posts.find((x: any) => String(x.id) === String(n.postId))
+                      : null;
+                  const pv = n.preview || (np ? rsSnippet(np.content_ku || np.content || '', '', 90) : '');
                   return (
                     <div
                       key={n.id}
-                      className="bg-gray-950 border border-gray-800 rounded-xl p-3 text-xs space-y-1"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setShowNotificationsModal(false);
+                        if (np) setSearchViewPostId(np.id);
+                        else openHandleProfile(actorH);
+                      }}
+                      className={`bg-gray-950 border rounded-xl p-3 text-xs space-y-1 cursor-pointer hover:border-amber-400/40 ${
+                        isNew ? 'border-amber-400/40' : 'border-gray-800'
+                      }`}
                     >
-                      <p className="text-gray-200">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowNotificationsModal(false);
-                            openHandleProfile(n.actorHandle);
-                          }}
-                          className="font-semibold text-amber-400 hover:underline"
-                        >
-                          {n.actorHandle}
-                        </button>{' '}
-                        {label}
-                      </p>
-                      {n.preview && (
-                        <p className="text-gray-500 truncate">{n.preview}</p>
-                      )}
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-gray-200 min-w-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowNotificationsModal(false);
+                              openHandleProfile(actorH);
+                            }}
+                            className="font-semibold text-amber-400 hover:underline"
+                          >
+                            {actorH}
+                          </button>{' '}
+                          {label}
+                        </p>
+                        <span className="flex items-center gap-1.5 shrink-0 text-[10px] text-gray-500">
+                          {isNew && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-gray-950 font-bold">
+                              {dict.notifNew}
+                            </span>
+                          )}
+                          {pcFormatTimeAgo(n.createdAt, dict)}
+                        </span>
+                      </div>
+                      {pv && <p className="text-gray-500 line-clamp-2 break-words">{pv}</p>}
                     </div>
                   );
                 })}
+                {myNotifications.length > notifVisible && (
+                  <button
+                    type="button"
+                    onClick={() => setNotifVisible((v) => v + 20)}
+                    className="w-full py-2 text-xs font-semibold text-amber-400 bg-gray-950 border border-gray-800 rounded-xl"
+                  >
+                    {dict.notifMore}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -3942,8 +4055,7 @@ aria-label={dict.searchPlaceholder}
                 setShowAuthModal(true);
                 return;
               }
-              (() => { const nextCleared = myNotifications.length; setClearedNotifCount(nextCleared); if (typeof window !== "undefined") { try { window.localStorage.setItem(getNotifClearKey(user), String(nextCleared)); } catch {} } })()
-              setShowNotificationsModal(true);
+              openNotifications();
             }}
             data-rupel-bell="1"
             className="relative flex flex-col w-full items-center justify-center gap-0.5 py-1 text-gray-400 hover:text-amber-400 transition"
