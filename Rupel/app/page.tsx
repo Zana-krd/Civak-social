@@ -231,6 +231,9 @@ const t = {
     ppTitle: 'Nivîs',
     ppNotFound: 'Ev nivîs nehat dîtin an nayê nîşandan.',
     ppShare: 'Lînkê kopî bike',
+    cpImage: 'Wêne',
+    cpAspOrig: 'Resen',
+    cpTooBig: 'Wêne pir mezin e (herî zêde 5MB piştî pêçandinê).',
     pcFavAdd: 'Bijare',
     pcFavOn: 'Di bijareyan de ye',
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
@@ -406,6 +409,9 @@ const t = {
     ppTitle: 'پۆست',
     ppNotFound: 'ئەم پۆستە نەدۆزرایەوە یان نیشان نادرێت.',
     ppShare: 'کۆپیکردنی بەستەر',
+    cpImage: 'وێنە',
+    cpAspOrig: 'ئەسڵی',
+    cpTooBig: 'وێنەکە زۆر گەورەیە (زۆرترین ٥ مێگابایت دوای کەمکردنەوە).',
     pcFavAdd: 'دڵخواز',
     pcFavOn: 'لە دڵخوازەکانە',
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
@@ -471,6 +477,38 @@ const SbHelpIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
 // ---- Rupel post/profile design helpers --------------------------------------------------
 // Handles (without @) that show the verified check. Empty for now: nobody is verified yet.
 const VERIFIED_HANDLES: string[] = [];
+
+// Shrinks a photo before upload: max side 1600px, JPEG 82%. GIF / SVG are kept as they are.
+const pcCompressImage = async (file: File, maxSide = 1600, quality = 0.82): Promise<File> => {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
+  try {
+    const url = URL.createObjectURL(file);
+    const img: HTMLImageElement = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = url;
+    });
+    URL.revokeObjectURL(url);
+    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    if (k === 1 && file.size <= 400 * 1024 && file.type === 'image/jpeg') return file;
+    const w = Math.max(1, Math.round(img.naturalWidth * k));
+    const h = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx) return file;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob: Blob | null = await new Promise((r) => c.toBlob(r, 'image/jpeg', quality));
+    if (!blob || (k === 1 && blob.size >= file.size)) return file;
+    return new File([blob], (file.name.replace(/\.[^.]+$/, '') || 'image') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+};
 
 const pcFormatTimeAgo = (iso: any, d: any): string => {
   const ts = Date.parse(String(iso || ''));
@@ -1040,6 +1078,13 @@ useEffect(() => {
   const [content, setContent] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [uploadingPostImage, setUploadingPostImage] = useState(false);
+  const [postImageFile, setPostImageFile] = useState<File | null>(null);
+  const [postImageOrig, setPostImageOrig] = useState<File | null>(null);
+  const [postImagePreview, setPostImagePreview] = useState('');
+  const [postAspect, setPostAspect] = useState(0);
+  const [postCrop, setPostCrop] = useState<{ file: File; aspect: number } | null>(null);
+  const [posting, setPosting] = useState(false);
+  const postFileRef = useRef<HTMLInputElement | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [cropRequest, setCropRequest] = useState<{ file: File; kind: 'cover' | 'avatar' } | null>(null);
 
@@ -1779,6 +1824,31 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     prevSectionRef.current = activeSection;
   }, [activeSection]);
 
+  // composer: image preview URL + draft auto-save
+  useEffect(() => {
+    if (!postImageFile) {
+      setPostImagePreview('');
+      return;
+    }
+    const url = URL.createObjectURL(postImageFile);
+    setPostImagePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [postImageFile]);
+  useEffect(() => {
+    if (!user?.id) return;
+    try {
+      const d = localStorage.getItem('rupel_draft_' + user.id);
+      if (d) setContent(d.slice(0, MAX_POST_LENGTH));
+    } catch {}
+  }, [user?.id]);
+  useEffect(() => {
+    if (!user?.id) return;
+    try {
+      if (content) localStorage.setItem('rupel_draft_' + user.id, content);
+      else localStorage.removeItem('rupel_draft_' + user.id);
+    } catch {}
+  }, [content, user?.id]);
+
   const handleBlock = async (uid: string) => {
     if (!user) {
       setShowAuthModal(true);
@@ -2229,7 +2299,18 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       profile?.full_name || user?.user_metadata?.fullname || getUsername(user);
     const handleBase = getUsername(user).toLowerCase().replace(/\s+/g, '');
     const trimmedContent = content.trim();
-    const cleanedImage = imageUrl.trim();
+    if (posting) return;
+    let cleanedImage = imageUrl.trim();
+    setPosting(true);
+    if (postImageFile) {
+      try {
+        cleanedImage = await uploadImageToBucket(postImageFile, 'posts');
+      } catch (err: any) {
+        setPosting(false);
+        alert((dict.error || 'Error: ') + (err?.message || String(err)));
+        return;
+      }
+    }
 
     const payloadWithImage: Record<string, any> = {
       user_id: user.id,
@@ -2259,10 +2340,14 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       error = fallbackError;
     }
 
+    setPosting(false);
     if (!error) {
       setContent('');
       setImageUrl('');
       setShowImageInput(false);
+      setPostImageFile(null);
+      setPostImageOrig(null);
+      setPostAspect(0);
       fetchPosts();
     } else {
       alert(dict.error + error.message);
@@ -4177,94 +4262,153 @@ aria-label={dict.searchPlaceholder}
             {user ? (
               <form
                 onSubmit={handlePost}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    (e.currentTarget as HTMLFormElement).requestSubmit();
+                  }
+                }}
                 className="bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-lg"
               >
-                <div className="text-xs text-amber-400 mb-2 font-medium">
-                  @{getUsername(user)}
+                <div className="flex gap-3">
+                  {profile?.avatar_url ? (
+                    <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
+                  ) : (
+                    <span
+                      className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-sm font-bold text-white"
+                      style={{ background: 'linear-gradient(135deg,#F59E0B,#EA580C)' }}
+                    >
+                      {String(profile?.full_name || getUsername(user) || 'U').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs text-amber-400 font-medium">@{getUsername(user)}</div>
+                    <textarea
+                      ref={postTextareaRef}
+                      value={content}
+                      onChange={(e) => setContent(e.target.value)}
+                      maxLength={MAX_POST_LENGTH}
+                      placeholder={dict.placeholder}
+                      rows={2}
+                      onInput={(e) => {
+                        const el = e.currentTarget;
+                        el.style.height = 'auto';
+                        el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+                      }}
+                      className="w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none min-h-[56px] max-h-56 mt-1 text-base leading-relaxed"
+                      dir="auto"
+                    />
+                    {postImagePreview && (
+                      <div className="mt-2 space-y-2">
+                        <div className="relative rounded-xl overflow-hidden border border-gray-800 bg-gray-950">
+                          <img src={postImagePreview} alt="" className="w-full max-h-72 object-contain" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPostImageFile(null);
+                              setPostImageOrig(null);
+                              setPostAspect(0);
+                            }}
+                            className="absolute top-2 end-2 w-7 h-7 rounded-full flex items-center justify-center text-white"
+                            style={{ background: 'rgba(0,0,0,0.6)' }}
+                            aria-label="Remove"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {([
+                            [0, dict.cpAspOrig],
+                            [1, '1:1'],
+                            [0.8, '4:5'],
+                            [16 / 9, '16:9'],
+                          ] as [number, string][]).map(([v, label]) => (
+                            <button
+                              key={label}
+                              type="button"
+                              onClick={() => {
+                                if (!postImageOrig) return;
+                                if (v === 0) {
+                                  setPostImageFile(postImageOrig);
+                                  setPostAspect(0);
+                                } else {
+                                  setPostCrop({ file: postImageOrig, aspect: v });
+                                }
+                              }}
+                              className={`px-3 h-7 rounded-full text-[11px] font-semibold border transition ${
+                                postAspect === v
+                                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/40'
+                                  : 'bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <textarea
-                  ref={postTextareaRef}
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  maxLength={MAX_POST_LENGTH}
-                  placeholder={dict.placeholder}
-                  rows={2} onInput={(e) => { const el = e.currentTarget; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; }} className="w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none min-h-[56px] max-h-40 mb-1.5 text-sm"
-                  dir={lang === 'so' ? 'rtl' : 'ltr'}
+                <input
+                  ref={postFileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    const c = await pcCompressImage(f);
+                    if (c.size > 5 * 1024 * 1024) {
+                      alert(dict.cpTooBig);
+                      return;
+                    }
+                    setPostImageOrig(c);
+                    setPostImageFile(c);
+                    setPostAspect(0);
+                  }}
                 />
-                {showImageInput && (
-                  <>
-              <div className="mb-3 flex items-center gap-2">
-                <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs text-amber-400 transition">
-                  <span>{uploadingPostImage ? (dict.uploadingLabel || "...") : (dict.uploadPostImage || "Upload from device")}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    disabled={uploadingPostImage}
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!f) return;
-                      try {
-                        setUploadingPostImage(true);
-                        const url = await uploadImageToBucket(f, "posts");
-                        setImageUrl(url);
-                      } catch (err: any) {
-                        alert((dict.error || "Error: ") + (err?.message || String(err)));
-                      } finally {
-                        setUploadingPostImage(false);
-                      }
-                    }}
-                  />
-                </label>
-                {imageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setImageUrl("")}
-                    className="text-xs text-gray-400 hover:text-red-400"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-              {imageUrl && (
-                <div className="mb-3 rounded-xl overflow-hidden border border-gray-800 bg-gray-950 max-h-48 flex items-center justify-center">
-                  <img src={imageUrl} alt="Post preview" className="max-h-48 w-auto object-contain" />
-                </div>
-              )}
-            </>
-                )}
-                <div className="flex items-center justify-between pt-3 border-t border-gray-800">
+                <div className="flex items-center justify-between pt-3 mt-3 border-t border-gray-800">
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => setShowImageInput(!showImageInput)}
-                      className={`p-1.5 rounded-lg border transition ${
-                        showImageInput
-                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
-                          : 'bg-gray-950 border-gray-800 text-gray-400 hover:text-amber-400'
-                      }`}
+                      onClick={() => postFileRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3 h-9 rounded-full border border-gray-800 bg-gray-950 text-xs font-semibold text-gray-300 hover:text-amber-400 transition"
                       aria-label="Add image"
                     >
                       <ImageIcon className="w-4 h-4" />
+                      <span>{dict.cpImage}</span>
                     </button>
-                    <span
-                      className={`text-xs ${
-                        content.length > MAX_POST_LENGTH - 40
-                          ? 'text-amber-400'
-                          : 'text-gray-500'
-                      }`}
-                    >
-                      {content.length}/{MAX_POST_LENGTH}
-                    </span>
+                    {content.length > 0 && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <svg viewBox="0 0 24 24" className="w-6 h-6 -rotate-90" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="3" className="text-gray-700" />
+                          <circle
+                            cx="12"
+                            cy="12"
+                            r="9"
+                            fill="none"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            stroke={content.length >= MAX_POST_LENGTH ? '#ef4444' : content.length > MAX_POST_LENGTH - 40 ? '#f59e0b' : '#fbbf24'}
+                            strokeDasharray={`${(Math.min(1, content.length / MAX_POST_LENGTH) * 56.55).toFixed(2)} 56.55`}
+                          />
+                        </svg>
+                        {content.length > MAX_POST_LENGTH - 40 && (
+                          <span className={`text-xs ${content.length >= MAX_POST_LENGTH ? 'text-red-400' : 'text-amber-400'}`}>
+                            {MAX_POST_LENGTH - content.length}
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="submit"
-                    disabled={!content.trim()}
-                    className="bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-sm font-semibold px-5 py-2 rounded-xl flex items-center gap-2 transition"
+                    disabled={!content.trim() || posting}
+                    className="bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-sm font-semibold px-5 h-10 rounded-full flex items-center gap-2 transition"
                   >
                     <Send className="w-4 h-4" />
-                    <span>{dict.publish}</span>
+                    <span>{posting ? '...' : dict.publish}</span>
                   </button>
                 </div>
               </form>
@@ -5533,6 +5677,25 @@ aria-label={dict.searchPlaceholder}
           </div>
         );
       })()}
+
+      {postCrop && (
+        <PcCropModal
+          file={postCrop.file}
+          aspect={postCrop.aspect}
+          outW={1400}
+          title={dict.cpImage}
+          saveLabel={dict.save}
+          cancelLabel={dict.cancel}
+          zoomLabel={dict.cropZoom}
+          hint={dict.cropHint}
+          onCancel={() => setPostCrop(null)}
+          onDone={(f) => {
+            setPostImageFile(f);
+            setPostAspect(postCrop.aspect);
+            setPostCrop(null);
+          }}
+        />
+      )}
 
       {/* Image cropper (cover / avatar) */}
       {cropRequest && (
