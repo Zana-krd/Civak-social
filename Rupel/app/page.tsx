@@ -349,7 +349,7 @@ const t = {
     stIdentity: 'Nasname',
     stEditProfile: 'Profîlê sererast bike',
     stLogin: 'Têketin',
-    stEmail: 'E-name',
+    stEmail: 'Email',
     stProvider: 'Awayê têketinê',
     stPassword: 'Şîfreyê biguhere',
     stPass1: 'Şîfreya nû',
@@ -360,9 +360,10 @@ const t = {
     stSignOutAll: 'Ji hemû amûran derkeve',
     stSignOutAllHint: 'Heke te amûrek winda kir.',
     stSignOutAllConfirm: 'Tu dixwazî ji hemû amûran derkevî?',
-    stMyData: 'Daneyên min',
-    stDownload: 'Daneyên xwe daxe',
-    stDownloadHint: 'Post, bersiv û lîsteyên te di pelek de.',
+    stMyData: 'Datayên min',
+    stDownload: 'Datayê xwe daxe',
+    stDaxe: 'Daxe',
+    stDownloadHint: 'Post, bersiv û lîsteyên te di pelek JSON de.',
     stDialect: 'Zaravayê postan',
     stAll: 'Hemû',
     stHideLinks: 'Postên bi lînk veşêre',
@@ -392,6 +393,12 @@ const t = {
     stSoon: 'Zû tê',
     stNWhat: 'Kîjan agahdarî',
     stNHow: 'Çawa',
+    stPassCur: 'Şîfreya heyî',
+    stPassWrong: 'Şîfreya heyî şaş e.',
+    stForgot: 'Şîfre ji bîr kir?',
+    stResetSent: 'Lînk hat şandin. Email-a xwe kontrol bike.',
+    stEnterEmail: 'Pêşî email-ê binivîse.',
+    stRecoverTitle: 'Şîfreya nû diyar bike',
     stInterests: 'Mijarên min',
     stInterestsHint: 'Mijarên ku ji te re xweş in hilbijêre.',
     stNext: 'Pêşve',
@@ -614,7 +621,7 @@ const t = {
     stIdentity: 'ناسنامە',
     stEditProfile: 'دەستکاریکردنی پرۆفایل',
     stLogin: 'چوونەژوورەوە',
-    stEmail: 'ئیمەیل',
+    stEmail: 'ئیمەیڵ',
     stProvider: 'شێوازی چوونەژوورەوە',
     stPassword: 'گۆڕینی وشەی نهێنی',
     stPass1: 'وشەی نهێنیی نوێ',
@@ -627,7 +634,8 @@ const t = {
     stSignOutAllConfirm: 'دەتەوێت لە هەموو ئامێرەکان بچیتە دەرەوە؟',
     stMyData: 'داتاکانم',
     stDownload: 'داتاکانم دابەزێنە',
-    stDownloadHint: 'پۆست و وەڵام و لیستەکانت لە یەک فایلدا.',
+    stDaxe: 'دابەزاندن',
+    stDownloadHint: 'پۆست و وەڵام و لیستەکانت لە یەک فایلی JSON.',
     stDialect: 'شێوەزاری پۆستەکان',
     stAll: 'هەموو',
     stHideLinks: 'پۆستەکانی بەستەر بشارەوە',
@@ -657,6 +665,12 @@ const t = {
     stSoon: 'بەم زووانە',
     stNWhat: 'کام ئاگادارکردنەوە',
     stNHow: 'چۆن',
+    stPassCur: 'وشەی نهێنیی ئێستا',
+    stPassWrong: 'وشەی نهێنیی ئێستا هەڵەیە.',
+    stForgot: 'وشەی نهێنیت لەبیرچووە؟',
+    stResetSent: 'بەستەرەکە نێردرا. ئیمەیڵەکەت بپشکنە.',
+    stEnterEmail: 'سەرەتا ئیمەیڵەکەت بنووسە.',
+    stRecoverTitle: 'وشەی نهێنیی نوێ دیاری بکە',
     stInterests: 'ئارەزووەکانی من',
     stInterestsHint: 'ئەو بابەتانە هەڵبژێرە کە بەدڵتن.',
     stNext: 'دواتر',
@@ -1537,6 +1551,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [regStep, setRegStep] = useState<1 | 2>(1);
   const [regInterests, setRegInterests] = useState<string[]>([]);
+  const [pwCur, setPwCur] = useState('');
+  const [recoveryMode, setRecoveryMode] = useState(false);
   const [pwNew, setPwNew] = useState('');
   const [pwNew2, setPwNew2] = useState('');
   const [pwBusy, setPwBusy] = useState(false);
@@ -1650,6 +1666,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (_event === 'PASSWORD_RECOVERY') setRecoveryMode(true);
       setUser(session?.user ?? null);
       if (session?.user) {
         fetchProfile();
@@ -2777,7 +2794,48 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setActiveSection('prefs');
     setIsSidebarOpen(false);
   };
+  const sendResetEmail = async (addr: string) => {
+    const e = String(addr || '').trim();
+    if (!e) {
+      setToastMsg(dict.stEnterEmail);
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
+    setToastMsg(error ? dict.error + error.message : dict.stResetSent);
+  };
   const changePassword = async () => {
+    if (!pwCur) {
+      setToastMsg(dict.stPassCur);
+      return;
+    }
+    if (pwNew.length < 8) {
+      setToastMsg(dict.stPassShort);
+      return;
+    }
+    if (pwNew !== pwNew2) {
+      setToastMsg(dict.stPassMismatch);
+      return;
+    }
+    setPwBusy(true);
+    // re-check the current password first: someone holding an unlocked phone must not be able to change it
+    const check = await supabase.auth.signInWithPassword({ email: String(user?.email || ''), password: pwCur });
+    if (check.error) {
+      setPwBusy(false);
+      setToastMsg(dict.stPassWrong);
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: pwNew });
+    setPwBusy(false);
+    if (error) {
+      setToastMsg(dict.error + error.message);
+      return;
+    }
+    setPwCur('');
+    setPwNew('');
+    setPwNew2('');
+    setToastMsg(dict.stPassDone);
+  };
+  const finishRecovery = async () => {
     if (pwNew.length < 8) {
       setToastMsg(dict.stPassShort);
       return;
@@ -2795,6 +2853,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
     setPwNew('');
     setPwNew2('');
+    setRecoveryMode(false);
     setToastMsg(dict.stPassDone);
   };
   const signOutEverywhere = async () => {
@@ -5063,6 +5122,46 @@ aria-label={dict.searchPlaceholder}
         </div>
       )}
 
+      {recoveryMode && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative space-y-3">
+            <button
+              type="button"
+              onClick={() => setRecoveryMode(false)}
+              className="absolute top-4 end-4 text-gray-400 hover:text-white"
+              aria-label="close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-lg font-bold text-amber-400">{dict.stRecoverTitle}</h2>
+            <input
+              type="password"
+              value={pwNew}
+              onChange={(e) => setPwNew(e.target.value)}
+              placeholder={dict.stPass1}
+              autoComplete="new-password"
+              className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+            />
+            <input
+              type="password"
+              value={pwNew2}
+              onChange={(e) => setPwNew2(e.target.value)}
+              placeholder={dict.stPass2}
+              autoComplete="new-password"
+              className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+            />
+            <button
+              type="button"
+              disabled={pwBusy || !pwNew}
+              onClick={finishRecovery}
+              className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 p-3 rounded-xl font-semibold text-sm transition"
+            >
+              {pwBusy ? '...' : dict.save}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Modal Têketin / Tomarkirin */}
       {showAuthModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
@@ -5186,6 +5285,15 @@ aria-label={dict.searchPlaceholder}
               </div>
               )}
 
+              {!isRegisterMode && (
+                <button
+                  type="button"
+                  onClick={() => sendResetEmail(email)}
+                  className="text-xs font-semibold text-amber-500 hover:underline"
+                >
+                  {dict.stForgot}
+                </button>
+              )}
               <button
                 type="submit"
                 disabled={authLoading}
@@ -6571,6 +6679,21 @@ aria-label={dict.searchPlaceholder}
                         <p className="text-sm font-medium text-white">{dict.stPassword}</p>
                         <input
                           type="password"
+                          value={pwCur}
+                          onChange={(e) => setPwCur(e.target.value)}
+                          placeholder={dict.stPassCur}
+                          autoComplete="current-password"
+                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => sendResetEmail(String(user?.email || ''))}
+                          className="text-xs font-semibold text-amber-500 hover:underline"
+                        >
+                          {dict.stForgot}
+                        </button>
+                        <input
+                          type="password"
                           value={pwNew}
                           onChange={(e) => setPwNew(e.target.value)}
                           placeholder={dict.stPass1}
@@ -6587,7 +6710,7 @@ aria-label={dict.searchPlaceholder}
                         />
                         <button
                           type="button"
-                          disabled={pwBusy || !pwNew}
+                          disabled={pwBusy || !pwNew || !pwCur}
                           onClick={changePassword}
                           className="px-4 h-9 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-xs font-semibold transition"
                         >
@@ -6614,7 +6737,7 @@ aria-label={dict.searchPlaceholder}
                         onClick={exportMyData}
                         className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
                       >
-                        JSON
+                        {dict.stDaxe}
                       </button>
                     ))}
                     {row('blk', dict.sbBlocked, null, (
