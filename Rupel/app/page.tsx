@@ -1025,6 +1025,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
   const [profile, setProfile] = useState<any>(null);
   const [allProfiles, setAllProfiles] = useState<any[]>([]);
+  const [tierStats, setTierStats] = useState<Record<string, { posts: number; recent: number; followers: number }> | null>(null);
   const [viewedAuthor, setViewedAuthorState] = useState<{
     name: string;
     handle: string;
@@ -1541,6 +1542,29 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   useEffect(() => {
     fetchFavorites();
   }, [user?.id]);
+
+  // Exact tier counts from the database (public.profile_stats); silently skipped if the function is missing
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc('profile_stats');
+        if (error || !Array.isArray(data) || cancelled) return;
+        const m: Record<string, { posts: number; recent: number; followers: number }> = {};
+        for (const r of data as any[]) {
+          m[String(r.user_id)] = {
+            posts: Number(r.posts_total) || 0,
+            recent: Number(r.posts_30d) || 0,
+            followers: Number(r.followers) || 0,
+          };
+        }
+        setTierStats(m);
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, posts.length, follows.length]);
 
   // Close the search windows when a profile / another section opens (e.g. from the post view window)
   useEffect(() => {
@@ -2493,10 +2517,14 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     const followers = follows.filter(
       (f: any) => (uid && String(f.following_id || '') === uid) || sameHandle(f.following_handle)
     ).length;
+    const ex = tierStats && (uid ? tierStats[uid] : prof?.id ? tierStats[String(prof.id)] : undefined);
+    const nPosts = ex ? ex.posts : mine.length;
+    const nRecent = ex ? ex.recent : recent;
+    const nFollowers = ex ? ex.followers : followers;
     let tier = 'active';
-    if (ageDays < 30 && mine.length < 20) tier = 'new';
-    else if (ageDays >= 180 && mine.length > 100 && followers >= 5000 && recent >= 10) tier = 'influencer';
-    return { tier, postsCount: mine.length, followers };
+    if (ageDays < 30 && nPosts < 20) tier = 'new';
+    else if (ageDays >= 180 && nPosts > 100 && nFollowers >= 5000 && nRecent >= 10) tier = 'influencer';
+    return { tier, postsCount: nPosts, followers: nFollowers };
   };
 
   const renderPostCard = (post: any) => {
