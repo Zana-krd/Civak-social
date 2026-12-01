@@ -85,7 +85,7 @@ const t = {
     followingTab: 'Şopandî',
     placeholder: 'Çi di mejiyê te de ye? Li vir binivîse... (mînak: #werzîş @rupel)',
     imagePlaceholder: 'Lînka wêneyî (Image URL - opsiyonel)...',
-    searchPlaceholder: 'Li post, @nav an #etîketan bigere...',
+    searchPlaceholder: 'Li post, @bikarhêner an #etîketan bigere…',
     searchTabAll: 'Hemû',
     searchTabPeople: 'Mirov',
     searchTabPosts: 'Post',
@@ -96,8 +96,8 @@ const t = {
     searchTrending: 'Etîketên di rojevê de',
     searchPostWord: 'post',
     searchNoResults: 'Tiştek nehat dîtin.',
-    searchHint: 'Nav, @bikarhêner an #etîket binivîse',
-    searchMore: 'Bêtir',
+    searchHint: 'Navekî, @bikarhênerekî an #etîketekê binivîse',
+    searchMore: 'Hemûyan bibîne',
     publish: 'Weşandin',
     loginBtn: 'Têketin',
     logoutBtn: 'Derketin',
@@ -125,8 +125,9 @@ const t = {
     avatarLabel: 'Lînka Wêneyê Profîlê (Avatar URL)',
     uploadPostImage: 'Wêneyî ji cîhazê bar bike',
     uploadAvatarImage: 'Wêneyê profilê ji cîhazê bar bike',
-    uploadingLabel: 'Tê barkirin...',
-    cancel: 'Betal bike',
+    uploadingLabel: 'Tê barkirin…',
+    publishingLabel: 'Tê weşandin…',
+    cancel: 'Betal',
     save: 'Tomar bike',
     deleteConfirm: 'Tu dixwazî vê postê jê bibî?',
     deleteCommentConfirm: 'Tu dixwazî vê şîroveyê jê bibî?',
@@ -154,15 +155,16 @@ const t = {
     noComments: 'Hîn ti şîrove nehatine nivîsandin.',
     notificationsTitle: 'Agahdarî',
     noNotifications: 'Hîn ti agahdarî nînin.',
-    notifMore: 'Bêtir nîşan bide',
+    notifMore: 'Bêtir agahdarî nîşan bide',
     notifNew: 'Nû',
-    notifLike: 'postek eciband',
-    notifComment: 'şîrove li ser postê kir',
-    notifRepost: 'postek ji nû ve weşand',
+    notifLike: 'posta te eciband',
+    notifComment: 'li ser posta te şîrove kir',
+    notifRepost: 'posta te ji nû ve weşand',
     notifFollow: 'dest bi şopandina te kir',
+    quoteTitle: 'Bi jêgirtinê ji nû ve biweşîne',
+    undoRepost: 'Weşandina nû betal bike',
+    fullNamePlaceholder: 'Navê te yê temam',
     noFollowList: 'Hîn ti kes tune.',
-    sbBadgeActive: 'Çalak',
-    sbBadgeNew: 'Nûhatî',
     sbProfile: 'Rûpela min / Profîl',
     sbAccount: 'Hesab',
     sbLangTranslate: 'Ziman û Werger',
@@ -234,7 +236,7 @@ const t = {
     searchPostWord: 'بابەت',
     searchNoResults: 'هیچ شتێک نەدۆزرایەوە.',
     searchHint: 'ناو، @بەکارهێنەر یان #هاشتاگ بنووسە',
-    searchMore: 'زیاتر',
+    searchMore: 'هەمووی ببینە',
     publish: 'بڵاوکردنەوە',
     loginBtn: 'چوونەژوورەوە',
     logoutBtn: 'دەرچوون',
@@ -262,7 +264,8 @@ const t = {
     avatarLabel: 'بەستەری وێنەی پڕۆفایل (Avatar URL)',
     uploadPostImage: 'وێنە لە ئامێرەکەوە بار بکە',
     uploadAvatarImage: 'وێنەی پڕۆفایل لە ئامێرەکەوە بار بکە',
-    uploadingLabel: 'بار دەکرێت...',
+    uploadingLabel: 'بار دەکرێت…',
+    publishingLabel: 'بڵاو دەکرێتەوە…',
     cancel: 'هەڵوەشاندنەوە',
     save: 'پاشەکەوتکردن',
     deleteConfirm: 'دڵنیایت دەتەوێت ئەم بابەتە بسڕیتەوە؟',
@@ -297,9 +300,10 @@ const t = {
     notifComment: 'کۆمێنتی لەسەر بابەتێک نووسی',
     notifRepost: 'بابەتێکی دووبارە بڵاوکردەوە',
     notifFollow: 'دەستی کرد بە شوێنکەوتنت',
+    quoteTitle: 'دووبارە بڵاوکردنەوە لەگەڵ وەرگرتن',
+    undoRepost: 'هەڵوەشاندنەوەی دووبارە بڵاوکردنەوە',
+    fullNamePlaceholder: 'ناوی تەواوت',
     noFollowList: 'هیچ کەسێک نییە.',
-    sbBadgeActive: 'چالاک',
-    sbBadgeNew: 'نوێ',
     sbProfile: 'پەڕەی من / پڕۆفایل',
     sbAccount: 'هەژمار',
     sbLangTranslate: 'زمان و وەرگێڕان',
@@ -338,7 +342,7 @@ const t = {
     pcTabMedia: 'میدیا',
     pcTabReplies: 'وەڵام',
     pcTabSaved: 'پاشەکەوتکراو',
-    pcTierNew: 'نوێ',
+    pcTierNew: 'تازەهاتوو',
     pcTierActive: 'چالاک',
     pcTierInfluencer: 'کاریگەر',
     pcCoverSqlHint: 'ستوونی cover_url لە داتابەیس نییە. SQLـی cover_column.sql کار پێبکە.',
@@ -563,6 +567,28 @@ const rsSnippet = (text: string, qn: string, max = 160): string => {
     if (i > 40 && nc.length === clean.length) at = i - 40;
   }
   return (at > 0 ? '…' : '') + clean.slice(at, at + max) + (at + max < clean.length ? '…' : '');
+};
+
+// One key per real-world event, so the same like / repost / follow is never listed twice.
+// Comments stay separate (each comment is its own event).
+const pcNotifKey = (n: any): string => {
+  if (n?.type === 'comment') return 'id:' + String(n?.id);
+  const actor = String(n?.actorId || n?.actorHandle || '').toLowerCase();
+  const post = n?.type === 'follow' ? '' : String(n?.postId ?? '');
+  return [n?.type, actor, post].join('|');
+};
+
+// Short, clean one-line preview of a post. Quote-posts become: comment “quoted text”.
+const pcPreviewText = (raw: string, max = 90): string => {
+  const text = String(raw || '').replace(/\s+/g, ' ').trim();
+  const m = text.match(/^([\s\S]*?)\s*[❝“]([\s\S]*?)[❞”]\s*$/);
+  let out = text;
+  if (m) {
+    const comment = m[1].trim();
+    const body = m[2].replace(/\s*@[A-Za-z0-9_.-]+\s*$/, '').replace(/["❝❞“”]/g, '').trim();
+    out = [comment, body ? `“${body}”` : ''].filter(Boolean).join(' ');
+  }
+  return out.length > max ? out.slice(0, max - 1).trimEnd() + '…' : out;
 };
 
 export default function Home() {
@@ -943,20 +969,24 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   ) => {
     const actor = normHandle(item.actorHandle || myHandle);
     const target = normHandle(item.targetHandle);
-      const optimistic: NotificationItem & { recipientId?: string | null; actorId?: string | null } = {
-      ...item,
-        recipientId: item.recipientId ?? undefined,
-        actorId: item.actorId ?? undefined,
-      actorHandle: actor,
-      targetHandle: target,
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      createdAt: new Date().toISOString(),
-    };
-    setNotifications((prev) => [optimistic, ...prev]);
-
     const actorId = item.actorId ?? user?.id ?? null;
     const recipientId = item.recipientId ?? (await resolveUserIdByHandle(target));
     if (!actorId || !recipientId || actorId === recipientId) return;
+
+    // Like / repost / follow: one notification per event. Unlike + like again,
+    // or unfollow + follow again, must not create a second row.
+    if (item.type !== "comment") {
+      let q = supabase
+        .from("notifications")
+        .select("id")
+        .eq("recipient_id", recipientId)
+        .eq("actor_id", actorId)
+        .eq("type", item.type)
+        .limit(1);
+      q = item.type === "follow" || item.postId == null ? q.is("post_id", null) : q.eq("post_id", item.postId);
+      const { data: existing } = await q;
+      if (existing && existing.length > 0) return;
+    }
 
     const msg =
       item.message ||
@@ -966,30 +996,17 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         ? `${actor} liked your post`
         : `${actor} interacted with your post`);
 
-    const { data, error } = await supabase
-      .from("notifications")
-      .insert([{
-        recipient_id: recipientId,
-        actor_id: actorId,
-        type: item.type,
-        post_id: item.postId ?? null,
-        message: msg,
-        is_read: false,
-      }])
-      .select()
-      .single();
-
-    if (error) {
+    const { error } = await supabase.from("notifications").insert([{
+      recipient_id: recipientId,
+      actor_id: actorId,
+      type: item.type,
+      post_id: item.type === "follow" ? null : item.postId ?? null,
+      message: msg,
+      is_read: false,
+    }]);
+    // 23505 = the unique index (notifications_dedupe.sql) blocked a duplicate: that is fine.
+    if (error && (error as any).code !== "23505") {
       console.error("Notification insert failed:", error.message);
-      return;
-    }
-    if (data) {
-      const saved = mapDbNotification({
-        ...data,
-        actorHandle: actor,
-        targetHandle: target,
-      });
-      setNotifications((prev) => [saved, ...prev.filter((n) => n.id !== optimistic.id && n.id !== saved.id)]);
     }
   };
   const fetchPosts = async () => {
@@ -1108,7 +1125,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       .channel('notifications-realtime-' + uid)
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifications' },
+        { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'recipient_id=eq.' + uid },
         (payload: any) => {
           if (payload?.new) merge([payload.new]);
         }
@@ -1759,7 +1776,7 @@ const handleSaveEditedPost = async (id: number) => {
       const rawOrig = String(targetPost?.content_ku || targetPost?.content || "");
       const qInfo = splitEditableQuote(rawOrig);
       const finalEditedContent = qInfo.isQuoted
-        ? `${editingPostContent.trim()}❝${qInfo.quotedBody}${qInfo.quotedHandle ? ` @${qInfo.quotedHandle.replace(/^@/, "")}` : ""} ❞`.trim()
+        ? `${editingPostContent.trim()} ❝ ${qInfo.quotedBody}${qInfo.quotedHandle ? ` @${qInfo.quotedHandle.replace(/^@/, "")}` : ""} ❞`.trim()
         : editingPostContent.trim();
       if (!finalEditedContent || finalEditedContent.length > MAX_POST_LENGTH) return;
       const { error } = await supabase
@@ -2036,17 +2053,37 @@ const handleSaveEditedPost = async (id: number) => {
       f.following_handle.toLowerCase() === targetHandle
   );
 
-  const myNotifications = user
-    ? notifications.filter((n) => {
+  const myNotifications = (() => {
+    if (!user) return [] as NotificationItem[];
+    const seen = new Set<string>();
+    const out: NotificationItem[] = [];
+    [...notifications]
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .forEach((n) => {
         const mine =
           String((n as any).recipientId || '') === String(user.id) ||
           (!!myHandle && normHandle(n.targetHandle) === normHandle(myHandle));
         const self =
           String((n as any).actorId || '') === String(user.id) ||
           (!!myHandle && normHandle(n.actorHandle) === normHandle(myHandle));
-        return mine && !self;
-      })
-    : [];
+        if (!mine || self) return;
+        // Show the actor's current @handle. If the account no longer exists, hide the item
+        // instead of showing a raw id.
+        let actorH = n.actorHandle || '';
+        if (!actorH.startsWith('@')) {
+          const pr = ((allProfiles || []) as any[]).find(
+            (p: any) => String(p.id) === String((n as any).actorId || actorH)
+          );
+          if (!pr?.username) return;
+          actorH = '@' + rsHandle(pr.username);
+        }
+        const key = pcNotifKey(n);
+        if (seen.has(key)) return; // newest copy wins
+        seen.add(key);
+        out.push({ ...n, actorHandle: actorH });
+      });
+    return out;
+  })();
   const unreadNotifCount = myNotifications.filter((n) => Date.parse(n.createdAt) > notifSeenAt).length;
   const openNotifications = () => {
     const newest = myNotifications.reduce((m, n) => Math.max(m, Date.parse(n.createdAt) || 0), 0);
@@ -2495,14 +2532,14 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                       type="button"
                       className="w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-amber-300 hover:bg-gray-800 transition"
                       onClick={(e) => { e.stopPropagation(); handleQuote(post); }}>
-                      {lang === 'so' ? 'دووبارە بڵاوکردنەوە بە وەرگرتنی دەق' : 'Ji nû ve biweşîne bi jêgirtin'}
+                      {dict.quoteTitle}
                     </button>
                     {isRepostedByMe && (
                       <button
                         type="button"
                         className="w-full rounded-lg px-3 py-2 text-start text-xs font-medium text-red-300 hover:bg-gray-800 transition"
                         onClick={(e) => { e.stopPropagation(); setRepostMenuPostId(null); handleRepost(post); }}>
-                        {lang === 'so' ? 'هەڵوەشاندنەوەی دووبارە بڵاوکردنەوە' : 'Betalkirina ji nû ve weşandinê'}
+                        {dict.undoRepost}
                       </button>
                     )}
                   </div>
@@ -2973,18 +3010,12 @@ aria-label={dict.searchPlaceholder}
                           ? dict.notifRepost
                           : dict.notifFollow;
                   const isNew = Date.parse(n.createdAt) > notifPrevSeen;
-                  let actorH = n.actorHandle || '';
-                  if (!actorH.startsWith('@')) {
-                    const pr = ((allProfiles || []) as any[]).find(
-                      (p: any) => String(p.id) === String((n as any).actorId || actorH)
-                    );
-                    if (pr?.username) actorH = '@' + rsHandle(pr.username);
-                  }
+                  const actorH = n.actorHandle;
                   const np =
                     n.postId !== undefined && n.postId !== null
                       ? posts.find((x: any) => String(x.id) === String(n.postId))
                       : null;
-                  const pv = n.preview || (np ? rsSnippet(np.content_ku || np.content || '', '', 90) : '');
+                  const pv = pcPreviewText(n.preview || (np ? np.content_ku || np.content || '' : ''));
                   return (
                     <div
                       key={n.id}
@@ -3148,7 +3179,7 @@ aria-label={dict.searchPlaceholder}
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Zana Ibrahim"
+                      placeholder={dict.fullNamePlaceholder}
                       className="w-full bg-gray-950 border border-gray-800 p-3 rounded-xl text-white text-sm focus:outline-none focus:border-amber-500"
                       dir="ltr"
                     />
@@ -4234,7 +4265,7 @@ aria-label={dict.searchPlaceholder}
                             <div className="text-sm font-semibold text-white truncate">{shown}</div>
                             <div className="text-xs text-gray-400 truncate">@{uname}</div>
                           </div>
-                          <span className="text-xs text-amber-400">→</span>
+                          <PcTierBadge tier={getTierInfo(prof.id, '@' + uname).tier} d={dict} className="shrink-0 !text-[10px] !px-2" />
                         </button>
                       );
                     })}
@@ -4288,7 +4319,11 @@ aria-label={dict.searchPlaceholder}
                       </div>
                     )}
                     {rsPostsShown.map((post: any) => {
-                      const ph = rsHandle(post.author_handle);
+                      const owner: any = post.user_id
+                        ? ((allProfiles || []) as any[]).find((p: any) => String(p.id) === String(post.user_id))
+                        : null;
+                      const ph = rsHandle(owner?.username || post.author_handle);
+                      const pName = owner ? owner.full_name || ph : post.author_name;
                       return (
                         <div
                           key={post.id}
@@ -4296,13 +4331,13 @@ aria-label={dict.searchPlaceholder}
                           className="p-3 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 cursor-pointer space-y-1"
                         >
                           <div className="flex items-center gap-1.5 text-xs min-w-0">
-                            {post.author_name && (
-                              <span className="font-semibold text-white truncate">{post.author_name}</span>
+                            {pName && (
+                              <span className="font-semibold text-white truncate">{pName}</span>
                             )}
                             {ph && <span className="text-amber-400 shrink-0">@{ph}</span>}
                           </div>
                           <p className="text-sm text-gray-200 line-clamp-3 break-words">
-                            {rsSnippet(post.content_ku || post.content || '', rsQn)}
+                            {pcPreviewText(rsSnippet(post.content_ku || post.content || '', rsQn, 400), 160)}
                           </p>
                         </div>
                       );
@@ -4390,7 +4425,7 @@ aria-label={dict.searchPlaceholder}
     >
       <div className="flex items-center justify-between border-b border-gray-800 pb-2">
         <span className="text-sm font-bold text-amber-400">
-          {lang === 'so' ? 'دووبارە بڵاوکردنەوە بە وەرگرتن' : 'Ji nû ve biweşîne bi jêgirtin'}
+          {dict.quoteTitle}
         </span>
         <button
           type="button"
@@ -4414,8 +4449,8 @@ aria-label={dict.searchPlaceholder}
           if (!tp) return null;
           const rawQ = String(tp.content_ku || tp.content || "").trim();
           const parsedQ = typeof renderEmbeddedPostCard === "function" ? renderEmbeddedPostCard(rawQ) : null;
-          const bodyQ = (parsedQ ? parsedQ.quotedBody : rawQ.replace(/^[❝“]|[❞”]s*$/g, "").replace(/@[A-Za-z0-9_.-]+s*$/g, "").trim()).replace(/[❝❞“”]/g, "").trim();
-          const handleQ = (parsedQ ? parsedQ.quotedHandle : ((rawQ.match(/@([A-Za-z0-9_.-]+)s*[❞”s]*$/) || [])[1] || String(tp.author_handle || tp.handle || tp.username || ""))).replace(/^@/, "").trim();
+          const bodyQ = (parsedQ ? parsedQ.quotedBody : rawQ.replace(/^[❝“]|[❞”]\s*$/g, "").replace(/@[A-Za-z0-9_.-]+\s*$/g, "").trim()).replace(/[❝❞“”]/g, "").trim();
+          const handleQ = (parsedQ ? parsedQ.quotedHandle : ((rawQ.match(/@([A-Za-z0-9_.-]+)\s*[❞”\s]*$/) || [])[1] || String(tp.author_handle || tp.handle || tp.username || ""))).replace(/^@/, "").trim();
           if (!bodyQ && !handleQ) return null;
           return (
             <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
@@ -4432,7 +4467,7 @@ aria-label={dict.searchPlaceholder}
             onClick={() => setQuoteModalOpen(false)}
             className="px-3 py-1.5 rounded-xl bg-gray-800 text-gray-300 hover:bg-gray-700 cursor-pointer"
           >
-            {lang === 'so' ? 'پاشگەزبوونەوە' : 'Betal bike'}
+            {dict.cancel}
           </button>
           <button
             type="button"
@@ -4445,17 +4480,17 @@ aria-label={dict.searchPlaceholder}
                   const tp: any = ((() => { const w: any = typeof window !== "undefined" ? window : {}; for (const k of ["__RUL_QUOTE_POST__", "quoteTargetPost", "quotingPost", "quotePost", "quotedPost", "selectedPost"]) { if (w[k]) return w[k]; } return null; })());
                   const rawQ = String(tp?.content_ku || tp?.content || "").trim();
                   const parsedQ = typeof renderEmbeddedPostCard === "function" ? renderEmbeddedPostCard(rawQ) : null;
-                  const bodyQ = (parsedQ ? parsedQ.quotedBody : rawQ.replace(/^[❝“]|[❞”]s*$/g, "").replace(/@[A-Za-z0-9_.-]+s*$/g, "").trim()).replace(/[❝❞“”]/g, "").trim();
-                  const handleQ = (parsedQ ? parsedQ.quotedHandle : ((rawQ.match(/@([A-Za-z0-9_.-]+)s*[❞”s]*$/) || [])[1] || String(tp?.author_handle || tp?.handle || tp?.username || ""))).replace(/^@/, "").trim();
+                  const bodyQ = (parsedQ ? parsedQ.quotedBody : rawQ.replace(/^[❝“]|[❞”]\s*$/g, "").replace(/@[A-Za-z0-9_.-]+\s*$/g, "").trim()).replace(/[❝❞“”]/g, "").trim();
+                  const handleQ = (parsedQ ? parsedQ.quotedHandle : ((rawQ.match(/@([A-Za-z0-9_.-]+)\s*[❞”\s]*$/) || [])[1] || String(tp?.author_handle || tp?.handle || tp?.username || ""))).replace(/^@/, "").trim();
                   const composed = rawQ
-                    ? `${commentText} ❝${bodyQ}${handleQ ? ` @${handleQ}` : ""} ❞`.trim()
+                    ? `${commentText} ❝ ${bodyQ}${handleQ ? ` @${handleQ}` : ""} ❞`.trim()
                     : commentText;
                   if (composed.length > MAX_POST_LENGTH) return;
-                      const authorName = String((typeof profile !== "undefined" && (profile?.full_name || profile?.name || profile?.display_name || profile?.username)) || (typeof user !== "undefined" && (user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.username || user?.email?.split("@")[0])) || "Zana").trim();
+                      const authorName = String((typeof profile !== "undefined" && (profile?.full_name || profile?.name || profile?.display_name || profile?.username)) || (typeof user !== "undefined" && (user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.username || user?.email?.split("@")[0])) || dict.defaultUser).trim();
                       const authorHandle = String((typeof profile !== "undefined" && (profile?.handle || profile?.username)) || (typeof user !== "undefined" && (user?.user_metadata?.handle || user?.user_metadata?.username || user?.email?.split("@")[0])) || "").replace(/^@/, "").trim();
                       const payload: any = {
                         content_ku: composed,
-                        author_name: authorName || "Zana",
+                        author_name: authorName || dict.defaultUser,
                       };
                       if (authorHandle) payload.author_handle = '@' + authorHandle.toLowerCase().replace(/\s+/g, '');
                       if (typeof user !== "undefined" && user?.id) payload.user_id = user.id;
@@ -4473,7 +4508,7 @@ aria-label={dict.searchPlaceholder}
             }}
             className="px-4 py-1.5 rounded-xl bg-amber-500 font-semibold text-gray-950 hover:bg-amber-400 disabled:opacity-50 cursor-pointer"
           >
-            {quoteSubmitting ? "..." : (lang === 'so' ? 'بڵاوکردنەوە' : 'Weşandin')}
+            {quoteSubmitting ? dict.publishingLabel : dict.publish}
           </button>
         </div>
       </div>
