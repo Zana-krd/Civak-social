@@ -4773,7 +4773,7 @@ aria-label={dict.searchPlaceholder}
                       }}
                       style={
                         composerOpen
-                          ? { minHeight: Math.max(120, Math.min(Math.round(vv.h * 0.45), vv.h - 300)) }
+                          ? { minHeight: Math.max(100, Math.min(Math.round(vv.h * 0.26), vv.h - 340)) }
                           : undefined
                       }
                       className={`w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none mt-1 text-base leading-relaxed ${composerOpen ? 'max-h-none' : 'min-h-[56px] max-h-56'}`}
