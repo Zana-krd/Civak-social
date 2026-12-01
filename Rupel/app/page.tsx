@@ -237,6 +237,21 @@ const t = {
     cpQuote: 'Jêgirtin',
     cpQuotePick: 'Ji nivîsên tomarkirî hilbijêre',
     cpNoSaved: 'Nivîsa te ya tomarkirî tune ye.',
+    cpPlace: 'Cih',
+    cpPlacePick: 'Cihek hilbijêre',
+    cpPlaceSearch: 'Li bajar an gundek bigere...',
+    cpPlaceUse: 'Bi kar bîne',
+    cpPlaceMine: 'Cihê min yê niha',
+    cpPlaceFail: 'Nikarî cih nas bike.',
+    cpPlaceDenied: 'Destûra cih nehat dayîn.',
+    cpPoll: 'Dengdan',
+    cpPollOpt: 'Vebijêrk',
+    cpPollAdd: 'Vebijêrkek zêde bike',
+    cpDay: 'roj',
+    cpPollVotes: 'deng',
+    cpPollEnded: 'Dengdan qediya',
+    cpPollLeft: 'maye',
+    cpPollNeed: 'Herî kêm du vebijêrkan binivîse.',
     pcFavAdd: 'Bijare',
     pcFavOn: 'Di bijareyan de ye',
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
@@ -418,6 +433,21 @@ const t = {
     cpQuote: 'وەرگرتن',
     cpQuotePick: 'لە پۆستە پاشەکەوتکراوەکان هەڵبژێرە',
     cpNoSaved: 'هیچ پۆستێکی پاشەکەوتکراوت نییە.',
+    cpPlace: 'شوێن',
+    cpPlacePick: 'شوێنێک هەڵبژێرە',
+    cpPlaceSearch: 'بگەڕێ بۆ شار یان گوند...',
+    cpPlaceUse: 'بەکاریبهێنە',
+    cpPlaceMine: 'شوێنی ئێستای من',
+    cpPlaceFail: 'نەتوانرا شوێن دیاری بکرێت.',
+    cpPlaceDenied: 'ڕێگەپێدانی شوێن نەدرا.',
+    cpPoll: 'دەنگدان',
+    cpPollOpt: 'هەڵبژاردە',
+    cpPollAdd: 'هەڵبژاردەیەک زیاد بکە',
+    cpDay: 'ڕۆژ',
+    cpPollVotes: 'دەنگ',
+    cpPollEnded: 'دەنگدان کۆتایی هات',
+    cpPollLeft: 'ماوە',
+    cpPollNeed: 'لانی کەم دوو هەڵبژاردە بنووسە.',
     pcFavAdd: 'دڵخواز',
     pcFavOn: 'لە دڵخوازەکانە',
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
@@ -483,6 +513,67 @@ const SbHelpIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
 // ---- Rupel post/profile design helpers --------------------------------------------------
 // Handles (without @) that show the verified check. Empty for now: nobody is verified yet.
 const VERIFIED_HANDLES: string[] = [];
+
+// Kurdish place names (local Kurdish names): [Kurmancî, Soranî]
+const PC_PLACES: [string, string][] = [
+  // Başûr (Iraqi Kurdistan)
+  ['Hewlêr', 'هەولێر'], ['Silêmanî', 'سلێمانی'], ['Dihok', 'دهۆک'], ['Kerkûk', 'کەرکووک'], ['Helebce', 'هەڵەبجە'],
+  ['Zaxo', 'زاخۆ'], ['Akrê', 'ئاکرێ'], ['Amêdî', 'ئامێدی'], ['Rewandiz', 'ڕەواندز'], ['Koye', 'کۆیە'],
+  ['Çemçemal', 'چەمچەماڵ'], ['Ranya', 'ڕانیە'], ['Xaneqîn', 'خانەقین'], ['Şengal', 'شنگال'], ['Mexmûr', 'مەخموور'],
+  ['Dûkan', 'دووکان'], ['Şeqlawe', 'شەقڵاوە'], ['Soran', 'سۆران'], ['Zaxo', 'زاخۆ'], ['Duhok', 'دهۆک'],
+  // Bakur (Turkey)
+  ['Amed', 'ئامەد'], ['Mêrdîn', 'ماردین'], ['Wan', 'وان'], ['Colemêrg', 'جۆلەمێرگ'], ['Şirnex', 'شرناخ'],
+  ['Êlih', 'ئێلێح'], ['Mûş', 'مووش'], ['Bidlîs', 'بدلیس'], ['Dêrsim', 'دێرسم'], ['Xarpêt', 'خاڕپێت'],
+  ['Riha', 'ڕوها'], ['Dîlok', 'دیلۆک'], ['Agirî', 'ئاگری'], ['Qers', 'قەرس'], ['Erzirom', 'ئەرزرۆم'],
+  ['Çewlîg', 'چەولیگ'], ['Sêrt', 'سێرت'], ['Semsûr', 'سەمسوور'], ['Meletî', 'مەلەتیە'], ['Mereş', 'مەرەش'],
+  ['Cizîr', 'جزیر'], ['Nisêbîn', 'نسێبین'], ['Farqîn', 'فارقین'], ['Licê', 'لیجە'], ['Gimgim', 'گمگم'],
+  // Rojava (Syrian Kurdistan)
+  ['Qamişlo', 'قامیشلۆ'], ['Kobanê', 'کۆبانی'], ['Efrîn', 'عەفرین'], ['Hesekê', 'حەسەکە'], ['Dêrik', 'دێریک'],
+  ['Amûdê', 'عامودا'], ['Serêkaniyê', 'سەرێکانی'], ['Girê Spî', 'گرێسپی'], ['Tirbespî', 'تربەسپی'], ['Cindirês', 'جندیرەس'],
+  // Rojhilat (Iranian Kurdistan)
+  ['Sine', 'سنە'], ['Mehabad', 'مەهاباد'], ['Kirmaşan', 'کرماشان'], ['Urmiye', 'ورمێ'], ['Bane', 'بانە'],
+  ['Seqiz', 'سەقز'], ['Merîwan', 'مەریوان'], ['Bokan', 'بۆکان'], ['Pîranşar', 'پیرانشار'], ['Îlam', 'ئیلام'],
+  ['Xoy', 'خۆی'], ['Silmas', 'سەلماس'], ['Kamyaran', 'کامیاران'], ['Dîwandere', 'دیواندەرە'], ['Sehne', 'سەحنە'],
+  // Diaspora
+  ['Stenbol', 'ئیستانبوڵ'], ['Îzmîr', 'ئیزمیر'], ['Enqere', 'ئەنقەرە'], ['Viyana', 'ڤییەنا'], ['Berlîn', 'بەرلین'],
+  ['Stockholm', 'ستۆکهۆڵم'], ['Londra', 'لەندەن'], ['Parîs', 'پاریس'], ['Amsterdam', 'ئەمستێردام'], ['Brukselê', 'بروکسل'],
+  ['Zurîx', 'زووریخ'], ['Hamburg', 'هامبورگ'], ['Kolna', 'کۆلن'], ['Torontoyê', 'تۆرۆنتۆ'], ['Nashville', 'ناشڤیڵ'],
+];
+// Kurdish sun: 21 rays around a disc, with a pen in the middle (floating write button)
+const PcSunPen = ({ className = 'w-16 h-16' }: { className?: string }) => {
+  const rays = Array.from({ length: 21 }, (_, i) => {
+    const a = (i * 360) / 21 - 90;
+    const half = 4.2;
+    const pt = (r: number, d: number) => {
+      const t = ((a + d) * Math.PI) / 180;
+      return `${(50 + r * Math.cos(t)).toFixed(2)},${(50 + r * Math.sin(t)).toFixed(2)}`;
+    };
+    return `${pt(34, -half)} ${pt(49, 0)} ${pt(34, half)}`;
+  });
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+      {rays.map((p, i) => (
+        <polygon key={i} points={p} fill="#F59E0B" />
+      ))}
+      <circle cx="50" cy="50" r="31" fill="#FBBF24" stroke="#D97706" strokeWidth="2.5" />
+      <g fill="none" stroke="#1F2937" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M37 64l2.2-9.4L58 36.2a4.2 4.2 0 0 1 6 0l1.8 1.8a4.2 4.2 0 0 1 0 6L47 62.8z" />
+        <path d="M54.2 40l5.8 5.8" />
+      </g>
+    </svg>
+  );
+};
+const PcPinIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
+    <circle cx="12" cy="9.5" r="2.5" />
+  </svg>
+);
+const PcPollIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+  </svg>
+);
 
 // Shrinks a photo before upload: max side 1600px, JPEG 82%. GIF / SVG are kept as they are.
 const pcCompressImage = async (file: File, maxSide = 1600, quality = 0.82): Promise<File> => {
@@ -1092,6 +1183,12 @@ useEffect(() => {
   const [posting, setPosting] = useState(false);
   const [composerQuote, setComposerQuote] = useState<any | null>(null);
   const [showQuotePicker, setShowQuotePicker] = useState(false);
+  const [composerPlace, setComposerPlace] = useState('');
+  const [showPlacePicker, setShowPlacePicker] = useState(false);
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [placeBusy, setPlaceBusy] = useState(false);
+  const [composerPoll, setComposerPoll] = useState<{ options: string[]; days: number } | null>(null);
+  const [pollData, setPollData] = useState<Record<string, { counts: number[]; mine: number | null }>>({});
   const postFileRef = useRef<HTMLInputElement | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [cropRequest, setCropRequest] = useState<{ file: File; kind: 'cover' | 'avatar' } | null>(null);
@@ -1856,6 +1953,36 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       else localStorage.removeItem('rupel_draft_' + user.id);
     } catch {}
   }, [content, user?.id]);
+  // poll results for the posts that have a poll
+  const loadPollData = async () => {
+    const ids = rawPosts.filter((p: any) => p.poll).map((p: any) => Number(p.id));
+    if (!ids.length) return;
+    try {
+      const m: Record<string, { counts: number[]; mine: number | null }> = {};
+      ids.forEach((id) => (m[String(id)] = { counts: [0, 0, 0, 0], mine: null }));
+      const r = await supabase.rpc('poll_results', { p_ids: ids });
+      if (!r.error && Array.isArray(r.data)) {
+        (r.data as any[]).forEach((x) => {
+          const e = m[String(x.post_id)];
+          if (e) e.counts[Number(x.option_idx)] = Number(x.votes) || 0;
+        });
+      }
+      if (user?.id) {
+        const mv = await supabase.from('poll_votes').select('post_id,option_idx');
+        if (!mv.error && Array.isArray(mv.data)) {
+          mv.data.forEach((x: any) => {
+            const e = m[String(x.post_id)];
+            if (e) e.mine = Number(x.option_idx);
+          });
+        }
+      }
+      setPollData(m);
+    } catch {}
+  };
+  useEffect(() => {
+    loadPollData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawPosts, user?.id]);
 
   const handleBlock = async (uid: string) => {
     if (!user) {
@@ -2299,6 +2426,92 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }, 80);
   };
 
+  const votePoll = async (postId: any, idx: number) => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    const { error } = await supabase.rpc('vote_poll', { p_post_id: Number(postId), p_option: idx });
+    if (error) {
+      alert(dict.error + error.message);
+      return;
+    }
+    await loadPollData();
+  };
+  const renderPoll = (post: any) => {
+    const opts: string[] = Array.isArray(post?.poll?.options) ? post.poll.options : [];
+    if (opts.length < 2) return null;
+    const endsAt = Date.parse(String(post.poll.ends_at || ''));
+    const ms = Number.isFinite(endsAt) ? endsAt - Date.now() : 0;
+    const ended = ms <= 0;
+    const pd = pollData[String(post.id)];
+    const counts = opts.map((_, i) => pd?.counts?.[i] || 0);
+    const total = counts.reduce((a, b) => a + b, 0);
+    const mine = pd?.mine ?? null;
+    const showResults = ended || mine !== null;
+    const left = ms > 86400000 ? `${Math.ceil(ms / 86400000)} ${dict.cpDay}` : `${Math.max(1, Math.ceil(ms / 3600000))} h`;
+    return (
+      <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-950 p-3" onClick={(e) => e.stopPropagation()}>
+        {opts.map((o, i) => {
+          const pct = total ? Math.round((counts[i] * 100) / total) : 0;
+          return showResults ? (
+            <div key={i} className={`relative overflow-hidden rounded-lg border ${mine === i ? 'border-amber-500/60' : 'border-gray-800'}`}>
+              <div className="absolute inset-y-0 start-0 bg-amber-500/15" style={{ width: pct + '%' }} />
+              <div className="relative flex items-center justify-between gap-3 px-3 py-2 text-sm text-gray-100">
+                <span dir="auto" className="break-words min-w-0">{o}</span>
+                <span className="shrink-0 text-xs font-semibold text-amber-400">{pct}%</span>
+              </div>
+            </div>
+          ) : (
+            <button
+              key={i}
+              type="button"
+              onClick={() => votePoll(post.id, i)}
+              className="w-full text-start px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 text-sm text-gray-100 hover:border-amber-500/60 transition"
+            >
+              <span dir="auto">{o}</span>
+            </button>
+          );
+        })}
+        <div className="text-[11px] text-gray-500">
+          {total} {dict.cpPollVotes} · {ended ? dict.cpPollEnded : `${left} ${dict.cpPollLeft}`}
+        </div>
+      </div>
+    );
+  };
+  const useMyLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      alert(dict.cpPlaceFail);
+      return;
+    }
+    setPlaceBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const r = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${lang === 'so' ? 'ckb,ku,en' : 'ku,en'}&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`
+          );
+          const j = await r.json();
+          const a = j?.address || {};
+          const nm = String(a.city || a.town || a.village || a.county || a.state || '').trim();
+          if (nm) {
+            setComposerPlace(nm.slice(0, 80));
+            setShowPlacePicker(false);
+          } else alert(dict.cpPlaceFail);
+        } catch {
+          alert(dict.cpPlaceFail);
+        } finally {
+          setPlaceBusy(false);
+        }
+      },
+      () => {
+        setPlaceBusy(false);
+        alert(dict.cpPlaceDenied);
+      },
+      { timeout: 10000 }
+    );
+  };
+
   // plain text + @handle of a post, used when quoting it from the composer
   const quotePartsOf = (post: any) => {
     const raw = String(post?.content_ku || post?.content || '').trim();
@@ -2335,6 +2548,15 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         return;
       }
     }
+    let pollPayload: any = null;
+    if (composerPoll) {
+      const opts = composerPoll.options.map((o) => o.trim()).filter(Boolean);
+      if (opts.length < 2) {
+        alert(dict.cpPollNeed);
+        return;
+      }
+      pollPayload = { options: opts, ends_at: new Date(Date.now() + composerPoll.days * 86400000).toISOString() };
+    }
     if (posting) return;
     let cleanedImage = imageUrl.trim();
     setPosting(true);
@@ -2359,6 +2581,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (cleanedImage) {
       payloadWithImage.image_url = cleanedImage;
     }
+    if (composerPlace.trim()) payloadWithImage.location_name = composerPlace.trim().slice(0, 80);
+    if (pollPayload) payloadWithImage.poll = pollPayload;
 
     let { error } = await supabase.from('posts').insert([payloadWithImage]);
 
@@ -2385,6 +2609,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setPostImageOrig(null);
       setPostAspect(0);
       setComposerQuote(null);
+      setComposerPlace('');
+      setComposerPoll(null);
       fetchPosts();
     } else {
       alert(dict.error + error.message);
@@ -3395,6 +3621,13 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 />
               </div>
             )}
+            {post.location_name && (
+              <div className="flex items-center gap-1 text-xs text-gray-400">
+                <PcPinIcon className="w-3.5 h-3.5 text-amber-500" />
+                <span dir="auto">{post.location_name}</span>
+              </div>
+            )}
+            {post.poll && renderPoll(post)}
           </>
         )}
 
@@ -4335,6 +4568,77 @@ aria-label={dict.searchPlaceholder}
                       className="w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none min-h-[56px] max-h-56 mt-1 text-base leading-relaxed"
                       dir="auto"
                     />
+                    {composerPlace && (
+                      <div className="mt-2 inline-flex items-center gap-1.5 px-3 h-7 rounded-full bg-amber-500/15 border border-amber-500/40 text-xs font-semibold text-amber-400">
+                        <PcPinIcon className="w-3.5 h-3.5" />
+                        <span dir="auto">{composerPlace}</span>
+                        <button type="button" onClick={() => setComposerPlace('')} aria-label="Remove">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    {composerPoll && (
+                      <div className="mt-2 rounded-xl border border-gray-800 bg-gray-950 p-3 space-y-2">
+                        {composerPoll.options.map((o, i) => (
+                          <div key={i} className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={o}
+                              maxLength={60}
+                              onChange={(e) =>
+                                setComposerPoll((p) =>
+                                  p ? { ...p, options: p.options.map((x, j) => (j === i ? e.target.value : x)) } : p
+                                )
+                              }
+                              placeholder={`${dict.cpPollOpt} ${i + 1}`}
+                              dir="auto"
+                              className="flex-1 bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                            />
+                            {composerPoll.options.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setComposerPoll((p) => (p ? { ...p, options: p.options.filter((_, j) => j !== i) } : p))
+                                }
+                                className="text-gray-500 hover:text-red-400"
+                                aria-label="Remove"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          {composerPoll.options.length < 4 ? (
+                            <button
+                              type="button"
+                              onClick={() => setComposerPoll((p) => (p ? { ...p, options: [...p.options, ''] } : p))}
+                              className="text-xs font-semibold text-amber-400 hover:underline"
+                            >
+                              + {dict.cpPollAdd}
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                          <div className="flex items-center gap-1.5">
+                            {[1, 3, 7].map((d) => (
+                              <button
+                                key={d}
+                                type="button"
+                                onClick={() => setComposerPoll((p) => (p ? { ...p, days: d } : p))}
+                                className={`px-3 h-7 rounded-full text-[11px] font-semibold border transition ${
+                                  composerPoll.days === d
+                                    ? 'bg-amber-500/15 text-amber-400 border-amber-500/40'
+                                    : 'bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700'
+                                }`}
+                              >
+                                {d} {dict.cpDay}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                     {composerQuote && (() => {
                       const q = quotePartsOf(composerQuote);
                       return (
@@ -4432,11 +4736,10 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => postFileRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 h-9 rounded-full border border-gray-800 bg-gray-950 text-xs font-semibold text-gray-300 hover:text-amber-400 transition"
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
                       aria-label="Add image"
                     >
                       <ImageIcon className="w-4 h-4" />
-                      <span>{dict.cpImage}</span>
                     </button>
                     <button
                       type="button"
@@ -4444,11 +4747,28 @@ aria-label={dict.searchPlaceholder}
                         if (!composerQuote) setShowQuotePicker(true);
                       }}
                       disabled={Boolean(composerQuote)}
-                      className="inline-flex items-center gap-1.5 px-3 h-9 rounded-full border border-gray-800 bg-gray-950 text-xs font-semibold text-gray-300 hover:text-amber-400 disabled:opacity-40 transition"
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 disabled:opacity-40 transition"
                       aria-label="Quote"
                     >
                       <Repeat2 className="w-4 h-4" />
-                      <span>{dict.cpQuote}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPlacePicker(true)}
+                      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPlace ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      aria-label="Place"
+                      title={dict.cpPlace}
+                    >
+                      <PcPinIcon className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setComposerPoll((p) => (p ? null : { options: ['', ''], days: 1 }))}
+                      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPoll ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      aria-label="Poll"
+                      title={dict.cpPoll}
+                    >
+                      <PcPollIcon className="w-4 h-4" />
                     </button>
                     {content.length > 0 && (
                       <span className="inline-flex items-center gap-1.5">
@@ -5374,6 +5694,19 @@ aria-label={dict.searchPlaceholder}
         </div>
       )}
 
+      {['feed', 'profile', 'bookmarks'].includes(activeSection) && !showAuthModal && !isSidebarOpen && (
+        <button
+          type="button"
+          onClick={handleNewPostShortcut}
+          aria-label="Write"
+          title={dict.publish}
+          className="fixed z-30 right-3 transition active:scale-95 hover:scale-105 drop-shadow-lg"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 68px)' }}
+        >
+          <PcSunPen className="w-14 h-14" />
+        </button>
+      )}
+
       {/* Fixed Bottom Navigation Bar */}
       <nav
         aria-label={dict.mainFeed}
@@ -5824,6 +6157,90 @@ aria-label={dict.searchPlaceholder}
       )}
 
       
+{showPlacePicker && (
+  <div
+    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+    onClick={() => setShowPlacePicker(false)}
+  >
+    <div
+      className="w-full max-w-lg max-h-[80vh] rounded-2xl border border-gray-700 bg-gray-900 p-4 shadow-2xl space-y-3 flex flex-col"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center justify-between border-b border-gray-800 pb-2">
+        <span className="text-sm font-bold text-amber-400">{dict.cpPlacePick}</span>
+        <button
+          type="button"
+          onClick={() => setShowPlacePicker(false)}
+          className="text-xs px-2.5 py-1 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700"
+        >
+          ✕
+        </button>
+      </div>
+      <input
+        type="text"
+        value={placeQuery}
+        onChange={(e) => setPlaceQuery(e.target.value)}
+        maxLength={80}
+        placeholder={dict.cpPlaceSearch}
+        dir="auto"
+        autoFocus
+        className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+      />
+      <button
+        type="button"
+        disabled={placeBusy}
+        onClick={useMyLocation}
+        className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-sm font-semibold text-amber-400 hover:border-amber-400/40 disabled:opacity-60"
+      >
+        <PcPinIcon className="w-4 h-4" />
+        <span>{placeBusy ? '...' : dict.cpPlaceMine}</span>
+      </button>
+      <div className="overflow-y-auto space-y-1">
+        {(() => {
+          const q = placeQuery.trim().toLowerCase();
+          const seen = new Set<string>();
+          const list = PC_PLACES.filter(([ku, so]) => {
+            if (seen.has(ku)) return false;
+            seen.add(ku);
+            return !q || ku.toLowerCase().includes(q) || so.includes(q);
+          });
+          return (
+            <>
+              {q && !list.some(([ku, so]) => ku.toLowerCase() === q || so === q) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposerPlace(placeQuery.trim().slice(0, 80));
+                    setShowPlacePicker(false);
+                  }}
+                  className="w-full text-start px-3 py-2.5 rounded-xl bg-gray-950 border border-amber-500/40 text-sm text-amber-400"
+                >
+                  {dict.cpPlaceUse}: {placeQuery.trim()}
+                </button>
+              )}
+              {list.map(([ku, so]) => (
+                <button
+                  key={ku}
+                  type="button"
+                  onClick={() => {
+                    setComposerPlace(lang === 'so' ? so : ku);
+                    setShowPlacePicker(false);
+                    setPlaceQuery('');
+                  }}
+                  className="w-full text-start px-3 py-2.5 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 text-sm text-gray-100"
+                >
+                  <span dir="auto">{lang === 'so' ? so : ku}</span>
+                  <span className="text-xs text-gray-500 ms-2" dir="auto">{lang === 'so' ? ku : so}</span>
+                </button>
+              ))}
+            </>
+          );
+        })()}
+      </div>
+    </div>
+  </div>
+)}
+
 {showQuotePicker && (
   <div
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
