@@ -3867,7 +3867,7 @@ aria-label={dict.searchPlaceholder}
                         <span>{String(pfName || 'U').charAt(0).toUpperCase()}</span>
                       )}
                     </div>
-                    <div className={`flex items-center gap-2 ${isOther ? 'pb-0 translate-y-1.5' : 'pb-1'}`}>
+                    <div className="flex items-center gap-2 pb-0 translate-y-1.5">
                       {isOther ? (
                         <>
                           <button
@@ -3913,24 +3913,13 @@ aria-label={dict.searchPlaceholder}
                         </>
                       ) : (
                         user && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setIsEditingProfile(true)}
-                              className="px-5 h-11 rounded-full border border-gray-700 text-sm font-semibold text-gray-100 hover:bg-gray-800 transition"
-                            >
-                              {dict.pcEditProfile}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleShareProfile(pfHandle, pfName)}
-                              className={`${roundBtn} hover:bg-gray-800 transition`}
-                              aria-label={dict.pcShare}
-                              title={dict.pcShare}
-                            >
-                              <Share2 className="w-5 h-5" />
-                            </button>
-                          </>
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingProfile(true)}
+                            className="px-4 h-9 rounded-full border border-gray-700 text-xs font-semibold text-gray-100 hover:bg-gray-800 transition"
+                          >
+                            {dict.pcEditProfile}
+                          </button>
                         )
                       )}
                     </div>
