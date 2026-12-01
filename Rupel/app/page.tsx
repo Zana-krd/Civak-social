@@ -228,6 +228,9 @@ const t = {
     modShowLess: 'Kêmtir',
     cmSortNew: 'Nûtirîn',
     cmSortOld: 'Kevintirîn',
+    ppTitle: 'Nivîs',
+    ppNotFound: 'Ev nivîs nehat dîtin an nayê nîşandan.',
+    ppShare: 'Lînkê kopî bike',
     pcFavAdd: 'Bijare',
     pcFavOn: 'Di bijareyan de ye',
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
@@ -400,6 +403,9 @@ const t = {
     modShowLess: 'کەمتر',
     cmSortNew: 'نوێترین',
     cmSortOld: 'کۆنترین',
+    ppTitle: 'پۆست',
+    ppNotFound: 'ئەم پۆستە نەدۆزرایەوە یان نیشان نادرێت.',
+    ppShare: 'کۆپیکردنی بەستەر',
     pcFavAdd: 'دڵخواز',
     pcFavOn: 'لە دڵخوازەکانە',
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
@@ -998,6 +1004,7 @@ useEffect(() => {
   const [reportDone, setReportDone] = useState(false);
   const [postMenuId, setPostMenuId] = useState<string | number | null>(null);
   const [expandedPosts, setExpandedPosts] = useState<string[]>([]);
+  const [postPageId, setPostPageId] = useState<string | number | null>(null);
   const [commentSort, setCommentSort] = useState<'new' | 'old'>('new');
   // owner id of a post; old posts without user_id are matched to a profile by @handle
   const modAuthorId = (post: any): string => {
@@ -1187,7 +1194,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sidebarSettingsOpen, setSidebarSettingsOpen] = useState(true);
   const [activeSection, setActiveSection] = useState<
-    'feed' | 'bookmarks' | 'profile' | 'settings' | 'blocked'
+    'feed' | 'bookmarks' | 'profile' | 'settings' | 'blocked' | 'post'
   >('feed');
 
   useEffect(() => {
@@ -1698,6 +1705,79 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     loadModeration();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
+
+  // ---- standalone post page (?p=<id>) ----
+  const postReturnRef = useRef<{ section: any; viewed: any } | null>(null);
+  const prevSectionRef = useRef<string>('feed');
+  const showPostState = (s: string) => {
+    setSearchViewPostId(null);
+    setPostPageId(s);
+    setOpenCommentsPostId(Number(s));
+    setExpandedPosts((p) => (p.includes(s) ? p : [...p, s]));
+    setActiveSection('post');
+  };
+  const openPostPage = (id: any) => {
+    const s = String(id);
+    postReturnRef.current = {
+      section: activeSection === 'post' ? 'feed' : activeSection,
+      viewed: activeSection === 'post' ? null : viewedAuthor,
+    };
+    showPostState(s);
+    try {
+      window.history.pushState({ rupelPost: 1 }, '', '?p=' + encodeURIComponent(s));
+      window.scrollTo(0, 0);
+    } catch {}
+  };
+  const restoreAfterPost = () => {
+    const r = postReturnRef.current;
+    setPostPageId(null);
+    setViewedAuthor(r ? r.viewed : null);
+    setActiveSection(r ? r.section : 'feed');
+  };
+  const closePostPage = () => {
+    try {
+      if (window.history.state && (window.history.state as any).rupelPost) {
+        window.history.back();
+        return;
+      }
+      window.history.replaceState(null, '', window.location.pathname);
+    } catch {}
+    restoreAfterPost();
+  };
+  useEffect(() => {
+    try {
+      const p = new URLSearchParams(window.location.search).get('p');
+      if (p && /^\d{1,15}$/.test(p)) showPostState(p);
+    } catch {}
+    const onPop = () => {
+      try {
+        const p = new URLSearchParams(window.location.search).get('p');
+        if (p && /^\d{1,15}$/.test(p)) showPostState(p);
+        else {
+          restoreAfterPostIfOnPost();
+        }
+      } catch {}
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const activeSectionRef = useRef<string>('feed');
+  activeSectionRef.current = activeSection;
+  const restoreAfterPostIfOnPost = () => {
+    if (activeSectionRef.current === 'post') restoreAfterPost();
+  };
+  useEffect(() => {
+    // leaving the post page by any other navigation: drop ?p= from the address bar
+    if (prevSectionRef.current === 'post' && activeSection !== 'post') {
+      try {
+        if (new URLSearchParams(window.location.search).get('p')) {
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+      } catch {}
+    }
+    prevSectionRef.current = activeSection;
+  }, [activeSection]);
 
   const handleBlock = async (uid: string) => {
     if (!user) {
@@ -2828,8 +2908,17 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     return (
       <article
         key={post.id}
-        className="flex gap-3 py-5 border-b"
+        className={`flex gap-3 py-5 border-b ${activeSection === 'post' ? '' : 'cursor-pointer'}`}
         style={{ borderBottomColor: 'rgba(107,114,128,0.45)' }}
+        onClick={(e) => {
+          if (activeSection === 'post' || editingPostId === post.id) return;
+          const el = e.target as HTMLElement;
+          if (el.closest('button,a,input,textarea,label,select,video,[role=button]')) return;
+          try {
+            if (String(window.getSelection()?.toString() || '').length > 0) return;
+          } catch {}
+          openPostPage(post.id);
+        }}
       >
         {(() => {
           const cleanH = String(displayHandle || '').replace(/^@+/, '').toLowerCase();
@@ -3839,7 +3928,7 @@ aria-label={dict.searchPlaceholder}
                       tabIndex={0}
                       onClick={() => {
                         setShowNotificationsModal(false);
-                        if (np) setSearchViewPostId(np.id);
+                        if (np) openPostPage(np.id);
                         else openHandleProfile(actorH);
                       }}
                       className={`bg-gray-950 border rounded-xl p-3 text-xs space-y-1 cursor-pointer hover:border-amber-400/40 ${
@@ -4848,6 +4937,47 @@ aria-label={dict.searchPlaceholder}
           </div>
         )}
 
+        {activeSection === 'post' && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={closePostPage}
+                  className="p-2 rounded-full bg-gray-800 text-gray-200 hover:bg-gray-700 transition"
+                  aria-label={dict.modBack}
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+                <h2 className="text-base font-bold text-amber-400">{dict.ppTitle}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const link = `${window.location.origin}/?p=${encodeURIComponent(String(postPageId ?? ''))}`;
+                  const ok = await copyTextToClipboard(link);
+                  setToastMsg(ok ? dict.pcLinkCopied : link);
+                }}
+                className="flex items-center gap-1.5 px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{dict.ppShare}</span>
+              </button>
+            </div>
+            {(() => {
+              const pp = posts.find((x: any) => String(x.id) === String(postPageId));
+              if (!pp) {
+                return (
+                  <p className="text-sm text-gray-400 py-8 text-center">
+                    {rawPosts.length === 0 ? '…' : dict.ppNotFound}
+                  </p>
+                );
+              }
+              return <div className="bg-gray-900 border border-gray-800 rounded-2xl px-4">{renderPostCard(pp)}</div>;
+            })()}
+          </section>
+        )}
+
         {activeSection === 'blocked' && (
           <section className="bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-5 shadow-lg">
             <div className="flex items-center gap-2">
@@ -5280,7 +5410,7 @@ aria-label={dict.searchPlaceholder}
                       return (
                         <div
                           key={post.id}
-                          onClick={() => setSearchViewPostId(post.id)}
+                          onClick={() => openPostPage(post.id)}
                           className="p-3 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 cursor-pointer space-y-1"
                         >
                           <div className="flex items-center gap-1.5 text-xs min-w-0">
