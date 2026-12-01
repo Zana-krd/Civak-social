@@ -393,6 +393,23 @@ const t = {
     stSoon: 'Zû tê',
     stNWhat: 'Kîjan agahdarî',
     stNHow: 'Çawa',
+    stDanger: 'Cihê tehlûkeyê',
+    stDeactivate: 'Hejmara min demkî veşêre',
+    stDeactivateHint: 'Post û rûpela te ji kesî re nayên nîşandan. Dema vegerî, her tişt wekî xwe ye.',
+    stDuration: 'Ji bo çend roj?',
+    st7days: '7 roj',
+    st30days: '30 roj',
+    stPickDate: 'Dîrokek hilbijêre',
+    stHideUntil: 'Heta',
+    stHideConfirm: 'Veşêre',
+    stHiddenDone: 'Hejmara te hate veşartin.',
+    stDelete: 'Hejmara min jê bibe',
+    stDeleteHint: 'Hejmara te 14 rojan tê veşartin. Heke di nav wê demê de venegerî, hejmar û hemû datayên te bi her tim têne jêbirin. Vegera te di vê demê de jêbirinê betal dike.',
+    stDeleteType: 'Ji bo erêkirinê navê bikarhêner binivîse:',
+    stDeleteConfirm: 'Jê bibe',
+    stUserMismatch: 'Navê bikarhêner rast nîne.',
+    stWelcomeBack: 'Bi xêr hatî vegerê!',
+    stNotReady: 'Ev taybetî hîn nehatiye çalak kirin.',
     stPassCur: 'Şîfreya heyî',
     stPassWrong: 'Şîfreya heyî şaş e.',
     stForgot: 'Şîfre ji bîr kir?',
@@ -665,6 +682,23 @@ const t = {
     stSoon: 'بەم زووانە',
     stNWhat: 'کام ئاگادارکردنەوە',
     stNHow: 'چۆن',
+    stDanger: 'ناوچەی مەترسیدار',
+    stDeactivate: 'هەژمارەکەم بۆ ماوەیەک بشارەوە',
+    stDeactivateHint: 'پۆست و ڕووپەڵەکەت بۆ کەس نیشان نادرێت. کاتێک دەگەڕێیتەوە هەموو شتێک وەک خۆیەتی.',
+    stDuration: 'بۆ چەند ڕۆژ؟',
+    st7days: '٧ ڕۆژ',
+    st30days: '٣٠ ڕۆژ',
+    stPickDate: 'ڕێکەوتێک هەڵبژێرە',
+    stHideUntil: 'تا',
+    stHideConfirm: 'بیشارەوە',
+    stHiddenDone: 'هەژمارەکەت شاردرایەوە.',
+    stDelete: 'سڕینەوەی هەژمارەکەم',
+    stDeleteHint: 'هەژمارەکەت ١٤ ڕۆژ دەشاردرێتەوە. ئەگەر لەو ماوەیەدا نەگەڕایتەوە، هەژمار و هەموو داتاکانت بۆ هەمیشە دەسڕدرێنەوە. گەڕانەوەت لەو ماوەیەدا سڕینەوەکە هەڵدەوەشێنێتەوە.',
+    stDeleteType: 'بۆ دڵنیابوونەوە ناوی بەکارهێنەر بنووسە:',
+    stDeleteConfirm: 'بیسڕەوە',
+    stUserMismatch: 'ناوی بەکارهێنەر ڕاست نییە.',
+    stWelcomeBack: 'بەخێربێیتەوە!',
+    stNotReady: 'ئەم تایبەتمەندییە هێشتا چالاک نەکراوە.',
     stPassCur: 'وشەی نهێنیی ئێستا',
     stPassWrong: 'وشەی نهێنیی ئێستا هەڵەیە.',
     stForgot: 'وشەی نهێنیت لەبیرچووە؟',
@@ -1391,6 +1425,7 @@ useEffect(() => {
   const [rawPosts, setPosts] = useState<any[]>([]);
   // moderation (block / mute / report)
   const [blockedIds, setBlockedIds] = useState<string[]>([]);
+  const [hiddenAccountIds, setHiddenAccountIds] = useState<string[]>([]);
   const [blockedMeIds, setBlockedMeIds] = useState<string[]>([]);
   const [mutedIds, setMutedIds] = useState<string[]>([]);
   const [myReports, setMyReports] = useState<string[]>([]);
@@ -1418,7 +1453,7 @@ useEffect(() => {
   };
   const modUserHidden = (uid: any) => {
     const s = String(uid || '');
-    return Boolean(s) && (blockedIds.includes(s) || blockedMeIds.includes(s) || mutedIds.includes(s));
+    return Boolean(s) && (blockedIds.includes(s) || blockedMeIds.includes(s) || mutedIds.includes(s) || hiddenAccountIds.includes(s));
   };
   const modHiddenByReports = (type: string, id: any) =>
     myReports.includes(`${type}:${id}`) || hiddenContent.some((h) => h.type === type && h.id === String(id));
@@ -1433,7 +1468,7 @@ useEffect(() => {
         return true;
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rawPosts, blockedIds, blockedMeIds, mutedIds, myReports, hiddenContent]
+    [rawPosts, blockedIds, blockedMeIds, mutedIds, myReports, hiddenContent, hiddenAccountIds]
   );
   const [feedMode, setFeedMode] = useState<'all' | 'following'>('all');
   const [content, setContent] = useState('');
@@ -1551,6 +1586,12 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [regStep, setRegStep] = useState<1 | 2>(1);
   const [regInterests, setRegInterests] = useState<string[]>([]);
+  const [dzMode, setDzMode] = useState<'none' | 'deactivate' | 'delete'>('none');
+  const [dzDays, setDzDays] = useState<'7' | '30' | 'date'>('7');
+  const [dzDate, setDzDate] = useState('');
+  const [dzPass, setDzPass] = useState('');
+  const [dzUser, setDzUser] = useState('');
+  const [dzBusy, setDzBusy] = useState(false);
   const [pwCur, setPwCur] = useState('');
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [pwNew, setPwNew] = useState('');
@@ -2176,6 +2217,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         );
       }
     } catch {}
+    try {
+      const ha = await supabase.rpc('hidden_accounts');
+      if (!ha.error && Array.isArray(ha.data)) setHiddenAccountIds((ha.data as any[]).map((x) => String(x)));
+    } catch {}
     if (!user?.id) {
       setBlockedIds([]);
       setBlockedMeIds([]);
@@ -2199,6 +2244,24 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   };
   useEffect(() => {
     loadModeration();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+  // signing in ends a deactivation / cancels a pending deletion; also clean up accounts whose 14 days are over
+  useEffect(() => {
+    const uid = user?.id;
+    if (!uid) return;
+    (async () => {
+      try {
+        const r = await supabase.rpc('reactivate_me');
+        if (!r.error && r.data === true) {
+          setToastMsg(dict.stWelcomeBack);
+          loadModeration();
+        }
+      } catch {}
+      try {
+        await supabase.rpc('purge_expired_accounts');
+      } catch {}
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
@@ -2855,6 +2918,65 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setPwNew2('');
     setRecoveryMode(false);
     setToastMsg(dict.stPassDone);
+  };
+  const dzClose = () => {
+    setDzMode('none');
+    setDzPass('');
+    setDzUser('');
+    setDzDate('');
+    setDzDays('7');
+  };
+  const dzVerify = async (): Promise<boolean> => {
+    const prov = String((user as any)?.app_metadata?.provider || 'email');
+    if (prov !== 'email') return true;
+    if (!dzPass) {
+      setToastMsg(dict.stPassCur);
+      return false;
+    }
+    const chk = await supabase.auth.signInWithPassword({ email: String(user?.email || ''), password: dzPass });
+    if (chk.error) {
+      setToastMsg(dict.stPassWrong);
+      return false;
+    }
+    return true;
+  };
+  const dzFinish = async (rpcName: string, args?: any) => {
+    const res = await supabase.rpc(rpcName, args);
+    if (res.error) {
+      const m = String(res.error.message || '');
+      setToastMsg(/function|does not exist|schema cache/i.test(m) ? dict.stNotReady : dict.error + m);
+      return;
+    }
+    dzClose();
+    await supabase.auth.signOut();
+    setProfile(null);
+    setViewedAuthor(null);
+    setIsEditingProfile(false);
+    setActiveSection('feed');
+    setToastMsg(dict.stHiddenDone);
+  };
+  const confirmDeactivate = async () => {
+    let until: Date | null = null;
+    if (dzDays === 'date') {
+      if (!dzDate) return;
+      until = new Date(dzDate + 'T23:59:59');
+    } else {
+      until = new Date(Date.now() + Number(dzDays) * 24 * 3600 * 1000);
+    }
+    if (!until || isNaN(until.getTime()) || until.getTime() <= Date.now()) return;
+    setDzBusy(true);
+    if (await dzVerify()) await dzFinish('deactivate_me', { p_until: until.toISOString() });
+    setDzBusy(false);
+  };
+  const confirmDelete = async () => {
+    const want = String(myHandle || '').replace(/^@+/, '').toLowerCase();
+    if (dzUser.trim().replace(/^@+/, '').toLowerCase() !== want) {
+      setToastMsg(dict.stUserMismatch);
+      return;
+    }
+    setDzBusy(true);
+    if (await dzVerify()) await dzFinish('request_delete_me');
+    setDzBusy(false);
   };
   const signOutEverywhere = async () => {
     if (!window.confirm(dict.stSignOutAllConfirm)) return;
@@ -5122,6 +5244,106 @@ aria-label={dict.searchPlaceholder}
         </div>
       )}
 
+      {dzMode !== 'none' && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative space-y-3 max-h-[90vh] overflow-y-auto">
+            <button
+              type="button"
+              onClick={dzClose}
+              className="absolute top-4 end-4 text-gray-400 hover:text-white"
+              aria-label="close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className={`text-lg font-bold ${dzMode === 'delete' ? 'text-red-400' : 'text-amber-400'}`}>
+              {dzMode === 'delete' ? dict.stDelete : dict.stDeactivate}
+            </h2>
+            <p className="text-sm text-gray-300">{dzMode === 'delete' ? dict.stDeleteHint : dict.stDeactivateHint}</p>
+            {dzMode === 'deactivate' && (
+              <div className="space-y-2">
+                <p className="text-xs text-gray-400">{dict.stDuration}</p>
+                <PcSeg
+                  value={dzDays}
+                  onChange={(v) => setDzDays(v as any)}
+                  options={[
+                    { v: '7', label: dict.st7days },
+                    { v: '30', label: dict.st30days },
+                    { v: 'date', label: dict.stPickDate },
+                  ]}
+                />
+                {dzDays === 'date' && (
+                  <input
+                    type="date"
+                    value={dzDate}
+                    min={new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10)}
+                    max={new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString().slice(0, 10)}
+                    onChange={(e) => setDzDate(e.target.value)}
+                    className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
+                  />
+                )}
+                <p className="text-xs text-amber-500">
+                  {dict.stHideUntil}{' '}
+                  {(() => {
+                    const d =
+                      dzDays === 'date'
+                        ? dzDate
+                          ? new Date(dzDate + 'T00:00:00')
+                          : null
+                        : new Date(Date.now() + Number(dzDays) * 24 * 3600 * 1000);
+                    return d && !isNaN(d.getTime()) ? d.toLocaleDateString(lang === 'so' ? 'ckb' : 'tr') : '—';
+                  })()}
+                </p>
+              </div>
+            )}
+            {dzMode === 'delete' && (
+              <div className="space-y-2">
+                <p className="text-xs text-gray-400">{dict.stDeleteType} <span className="font-bold text-white">{String(myHandle || '').replace(/^@+/, '')}</span></p>
+                <input
+                  type="text"
+                  value={dzUser}
+                  onChange={(e) => setDzUser(e.target.value)}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  dir="ltr"
+                  className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-red-500"
+                />
+              </div>
+            )}
+            {String((user as any)?.app_metadata?.provider || 'email') === 'email' && (
+              <input
+                type="password"
+                value={dzPass}
+                onChange={(e) => setDzPass(e.target.value)}
+                placeholder={dict.stPassCur}
+                autoComplete="current-password"
+                className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+              />
+            )}
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={dzClose}
+                className="py-3 rounded-full border border-gray-700 text-sm font-semibold text-gray-200 hover:bg-gray-800 transition"
+              >
+                {dict.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={dzBusy || (dzMode === 'deactivate' && dzDays === 'date' && !dzDate)}
+                onClick={dzMode === 'delete' ? confirmDelete : confirmDeactivate}
+                className={`py-3 rounded-full text-sm font-semibold transition disabled:opacity-40 ${
+                  dzMode === 'delete'
+                    ? 'bg-red-600 hover:bg-red-500 text-white'
+                    : 'bg-amber-500 hover:bg-amber-400 text-gray-950'
+                }`}
+              >
+                {dzBusy ? '...' : dzMode === 'delete' ? dict.stDeleteConfirm : dict.stHideConfirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {recoveryMode && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative space-y-3">
@@ -6770,6 +6992,28 @@ aria-label={dict.searchPlaceholder}
                         aria-label={dict.sbBlocked}
                       >
                         <Ban className="w-4 h-4" />
+                      </button>
+                    ))}
+                  </div>
+
+                  {head(dict.stDanger)}
+                  <div className="bg-gray-900 border border-red-500/30 rounded-2xl px-4 py-1">
+                    {row('deact', dict.stDeactivate, dict.stDeactivateHint, (
+                      <button
+                        type="button"
+                        onClick={() => setDzMode('deactivate')}
+                        className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
+                      >
+                        {dict.stHideConfirm}
+                      </button>
+                    ))}
+                    {row('del', dict.stDelete, null, (
+                      <button
+                        type="button"
+                        onClick={() => setDzMode('delete')}
+                        className="px-3.5 h-9 rounded-full bg-red-950/40 border border-red-500/30 text-xs font-semibold text-red-400 hover:bg-red-950/60 transition"
+                      >
+                        {dict.stDeleteConfirm}
                       </button>
                     ))}
                   </div>
