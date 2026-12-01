@@ -47,7 +47,7 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 );
 
-const MAX_POST_LENGTH = 500;
+const MAX_POST_LENGTH = 300;
 const LANG_STORAGE_KEY = 'rupel_lang';
 const BOOKMARKS_STORAGE_KEY = 'rupel_bookmarks';
 
