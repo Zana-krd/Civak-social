@@ -252,6 +252,12 @@ const t = {
     cpPollEnded: 'Dengdan qediya',
     cpPollLeft: 'maye',
     cpPollNeed: 'Herî kêm du vebijêrkan binivîse.',
+    rzTitle: 'Rêz',
+    rzAdd: 'Beşek zêde bike',
+    rzPlaceholder: 'Beşa din binivîse...',
+    rzPart: 'Beş',
+    rzNeed: 'Divê her beşê rêzê nivîs hebe.',
+    rzMoreImg: 'Wêneyên din',
     pcFavAdd: 'Bijare',
     pcFavOn: 'Di bijareyan de ye',
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
@@ -448,6 +454,12 @@ const t = {
     cpPollEnded: 'دەنگدان کۆتایی هات',
     cpPollLeft: 'ماوە',
     cpPollNeed: 'لانی کەم دوو هەڵبژاردە بنووسە.',
+    rzTitle: 'ڕیز',
+    rzAdd: 'بەشێک زیاد بکە',
+    rzPlaceholder: 'بەشی داهاتوو بنووسە...',
+    rzPart: 'بەش',
+    rzNeed: 'دەبێت هەر بەشێکی ڕیز نووسینی هەبێت.',
+    rzMoreImg: 'وێنەی زیاتر',
     pcFavAdd: 'دڵخواز',
     pcFavOn: 'لە دڵخوازەکانە',
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
@@ -563,6 +575,36 @@ const PcSunPen = ({ className = 'w-16 h-16' }: { className?: string }) => {
     </svg>
   );
 };
+// small thumbnail of a picked image file with a remove button
+function PcFileThumb({ file, onRemove, className = 'w-20 h-20' }: { file: File; onRemove: () => void; className?: string }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    const u = URL.createObjectURL(file);
+    setSrc(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  return (
+    <div className={`relative ${className} rounded-lg overflow-hidden border border-gray-800 bg-gray-950 shrink-0`}>
+      {src && <img src={src} alt="" className="w-full h-full object-cover" />}
+      <button
+        type="button"
+        onClick={onRemove}
+        className="absolute top-1 end-1 w-5 h-5 rounded-full flex items-center justify-center text-white"
+        style={{ background: 'rgba(0,0,0,0.6)' }}
+        aria-label="Remove"
+      >
+        <X className="w-3 h-3" />
+      </button>
+    </div>
+  );
+}
+const PcThreadIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="7" cy="6" r="2.5" />
+    <circle cx="7" cy="18" r="2.5" />
+    <path d="M7 8.5v7M13 12h8M17 8v8" />
+  </svg>
+);
 const PcPinIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
@@ -1162,6 +1204,7 @@ useEffect(() => {
   const posts = useMemo(
     () =>
       rawPosts.filter((p: any) => {
+        if (Number(p.thread_pos) > 0) return false; // Rêz continuation parts show inside their series
         if (modUserHidden(p.user_id)) return false;
         if (modHiddenByReports('post', p.id)) return false;
         const flag = hiddenContent.find((h) => h.type === 'account' && h.id === String(p.user_id || ''));
@@ -1184,6 +1227,9 @@ useEffect(() => {
   const [composerQuote, setComposerQuote] = useState<any | null>(null);
   const [showQuotePicker, setShowQuotePicker] = useState(false);
   const [composerPlace, setComposerPlace] = useState('');
+  const [threadParts, setThreadParts] = useState<{ text: string; file: File | null }[]>([]);
+  const [extraImages, setExtraImages] = useState<File[]>([]);
+  const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number } | null>(null);
   const [showPlacePicker, setShowPlacePicker] = useState(false);
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeBusy, setPlaceBusy] = useState(false);
@@ -2557,6 +2603,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       }
       pollPayload = { options: opts, ends_at: new Date(Date.now() + composerPoll.days * 86400000).toISOString() };
     }
+    if (threadParts.some((tp) => !tp.text.trim())) {
+      alert(dict.rzNeed);
+      return;
+    }
     if (posting) return;
     let cleanedImage = imageUrl.trim();
     setPosting(true);
@@ -2569,6 +2619,26 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         return;
       }
     }
+
+    const extraUrls: string[] = [];
+    for (const f of extraImages) {
+      try {
+        extraUrls.push(await uploadImageToBucket(f, 'posts'));
+      } catch (err: any) {
+        setPosting(false);
+        alert((dict.error || 'Error: ') + (err?.message || String(err)));
+        return;
+      }
+    }
+    const threadId: string | null =
+      threadParts.length > 0
+        ? typeof crypto !== 'undefined' && (crypto as any).randomUUID
+          ? (crypto as any).randomUUID()
+          : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+              const r = (Math.random() * 16) | 0;
+              return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+            })
+        : null;
 
     const payloadWithImage: Record<string, any> = {
       user_id: user.id,
@@ -2583,6 +2653,11 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
     if (composerPlace.trim()) payloadWithImage.location_name = composerPlace.trim().slice(0, 80);
     if (pollPayload) payloadWithImage.poll = pollPayload;
+    if (cleanedImage && extraUrls.length > 0) payloadWithImage.image_urls = [cleanedImage, ...extraUrls];
+    if (threadId) {
+      payloadWithImage.thread_id = threadId;
+      payloadWithImage.thread_pos = 0;
+    }
 
     let { error } = await supabase.from('posts').insert([payloadWithImage]);
 
@@ -2600,8 +2675,38 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       error = fallbackError;
     }
 
+    if (!error && threadId) {
+      for (let i = 0; i < threadParts.length; i++) {
+        const part = threadParts[i];
+        let partImg = '';
+        try {
+          if (part.file) partImg = await uploadImageToBucket(part.file, 'posts');
+        } catch (err: any) {
+          error = { message: String(err?.message || err) } as any;
+          break;
+        }
+        const pr: Record<string, any> = {
+          user_id: user.id,
+          author_name: authorName,
+          author_handle: '@' + handleBase,
+          content_ku: part.text.trim(),
+          category: 'Giştî',
+          likes: 0,
+          thread_id: threadId,
+          thread_pos: i + 1,
+        };
+        if (partImg) pr.image_url = partImg;
+        const res = await supabase.from('posts').insert([pr]);
+        if (res.error) {
+          error = res.error;
+          break;
+        }
+      }
+    }
     setPosting(false);
     if (!error) {
+      setThreadParts([]);
+      setExtraImages([]);
       setContent('');
       setImageUrl('');
       setShowImageInput(false);
@@ -3336,6 +3441,11 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     {dict.pcQuote}
                   </span>
                 )}
+                {post.thread_id && (
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
+                    {dict.rzTitle} · {rawPosts.filter((x: any) => x.thread_id === post.thread_id).length}
+                  </span>
+                )}
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">
                   {isSoranPost ? dict.pcLangSo : dict.pcLangKu}
                 </span>
@@ -3612,14 +3722,39 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         }
         return <PcLinkCard url={firstUrl} />;
       })()}
-            {postImage && (
-              <div className="overflow-hidden rounded-xl border border-gray-800 bg-gray-950">
-                <img
-                  src={postImage}
-                  alt="Post attachment"
-                  className="w-full max-h-80 object-cover"
-                />
+            {Array.isArray(post.image_urls) && post.image_urls.length > 1 ? (
+              <div className="grid grid-cols-2 gap-1 overflow-hidden rounded-xl border border-gray-800 bg-gray-950">
+                {post.image_urls.slice(0, 4).map((u: string, i: number) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightbox({ urls: post.image_urls.slice(0, 4), idx: i });
+                    }}
+                    className={`block bg-gray-950 cursor-zoom-in ${post.image_urls.length === 3 && i === 2 ? 'col-span-2' : ''}`}
+                  >
+                    <img
+                      src={u}
+                      alt=""
+                      loading="lazy"
+                      className={`w-full object-cover ${post.image_urls.length === 3 && i === 2 ? 'aspect-[2/1]' : 'aspect-square'}`}
+                    />
+                  </button>
+                ))}
               </div>
+            ) : (
+              postImage && (
+                <div
+                  className="overflow-hidden rounded-xl border border-gray-800 bg-gray-950 cursor-zoom-in"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightbox({ urls: [postImage], idx: 0 });
+                  }}
+                >
+                  <img src={postImage} alt="Post attachment" className="w-full max-h-80 object-cover" />
+                </div>
+              )
             )}
             {post.location_name && (
               <div className="flex items-center gap-1 text-xs text-gray-400">
@@ -4712,6 +4847,97 @@ aria-label={dict.searchPlaceholder}
                     )}
                   </div>
                 </div>
+                {postImagePreview && (
+                  <div className="mt-2 flex items-center gap-2 flex-wrap ms-[52px]">
+                    {extraImages.map((f, i) => (
+                      <PcFileThumb key={i} file={f} onRemove={() => setExtraImages((p) => p.filter((_, j) => j !== i))} />
+                    ))}
+                    {extraImages.length < 3 && (
+                      <label className="w-20 h-20 rounded-lg border border-dashed border-gray-700 text-gray-400 hover:text-amber-400 hover:border-amber-500/60 flex flex-col items-center justify-center gap-1 cursor-pointer text-[10px] text-center px-1">
+                        <ImageIcon className="w-4 h-4" />
+                        <span>{dict.rzMoreImg}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={async (e) => {
+                            const fl = Array.from(e.target.files || []);
+                            e.target.value = '';
+                            const out: File[] = [];
+                            for (const f of fl.slice(0, 3 - extraImages.length)) {
+                              const c = await pcCompressImage(f);
+                              if (c.size > 5 * 1024 * 1024) {
+                                alert(dict.cpTooBig);
+                                continue;
+                              }
+                              out.push(c);
+                            }
+                            if (out.length) setExtraImages((p) => [...p, ...out].slice(0, 3));
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+                {threadParts.map((tp, i) => (
+                  <div key={i} className="mt-3 ms-5 ps-4 border-s-2 border-amber-500/40 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-amber-400">
+                        {dict.rzTitle} · {dict.rzPart} {i + 2}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setThreadParts((p) => p.filter((_, j) => j !== i))}
+                        className="text-gray-500 hover:text-red-400"
+                        aria-label="Remove"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <textarea
+                      value={tp.text}
+                      maxLength={MAX_POST_LENGTH}
+                      onChange={(e) =>
+                        setThreadParts((p) => p.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))
+                      }
+                      rows={3}
+                      placeholder={dict.rzPlaceholder}
+                      dir="auto"
+                      className="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                    />
+                    <div className="flex items-center gap-2">
+                      {tp.file ? (
+                        <PcFileThumb
+                          file={tp.file}
+                          className="w-16 h-16"
+                          onRemove={() => setThreadParts((p) => p.map((x, j) => (j === i ? { ...x, file: null } : x)))}
+                        />
+                      ) : (
+                        <label className="w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 flex items-center justify-center cursor-pointer">
+                          <ImageIcon className="w-4 h-4" />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const f = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!f) return;
+                              const c = await pcCompressImage(f);
+                              if (c.size > 5 * 1024 * 1024) {
+                                alert(dict.cpTooBig);
+                                return;
+                              }
+                              setThreadParts((p) => p.map((x, j) => (j === i ? { ...x, file: c } : x)));
+                            }}
+                          />
+                        </label>
+                      )}
+                      <span className="text-[11px] text-gray-500 ms-auto">{tp.text.length}/{MAX_POST_LENGTH}</span>
+                    </div>
+                  </div>
+                ))}
                 <input
                   ref={postFileRef}
                   type="file"
@@ -4769,6 +4995,15 @@ aria-label={dict.searchPlaceholder}
                       title={dict.cpPoll}
                     >
                       <PcPollIcon className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setThreadParts((p) => (p.length >= 9 ? p : [...p, { text: '', file: null }]))}
+                      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${threadParts.length ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      aria-label="Thread"
+                      title={dict.rzTitle}
+                    >
+                      <PcThreadIcon className="w-4 h-4" />
                     </button>
                     {content.length > 0 && (
                       <span className="inline-flex items-center gap-1.5">
@@ -5500,7 +5735,11 @@ aria-label={dict.searchPlaceholder}
               </button>
             </div>
             {(() => {
-              const pp = posts.find((x: any) => String(x.id) === String(postPageId));
+              const target: any = rawPosts.find((x: any) => String(x.id) === String(postPageId));
+              const pp: any =
+                target &&
+                (posts.find((x: any) => x.id === target.id) ||
+                  (target.thread_id && posts.some((x: any) => x.thread_id === target.thread_id) ? target : null));
               if (!pp) {
                 return (
                   <p className="text-sm text-gray-400 py-8 text-center">
@@ -5508,7 +5747,20 @@ aria-label={dict.searchPlaceholder}
                   </p>
                 );
               }
-              return <div className="bg-gray-900 border border-gray-800 rounded-2xl px-4">{renderPostCard(pp)}</div>;
+              const parts: any[] = pp.thread_id
+                ? rawPosts
+                    .filter((x: any) => x.thread_id === pp.thread_id)
+                    .sort((a: any, b: any) => Number(a.thread_pos) - Number(b.thread_pos))
+                : [pp];
+              return (
+                <div className="bg-gray-900 border border-gray-800 rounded-2xl px-4">
+                  {parts.map((pt: any, i: number) => (
+                    <div key={pt.id} className={i > 0 ? 'ms-3 ps-3 border-s-2 border-amber-500/40' : ''}>
+                      {renderPostCard(pt)}
+                    </div>
+                  ))}
+                </div>
+              );
             })()}
           </section>
         )}
@@ -6157,6 +6409,57 @@ aria-label={dict.searchPlaceholder}
       )}
 
       
+{lightbox && (
+  <div
+    className="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-3"
+    onClick={() => setLightbox(null)}
+  >
+    <img
+      src={lightbox.urls[lightbox.idx]}
+      alt=""
+      className="max-w-full max-h-full object-contain"
+      onClick={(e) => e.stopPropagation()}
+    />
+    <button
+      type="button"
+      onClick={() => setLightbox(null)}
+      className="absolute top-4 end-4 w-9 h-9 rounded-full flex items-center justify-center text-white"
+      style={{ background: 'rgba(255,255,255,0.15)' }}
+      aria-label="Close"
+    >
+      <X className="w-5 h-5" />
+    </button>
+    {lightbox.urls.length > 1 && (
+      <>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setLightbox({ ...lightbox, idx: (lightbox.idx + lightbox.urls.length - 1) % lightbox.urls.length });
+          }}
+          className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full text-white text-2xl"
+          style={{ background: 'rgba(255,255,255,0.15)' }}
+          aria-label="Previous"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setLightbox({ ...lightbox, idx: (lightbox.idx + 1) % lightbox.urls.length });
+          }}
+          className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full text-white text-2xl"
+          style={{ background: 'rgba(255,255,255,0.15)' }}
+          aria-label="Next"
+        >
+          ›
+        </button>
+      </>
+    )}
+  </div>
+)}
+
 {showPlacePicker && (
   <div
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
