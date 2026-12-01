@@ -1301,6 +1301,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<number, CommentItem[]>>({});
   const [openCommentsPostId, setOpenCommentsPostId] = useState<number | null>(null);
   const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
+  const [commentImgs, setCommentImgs] = useState<Record<number, File | null>>({});
+  const [commentSending, setCommentSending] = useState(false);
 
   const [follows, setFollows] = useState<
     { follower_handle: string; following_handle: string; follower_id?: string; following_id?: string }[]
@@ -2057,6 +2059,20 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       w.removeEventListener('resize', read);
     };
   }, [composerOpen]);
+
+  // hide the floating write button while any text field has focus (it covered the send buttons)
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isField = (el: any) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.type !== 'file';
+    const onIn = (e: any) => { if (isField(e.target)) setTyping(true); };
+    const onOut = () => setTyping(false);
+    document.addEventListener('focusin', onIn);
+    document.addEventListener('focusout', onOut);
+    return () => {
+      document.removeEventListener('focusin', onIn);
+      document.removeEventListener('focusout', onOut);
+    };
+  }, []);
 
   const handleBlock = async (uid: string) => {
     if (!user) {
@@ -2865,12 +2881,27 @@ const handleRepost = async (post: any) => {
 
   const handleAddComment = async (postId: number, e: React.FormEvent) => {
     e.preventDefault();
-    const text = (commentInputs[postId] || '').trim();
-    if (!text) return;
+    let text = (commentInputs[postId] || '').trim();
+    const cFile = commentImgs[postId] || null;
+    if (!text && !cFile) return;
+    if (commentSending) return;
 
     if (!user) {
       setShowAuthModal(true);
       return;
+    }
+    if (cFile) {
+      setCommentSending(true);
+      try {
+        const url = await uploadImageToBucket(cFile, 'posts');
+        text = (text ? text + '\n' : '') + '[[img:' + url + ']]';
+      } catch (err: any) {
+        setCommentSending(false);
+        alert(String(err?.message || err));
+        return;
+      }
+      setCommentSending(false);
+      setCommentImgs((prev) => ({ ...prev, [postId]: null }));
     }
 
     const authorName =
@@ -2904,7 +2935,7 @@ const handleRepost = async (post: any) => {
         actorHandle: handleStr,
         targetHandle,
         postId,
-        preview: text.slice(0, 60),
+        preview: text.replace(/\n?\[\[img:[^\]]*\]\]/, ' 🖼️').slice(0, 60),
       });
     }
 
@@ -4027,9 +4058,23 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                           </button>
                         )}
                       </div>
-                      <p className="text-gray-200 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
-                        {c.content}
-                      </p>
+                      {(() => {
+                        const raw = String(c.content || '');
+                        const m = raw.match(/\[\[img:(https?:\/\/[^\]\s]+)\]\]/);
+                        const body = raw.replace(/\n?\[\[img:[^\]]*\]\]/, '').trim();
+                        return (
+                          <>
+                            {body && (
+                              <p className="text-gray-200 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
+                                {body}
+                              </p>
+                            )}
+                            {m && (
+                              <img src={m[1]} alt="" loading="lazy" className="mt-1 max-h-64 rounded-lg border border-gray-800 object-cover" />
+                            )}
+                          </>
+                        );
+                      })()}
                       {c.user_id && String(c.user_id) !== String(user?.id || '') && (
                         <button
                           type="button"
@@ -4048,8 +4093,36 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
 
             <form
               onSubmit={(e) => handleAddComment(post.id, e)}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 flex-wrap"
             >
+              {commentImgs[post.id] && (
+                <div className="w-full">
+                  <PcFileThumb
+                    file={commentImgs[post.id] as File}
+                    className="w-16 h-16"
+                    onRemove={() => setCommentImgs((prev) => ({ ...prev, [post.id]: null }))}
+                  />
+                </div>
+              )}
+              <label className="w-9 h-9 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 flex items-center justify-center cursor-pointer">
+                <ImageIcon className="w-4 h-4" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    const c = await pcCompressImage(f);
+                    if (c.size > 5 * 1024 * 1024) {
+                      alert(dict.cpTooBig);
+                      return;
+                    }
+                    setCommentImgs((prev) => ({ ...prev, [post.id]: c }));
+                  }}
+                />
+              </label>
               <input
                 type="text"
                 value={commentInputs[post.id] || ''}
@@ -4060,7 +4133,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                   }))
                 }
                 placeholder={dict.commentPlaceholder}
-                className="flex-1 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                className="flex-1 min-w-0 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
                 dir="auto"
               />
               <button
@@ -5033,8 +5106,8 @@ aria-label={dict.searchPlaceholder}
                     setPostAspect(0);
                   }}
                 />
-                <div className="flex items-center justify-between pt-3 mt-3 border-t border-gray-800">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-2 pt-3 mt-3 border-t border-gray-800">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => postFileRef.current?.click()}
@@ -5081,6 +5154,8 @@ aria-label={dict.searchPlaceholder}
                     >
                       <PcThreadIcon className="w-4 h-4" />
                     </button>
+                  </div>
+                  <div className="flex items-center gap-2 ms-auto">
                     {content.length > 0 && (
                       <span className="inline-flex items-center gap-1.5">
                         <svg viewBox="0 0 24 24" className="w-6 h-6 -rotate-90" aria-hidden="true">
@@ -5103,7 +5178,6 @@ aria-label={dict.searchPlaceholder}
                         )}
                       </span>
                     )}
-                  </div>
                   <button
                     type="submit"
                     disabled={!content.trim() || posting}
@@ -5112,6 +5186,7 @@ aria-label={dict.searchPlaceholder}
                     <Send className="w-3.5 h-3.5" />
                     <span>{posting ? '...' : dict.publish}</span>
                   </button>
+                  </div>
                 </div>
               </form>
             ) : (
@@ -6022,7 +6097,7 @@ aria-label={dict.searchPlaceholder}
         </div>
       )}
 
-      {['feed', 'profile', 'bookmarks'].includes(activeSection) && !showAuthModal && !isSidebarOpen && !composerOpen && (
+      {['feed', 'profile', 'bookmarks'].includes(activeSection) && !showAuthModal && !isSidebarOpen && !composerOpen && !typing && (
         <button
           type="button"
           onClick={openComposer}
