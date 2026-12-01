@@ -224,6 +224,10 @@ const t = {
     modRsChild: 'Ewlehiya zarokan',
     modRsViolence: 'Tundî an gef',
     modRsOther: 'Yên din',
+    modReadMore: 'Bêtir bixwîne...',
+    modShowLess: 'Kêmtir',
+    cmSortNew: 'Nûtirîn',
+    cmSortOld: 'Kevintirîn',
     pcFavAdd: 'Bijare',
     pcFavOn: 'Di bijareyan de ye',
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
@@ -392,6 +396,10 @@ const t = {
     modRsChild: 'پاراستنی منداڵان',
     modRsViolence: 'توندوتیژی یان هەڕەشە',
     modRsOther: 'هۆکاری تر',
+    modReadMore: 'زیاتر بخوێنەوە...',
+    modShowLess: 'کەمتر',
+    cmSortNew: 'نوێترین',
+    cmSortOld: 'کۆنترین',
     pcFavAdd: 'دڵخواز',
     pcFavOn: 'لە دڵخوازەکانە',
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
@@ -989,6 +997,20 @@ useEffect(() => {
   const [reportBusy, setReportBusy] = useState(false);
   const [reportDone, setReportDone] = useState(false);
   const [postMenuId, setPostMenuId] = useState<string | number | null>(null);
+  const [expandedPosts, setExpandedPosts] = useState<string[]>([]);
+  const [commentSort, setCommentSort] = useState<'new' | 'old'>('new');
+  // owner id of a post; old posts without user_id are matched to a profile by @handle
+  const modAuthorId = (post: any): string => {
+    if (post?.user_id) return String(post.user_id);
+    const h = String(post?.author_handle || (post?.author ? `@${post.author}` : ''))
+      .toLowerCase()
+      .replace(/^@+/, '');
+    if (!h) return '';
+    const pr: any = (allProfiles || []).find(
+      (p: any) => String(p.username || '').toLowerCase().replace(/^@+/, '') === h
+    );
+    return pr?.id ? String(pr.id) : '';
+  };
   const modUserHidden = (uid: any) => {
     const s = String(uid || '');
     return Boolean(s) && (blockedIds.includes(s) || blockedMeIds.includes(s) || mutedIds.includes(s));
@@ -2903,7 +2925,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     </button>
                   </div>
                 )}
-                {!ownedByMe && post.user_id && (
+                {!ownedByMe && (
                   <div className="relative">
                     <button
                       type="button"
@@ -2924,7 +2946,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                         <div className="absolute end-0 top-full mt-1 z-40 w-60 max-w-[80vw] rounded-2xl border border-gray-800 bg-gray-900 shadow-2xl p-1.5">
                           <button
                             type="button"
-                            onClick={() => openReport('post', post.id, post.user_id)}
+                            onClick={() => openReport('post', post.id, modAuthorId(post))}
                             className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start hover:bg-gray-800 transition text-amber-500`}
                           >
                             <Flag className="w-5 h-5" />
@@ -2932,16 +2954,18 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleMute(String(post.user_id))}
-                            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start hover:bg-gray-800 transition text-gray-100`}
+                            disabled={!modAuthorId(post)}
+                            onClick={() => handleMute(modAuthorId(post))}
+                            className={`disabled:opacity-40 w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start hover:bg-gray-800 transition text-gray-100`}
                           >
                             <VolumeX className="w-5 h-5" />
                             <span>{dict.pcMute}</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleBlock(String(post.user_id))}
-                            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start hover:bg-gray-800 transition text-red-500`}
+                            disabled={!modAuthorId(post)}
+                            onClick={() => handleBlock(modAuthorId(post))}
+                            className={`disabled:opacity-40 w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start hover:bg-gray-800 transition text-red-500`}
                           >
                             <Ban className="w-5 h-5" />
                             <span>{dict.pcBlock}</span>
@@ -3048,9 +3072,37 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       </div>
     );
   }
+  const isLong = rawBody.length > 320 || rawBody.split('\n').length > 7;
+  const expanded = expandedPosts.includes(String(post.id));
+  let shown = rawBody;
+  if (isLong && !expanded) {
+    const firstLines = rawBody.split('\n').slice(0, 7).join('\n');
+    let cut = firstLines.length > 320 ? firstLines.slice(0, 320) : firstLines;
+    if (cut.length === 320) {
+      const sp = cut.search(/\s\S*$/);
+      if (sp > 200) cut = cut.slice(0, sp);
+    }
+    shown = cut.trimEnd() + '…';
+  }
   return (
-    <div className="text-base text-gray-100 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
-      {renderContentWithTagsAndMentions(rawBody)}
+    <div>
+      <div className="text-base text-gray-100 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
+        {renderContentWithTagsAndMentions(shown)}
+      </div>
+      {isLong && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setExpandedPosts((prev) =>
+              expanded ? prev.filter((x) => x !== String(post.id)) : [...prev, String(post.id)]
+            );
+          }}
+          className="mt-1 text-sm font-semibold text-amber-400 hover:underline"
+        >
+          {expanded ? dict.modShowLess : dict.modReadMore}
+        </button>
+      )}
     </div>
   );
 })()}
@@ -3262,11 +3314,34 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
 
         {commentsOpen && (
           <div className="pt-3 border-t border-gray-800/80 space-y-3">
+            {postComments.length > 1 && (
+              <div className="flex items-center gap-1.5">
+                {(['new', 'old'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setCommentSort(k)}
+                    className={`px-3 h-7 rounded-full text-[11px] font-semibold border transition ${
+                      commentSort === k
+                        ? 'bg-amber-500/15 text-amber-400 border-amber-500/40'
+                        : 'bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700'
+                    }`}
+                  >
+                    {k === 'new' ? dict.cmSortNew : dict.cmSortOld}
+                  </button>
+                ))}
+              </div>
+            )}
             {postComments.length === 0 ? (
               <p className="text-xs text-gray-500">{dict.noComments}</p>
             ) : (
               <div className="space-y-2">
-                {postComments.map((c) => {
+                {[...postComments]
+                  .sort((a: any, b: any) => {
+                    const d = (Date.parse(String(a.created_at || '')) || 0) - (Date.parse(String(b.created_at || '')) || 0);
+                    return commentSort === 'new' ? -d : d;
+                  })
+                  .map((c) => {
                   const canDeleteComment =
                     user &&
                     ((c.user_id && c.user_id === user.id) ||
@@ -3277,16 +3352,39 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                       className="bg-gray-950 border border-gray-800/80 rounded-xl px-3 py-2 text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openHandleProfile(c.author_handle, c.author_name)}
-                          className="font-semibold text-amber-400 hover:underline text-start"
-                        >
-                          {c.author_name}{' '}
-                          <span className="text-gray-500 font-normal">
-                            {c.author_handle}
-                          </span>
-                        </button>
+                        <div className="flex items-center gap-2 min-w-0">
+                          {(() => {
+                            const ch = String(c.author_handle || '').toLowerCase().replace(/^@+/, '');
+                            const cp: any = (allProfiles || []).find(
+                              (p: any) =>
+                                (c.user_id && String(p.id) === String(c.user_id)) ||
+                                (ch && String(p.username || '').toLowerCase().replace(/^@+/, '') === ch)
+                            );
+                            return cp?.avatar_url ? (
+                              <img src={cp.avatar_url} alt="" className="w-7 h-7 rounded-full object-cover shrink-0" />
+                            ) : (
+                              <span
+                                className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold text-white"
+                                style={{ background: 'linear-gradient(135deg,#F59E0B,#EA580C)' }}
+                              >
+                                {String(c.author_name || 'U').charAt(0).toUpperCase()}
+                              </span>
+                            );
+                          })()}
+                          <button
+                            type="button"
+                            onClick={() => openHandleProfile(c.author_handle, c.author_name)}
+                            className="font-semibold text-amber-400 hover:underline text-start truncate"
+                          >
+                            {c.author_name}{' '}
+                            <span className="text-gray-500 font-normal">
+                              {c.author_handle}
+                            </span>
+                          </button>
+                          {c.created_at && (
+                            <span className="text-[10px] text-gray-500 shrink-0">• {pcFormatTimeAgo(c.created_at, dict)}</span>
+                          )}
+                        </div>
                         {canDeleteComment && (
                           <button
                             type="button"
