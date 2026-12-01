@@ -48,6 +48,67 @@ const supabase = createClient(
 );
 
 const MAX_POST_LENGTH = 300;
+const MAX_FAVORITES = 50;
+type Prefs = {
+  dialect: 'all' | 'ku' | 'so';
+  hideLinks: boolean;
+  mutedWords: string[];
+  homeTab: 'all' | 'following';
+  fontSize: 'sm' | 'md' | 'lg';
+  showTranslate: boolean;
+  nLike: boolean;
+  nComment: boolean;
+  nRepost: boolean;
+  nFollow: boolean;
+};
+const DEFAULT_PREFS: Prefs = {
+  dialect: 'all',
+  hideLinks: false,
+  mutedWords: [],
+  homeTab: 'all',
+  fontSize: 'md',
+  showTranslate: true,
+  nLike: true,
+  nComment: true,
+  nRepost: true,
+  nFollow: true,
+};
+const PcToggle = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={on}
+    aria-label={label}
+    onClick={() => onChange(!on)}
+    className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${on ? 'bg-amber-500/40' : 'bg-gray-700'}`}
+  >
+    <span className={`inline-block h-5 w-5 rounded-full bg-amber-500 shadow transition-all ${on ? 'ms-[22px]' : 'ms-0.5'}`} />
+  </button>
+);
+const PcSeg = ({
+  value,
+  options,
+  onChange,
+}: {
+  value: string;
+  options: { v: string; label: string }[];
+  onChange: (v: string) => void;
+}) => (
+  <div className="inline-flex rounded-full border border-gray-700 bg-gray-950 p-0.5">
+    {options.map((o) => (
+      <button
+        key={o.v}
+        type="button"
+        onClick={() => onChange(o.v)}
+        className={`px-3 h-8 rounded-full text-xs font-semibold transition ${
+          value === o.v ? 'bg-amber-500 text-gray-950' : 'text-gray-300 hover:text-amber-400'
+        }`}
+      >
+        {o.label}
+      </button>
+    ))}
+  </div>
+);
 const LANG_STORAGE_KEY = 'rupel_lang';
 const BOOKMARKS_STORAGE_KEY = 'rupel_bookmarks';
 
@@ -258,6 +319,59 @@ const t = {
     rzPart: 'Beş',
     pmEdit: 'Sererast bike',
     pmDelete: 'Jê bibe',
+    stAccount: 'Hejmar',
+    stContent: 'Hilbijartina Naverokê',
+    stNotif: 'Agahdarî',
+    stBijare: 'Hesabên Bijare',
+    stAccSub: 'Agahî û ewlehiya hejmara te',
+    stContentSub: 'Tu çi dibînî, te diyar bike',
+    stNotifSub: 'Kîjan agahdarî ji te re werin',
+    stIdentity: 'Nasname',
+    stEditProfile: 'Profîlê sererast bike',
+    stLogin: 'Têketin',
+    stEmail: 'E-name',
+    stProvider: 'Awayê têketinê',
+    stPassword: 'Şîfreyê biguhere',
+    stPass1: 'Şîfreya nû',
+    stPass2: 'Şîfreyê dubare bike',
+    stPassShort: 'Şîfre herî kêm 8 tîp be.',
+    stPassMismatch: 'Şîfre li hev nakin.',
+    stPassDone: 'Şîfre hate guhertin.',
+    stSignOutAll: 'Ji hemû amûran derkeve',
+    stSignOutAllHint: 'Heke te amûrek winda kir.',
+    stSignOutAllConfirm: 'Tu dixwazî ji hemû amûran derkevî?',
+    stMyData: 'Daneyên min',
+    stDownload: 'Daneyên xwe daxe',
+    stDownloadHint: 'Post, bersiv û lîsteyên te di pelek de.',
+    stDialect: 'Zaravayê postan',
+    stAll: 'Hemû',
+    stHideLinks: 'Postên bi lînk veşêre',
+    stMuted: 'Peyvên bêdeng',
+    stMutedHint: 'Postên ku van peyvan tê de hene nayên nîşandan.',
+    stMutedAdd: 'Peyvek an #etîket',
+    stHomeTab: 'Rûpela destpêkê',
+    stFontSize: 'Mezinahiya nivîsê',
+    stSmall: 'Biçûk',
+    stMid: 'Navîn',
+    stLarge: 'Mezin',
+    stShowTranslate: 'Bişkoka wergerê nîşan bide',
+    stBijareHint: 'Postên wan di serê feedê de têne nîşandan.',
+    stBijareUnit: 'hesab',
+    stBijareEmpty: 'Hîn hesabek bijare tune.',
+    stBijareSearch: 'Bi nav an @nav bigere',
+    stBijareSug: 'Pêşniyar',
+    stBijareMax: 'Tu dikarî herî zêde 50 hesab bijare bikî.',
+    stRemove: 'Rake',
+    stAdd: 'Zêde bike',
+    stNHint: 'Tenê ew agahdarî tên ku tu hilbijêrî.',
+    stNLike: 'Hezkirin',
+    stNComment: 'Bersiv',
+    stNRepost: 'Nivîsa dubare',
+    stNFollow: 'Şopînerên nû',
+    stNPush: 'Agahdariya li ser amûrê',
+    stSoon: 'Zû tê',
+    stNWhat: 'Kîjan agahdarî',
+    stNHow: 'Çawa',
     rzCount: 'beş',
     rzOpen: 'Rêzê bixwîne',
     rzNeed: 'Divê her beşê rêzê nivîs hebe.',
@@ -465,6 +579,59 @@ const t = {
     rzPart: 'بەش',
     pmEdit: 'دەستکاری',
     pmDelete: 'سڕینەوە',
+    stAccount: 'هەژمار',
+    stContent: 'هەڵبژاردنی ناوەڕۆک',
+    stNotif: 'ئاگادارکردنەوە',
+    stBijare: 'هەژمارە بژاردەکان',
+    stAccSub: 'زانیاری و پاراستنی هەژمارەکەت',
+    stContentSub: 'خۆت دیاری بکە چی ببینیت',
+    stNotifSub: 'کام ئاگادارکردنەوە بۆت بێت',
+    stIdentity: 'ناسنامە',
+    stEditProfile: 'دەستکاریکردنی پرۆفایل',
+    stLogin: 'چوونەژوورەوە',
+    stEmail: 'ئیمەیل',
+    stProvider: 'شێوازی چوونەژوورەوە',
+    stPassword: 'گۆڕینی وشەی نهێنی',
+    stPass1: 'وشەی نهێنیی نوێ',
+    stPass2: 'وشەی نهێنی دووبارە بکەرەوە',
+    stPassShort: 'وشەی نهێنی دەبێت لانیکەم ٨ پیت بێت.',
+    stPassMismatch: 'وشە نهێنییەکان یەک ناگرنەوە.',
+    stPassDone: 'وشەی نهێنی گۆڕدرا.',
+    stSignOutAll: 'دەرچوون لە هەموو ئامێرەکان',
+    stSignOutAllHint: 'ئەگەر ئامێرێکت ونکرد.',
+    stSignOutAllConfirm: 'دەتەوێت لە هەموو ئامێرەکان بچیتە دەرەوە؟',
+    stMyData: 'داتاکانم',
+    stDownload: 'داتاکانم دابەزێنە',
+    stDownloadHint: 'پۆست و وەڵام و لیستەکانت لە یەک فایلدا.',
+    stDialect: 'شێوەزاری پۆستەکان',
+    stAll: 'هەموو',
+    stHideLinks: 'پۆستەکانی بەستەر بشارەوە',
+    stMuted: 'وشە بێدەنگکراوەکان',
+    stMutedHint: 'ئەو پۆستانەی ئەم وشانەیان تێدایە نیشان نادرێن.',
+    stMutedAdd: 'وشە یان #هاشتاگ',
+    stHomeTab: 'پەڕەی سەرەتا',
+    stFontSize: 'قەبارەی نووسین',
+    stSmall: 'بچووک',
+    stMid: 'ناوەند',
+    stLarge: 'گەورە',
+    stShowTranslate: 'دوگمەی وەرگێڕان نیشان بدە',
+    stBijareHint: 'پۆستەکانیان لە سەرەوەی فید نیشان دەدرێن.',
+    stBijareUnit: 'هەژمار',
+    stBijareEmpty: 'هێشتا هیچ هەژمارێکی بژاردە نییە.',
+    stBijareSearch: 'بە ناو یان @ناو بگەڕێ',
+    stBijareSug: 'پێشنیار',
+    stBijareMax: 'دەتوانیت زۆرترین ٥٠ هەژمار بژێریت.',
+    stRemove: 'لابردن',
+    stAdd: 'زیادکردن',
+    stNHint: 'تەنها ئەو ئاگادارکردنەوانە دێن کە تۆ هەڵیدەبژێریت.',
+    stNLike: 'لایک',
+    stNComment: 'وەڵام',
+    stNRepost: 'دووبارەنووسینەوە',
+    stNFollow: 'شوێنکەوتووی نوێ',
+    stNPush: 'ئاگادارکردنەوە لەسەر ئامێر',
+    stSoon: 'بەم زووانە',
+    stNWhat: 'کام ئاگادارکردنەوە',
+    stNHow: 'چۆن',
     rzCount: 'بەش',
     rzOpen: 'ڕیزەکە بخوێنەوە',
     rzNeed: 'دەبێت هەر بەشێکی ڕیز نووسینی هەبێت.',
@@ -1335,14 +1502,27 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     null
   );
 
+  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const [prefsPage, setPrefsPage] = useState<'account' | 'content' | 'bijare' | 'notifs'>('account');
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
+  const [pwNew, setPwNew] = useState('');
+  const [pwNew2, setPwNew2] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+  const [mutedInput, setMutedInput] = useState('');
+  const [favQuery, setFavQuery] = useState('');
   const [rawNotifications, setNotifications] = useState<NotificationItem[]>([]);
   const notifications = useMemo(
     () =>
       rawNotifications.filter((n: any) => {
         const a = n.actorId ? String(n.actorId) : '';
-        return !(a && (blockedIds.includes(a) || blockedMeIds.includes(a)));
+        if (a && (blockedIds.includes(a) || blockedMeIds.includes(a))) return false;
+        if (n.type === 'like' && !prefs.nLike) return false;
+        if (n.type === 'comment' && !prefs.nComment) return false;
+        if (n.type === 'repost' && !prefs.nRepost) return false;
+        if (n.type === 'follow' && !prefs.nFollow) return false;
+        return true;
       }),
-    [rawNotifications, blockedIds, blockedMeIds]
+    [rawNotifications, blockedIds, blockedMeIds, prefs.nLike, prefs.nComment, prefs.nRepost, prefs.nFollow]
   );
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [notifSeenAt, setNotifSeenAt] = useState<number>(0);
@@ -1405,7 +1585,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sidebarSettingsOpen, setSidebarSettingsOpen] = useState(true);
   const [activeSection, setActiveSection] = useState<
-    'feed' | 'bookmarks' | 'profile' | 'settings' | 'blocked' | 'post'
+    'feed' | 'bookmarks' | 'profile' | 'settings' | 'blocked' | 'post' | 'prefs'
   >('feed');
 
   useEffect(() => {
@@ -1877,6 +2057,58 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     fetchFavorites();
   }, [user?.id]);
 
+  // ---- user preferences (local copy + optional sync to public.user_settings)
+  useEffect(() => {
+    const uid = user?.id;
+    setPrefsLoaded(false);
+    if (!uid) {
+      setPrefs(DEFAULT_PREFS);
+      return;
+    }
+    let cancelled = false;
+    let merged: Prefs = DEFAULT_PREFS;
+    try {
+      const raw = localStorage.getItem('rupel_prefs_' + uid);
+      if (raw) merged = { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+    } catch {}
+    setPrefs(merged);
+    (async () => {
+      try {
+        const { data } = await supabase.from('user_settings').select('data').eq('user_id', uid).maybeSingle();
+        if (!cancelled && data?.data && typeof data.data === 'object') {
+          setPrefs({ ...DEFAULT_PREFS, ...(data.data as any) });
+        }
+      } catch {}
+      if (!cancelled) setPrefsLoaded(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+  useEffect(() => {
+    const uid = user?.id;
+    if (!uid || !prefsLoaded) return;
+    try {
+      localStorage.setItem('rupel_prefs_' + uid, JSON.stringify(prefs));
+    } catch {}
+    const t = window.setTimeout(async () => {
+      try {
+        await supabase.from('user_settings').upsert({ user_id: uid, data: prefs, updated_at: new Date().toISOString() });
+      } catch {}
+    }, 800);
+    return () => window.clearTimeout(t);
+  }, [prefs, prefsLoaded, user?.id]);
+  useEffect(() => {
+    const px = prefs.fontSize === 'sm' ? '15px' : prefs.fontSize === 'lg' ? '18px' : '16px';
+    document.documentElement.style.fontSize = px;
+  }, [prefs.fontSize]);
+  const homeTabApplied = useRef(false);
+  useEffect(() => {
+    if (!prefsLoaded || homeTabApplied.current) return;
+    homeTabApplied.current = true;
+    if (prefs.homeTab === 'following') setFeedMode('following');
+  }, [prefsLoaded, prefs.homeTab]);
+
   // ---- block / mute / report ----
   const loadModeration = async () => {
     try {
@@ -2095,6 +2327,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       return;
     }
     setBlockedIds((p) => (p.includes(uid) ? p : [...p, uid]));
+    if (favoriteIds.includes(uid)) {
+      setFavoriteIds((prev) => prev.filter((i) => i !== uid));
+      supabase.from('favorite_accounts').delete().eq('user_id', user.id).eq('favorite_id', uid).then(() => {});
+    }
     const me = String(user.id);
     setFollows((prev) =>
       prev.filter(
@@ -2221,6 +2457,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
     if (!targetId || targetId === user.id) return;
     const isFav = favoriteIds.includes(targetId);
+    if (!isFav && favoriteIds.length >= MAX_FAVORITES) {
+      setToastMsg(dict.stBijareMax);
+      return;
+    }
     setFavoriteIds((prev) => (isFav ? prev.filter((i) => i !== targetId) : [...prev, targetId]));
     const res = isFav
       ? await supabase
@@ -2483,6 +2723,68 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setAuthLoading(false);
   };
 
+  const openPrefs = (page: 'account' | 'content' | 'bijare' | 'notifs') => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    setPrefsPage(page);
+    setViewedAuthor(null);
+    setActiveSection('prefs');
+    setIsSidebarOpen(false);
+  };
+  const changePassword = async () => {
+    if (pwNew.length < 8) {
+      setToastMsg(dict.stPassShort);
+      return;
+    }
+    if (pwNew !== pwNew2) {
+      setToastMsg(dict.stPassMismatch);
+      return;
+    }
+    setPwBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pwNew });
+    setPwBusy(false);
+    if (error) {
+      setToastMsg(dict.error + error.message);
+      return;
+    }
+    setPwNew('');
+    setPwNew2('');
+    setToastMsg(dict.stPassDone);
+  };
+  const signOutEverywhere = async () => {
+    if (!window.confirm(dict.stSignOutAllConfirm)) return;
+    await supabase.auth.signOut({ scope: 'global' });
+    setProfile(null);
+    setViewedAuthor(null);
+    setIsEditingProfile(false);
+    setActiveSection('feed');
+  };
+  const exportMyData = async () => {
+    if (!user) return;
+    const out: Record<string, any> = { exported_at: new Date().toISOString(), user: { id: user.id, email: user.email } };
+    try {
+      const r1 = await supabase.from('posts').select('*').eq('user_id', user.id);
+      out.posts = r1.data || [];
+      const r2 = await supabase.from('comments').select('*').eq('user_id', user.id);
+      out.comments = r2.data || [];
+      const r3 = await supabase.from('follows').select('*').eq('follower_id', user.id);
+      out.following = r3.data || [];
+      const r4 = await supabase.from('favorite_accounts').select('*').eq('user_id', user.id);
+      out.favorite_accounts = r4.data || [];
+    } catch {}
+    out.saved_post_ids = savedPostIds;
+    out.preferences = prefs;
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rupel-data.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setProfile(null);
@@ -3273,7 +3575,7 @@ const handleSaveEditedPost = async (id: number) => {
         .map((f) => f.following_handle.toLowerCase())
     : [];
 
-  const filteredPosts = posts.filter((p) => {
+  const filteredPostsBase = posts.filter((p) => {
     const body = (p.content_ku || p.content || '').toLowerCase();
     const author = (p.author_name || p.author_handle || '').toLowerCase();
     const postHandle = (
@@ -3293,6 +3595,30 @@ const handleSaveEditedPost = async (id: number) => {
       : true;
     return matchesFeedMode && matchesTag && matchesSearch;
   });
+  const filteredPosts = (() => {
+    const hasUrl = /https?:\/\/|www\./i;
+    const words = prefs.mutedWords.map((w) => w.toLowerCase());
+    let list = filteredPostsBase.filter((p) => {
+      const body = String(p.content_ku || p.content || '');
+      if (prefs.dialect !== 'all') {
+        const isSo = /[؀-ۿ]/.test(body);
+        if (prefs.dialect === 'so' ? !isSo : isSo) return false;
+      }
+      if (prefs.hideLinks && hasUrl.test(body)) return false;
+      if (words.length) {
+        const low = body.toLowerCase();
+        if (words.some((w) => low.includes(w))) return false;
+      }
+      return true;
+    });
+    if (favoriteIds.length) {
+      const cutoff = Date.now() - 3 * 24 * 3600 * 1000;
+      const isFavRecent = (p: any) =>
+        favoriteIds.includes(modAuthorId(p)) && (Date.parse(String(p.created_at || '')) || 0) >= cutoff;
+      list = [...list.filter(isFavRecent), ...list.filter((p) => !isFavRecent(p))];
+    }
+    return list;
+  })();
 
   const targetHandle = viewedAuthor ? viewedAuthor.handle.toLowerCase() : myHandle;
 
@@ -3523,6 +3849,9 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     {displayName}
                   </span>
                   {isVerifiedAuthor && <PcVerifiedIcon className="w-4 h-4" />}
+                  {favoriteIds.length > 0 && favoriteIds.includes(modAuthorId(post)) && (
+                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" aria-hidden="true" />
+                  )}
                   {displayHandle && (
                     <span className="text-xs text-gray-400">{displayHandle}</span>
                   )}
@@ -3870,7 +4199,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           </>
         )}
 
-        {editingPostId !== post.id && String(cleanPostBody || '').trim() && (
+        {prefs.showTranslate && editingPostId !== post.id && String(cleanPostBody || '').trim() && (
           <button
             type="button"
             disabled
@@ -4379,10 +4708,13 @@ aria-label={dict.searchPlaceholder}
 
                   {sidebarSettingsOpen && (
                     <div className="ms-6 mt-1 ps-3 border-s-2 border-amber-400/40 space-y-0.5">
-                      {/* Design only for now */}
-                      <button type="button" className={sbSub}>
+                      <button
+                        type="button"
+                        onClick={() => openPrefs('account')}
+                        className={`${sbSub} ${activeSection === 'prefs' && prefsPage === 'account' ? 'bg-amber-500/15' : ''}`}
+                      >
                         <SbAccountIcon className="w-5 h-5 text-gray-400" />
-                        <span className="flex-1 truncate">{dict.sbAccount}</span>
+                        <span className="flex-1 truncate">{dict.stAccount}</span>
                       </button>
 
                       <button
@@ -4397,22 +4729,22 @@ aria-label={dict.searchPlaceholder}
                         </span>
                       </button>
 
-                      {/* Design only for now */}
-                      <button type="button" className={sbSub}>
+                      <button
+                        type="button"
+                        onClick={() => openPrefs('content')}
+                        className={`${sbSub} ${activeSection === 'prefs' && (prefsPage === 'content' || prefsPage === 'bijare') ? 'bg-amber-500/15' : ''}`}
+                      >
                         <SbSlidersIcon className="w-5 h-5" />
-                        <span className="flex-1 truncate">{dict.sbFeedPrefs}</span>
+                        <span className="flex-1 truncate">{dict.stContent}</span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => {
-                          sbClose();
-                          document.querySelector<HTMLButtonElement>('[data-rupel-bell]')?.click();
-                        }}
-                        className={sbSub}
+                        onClick={() => openPrefs('notifs')}
+                        className={`${sbSub} ${activeSection === 'prefs' && prefsPage === 'notifs' ? 'bg-amber-500/15' : ''}`}
                       >
                         <Bell className="w-5 h-5" style={{ color: '#ef4444' }} />
-                        <span className="flex-1 truncate">{dict.notificationsTitle}</span>
+                        <span className="flex-1 truncate">{dict.stNotif}</span>
                       </button>
 
                       <button
@@ -5999,6 +6331,398 @@ aria-label={dict.searchPlaceholder}
             ))}
           </section>
         )}
+        {activeSection === 'prefs' && (() => {
+          const setP = (patch: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...patch }));
+          const titles: Record<string, string> = {
+            account: dict.stAccount,
+            content: dict.stContent,
+            bijare: dict.stBijare,
+            notifs: dict.stNotif,
+          };
+          const subs: Record<string, string> = {
+            account: dict.stAccSub,
+            content: dict.stContentSub,
+            bijare: dict.stBijareHint,
+            notifs: dict.stNotifSub,
+          };
+          const card = 'bg-gray-900 border border-gray-800 rounded-2xl px-4 py-1';
+          const head = (t: string) => (
+            <h3 className="text-xs font-bold uppercase tracking-wide text-gray-400 px-1 pt-2 pb-1">{t}</h3>
+          );
+          const row = (key: string, label: string, hint: string | null, control: any) => (
+            <div key={key} className="flex items-center justify-between gap-3 py-3 border-t border-gray-800 first:border-t-0">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-white">{label}</p>
+                {hint && <p className="text-xs text-gray-400 mt-0.5">{hint}</p>}
+              </div>
+              <div className="shrink-0">{control}</div>
+            </div>
+          );
+          const profOf = (id: string) => (allProfiles || []).find((x: any) => String(x.id) === String(id));
+          const profCard = (pr: any, action: any) => (
+            <div key={pr.id} className="flex items-center gap-3 py-2.5 border-t border-gray-800 first:border-t-0">
+              <button
+                type="button"
+                onClick={() => openHandleProfile('@' + String(pr.username || '').replace(/^@+/, ''), pr.full_name || pr.username)}
+                className="flex items-center gap-3 min-w-0 flex-1 text-start"
+              >
+                {pr.avatar_url ? (
+                  <img src={pr.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
+                ) : (
+                  <span
+                    className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-sm font-bold text-white"
+                    style={{ background: 'linear-gradient(135deg,#F59E0B,#EA580C)' }}
+                  >
+                    {String(pr.full_name || pr.username || 'U').charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-white truncate" dir="auto">{pr.full_name || pr.username}</span>
+                  <span className="block text-xs text-gray-400 truncate">@{String(pr.username || '').replace(/^@+/, '')}</span>
+                </span>
+              </button>
+              {action}
+            </div>
+          );
+          const provider = String((user as any)?.app_metadata?.provider || 'email');
+          const canPassword = provider === 'email';
+          const addMuted = () => {
+            const w = mutedInput.trim().toLowerCase().slice(0, 40);
+            if (!w || prefs.mutedWords.includes(w) || prefs.mutedWords.length >= 30) return;
+            setP({ mutedWords: [...prefs.mutedWords, w] });
+            setMutedInput('');
+          };
+          const q = favQuery.trim().toLowerCase().replace(/^@+/, '');
+          const searchResults = q
+            ? (allProfiles || [])
+                .filter((x: any) => {
+                  const id = String(x.id);
+                  if (id === String(user?.id) || favoriteIds.includes(id) || modUserHidden(id)) return false;
+                  return (
+                    String(x.username || '').toLowerCase().replace(/^@+/, '').includes(q) ||
+                    String(x.full_name || '').toLowerCase().includes(q)
+                  );
+                })
+                .slice(0, 8)
+            : [];
+          const followedIds = follows
+            .filter((f: any) => String(f.follower_id) === String(user?.id))
+            .map((f: any) => String(f.following_id));
+          const suggestions = q
+            ? []
+            : followedIds
+                .filter((id) => !favoriteIds.includes(id) && !modUserHidden(id))
+                .map((id) => profOf(id))
+                .filter(Boolean)
+                .slice(0, 6);
+          return (
+            <section className="space-y-3">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => (prefsPage === 'bijare' ? setPrefsPage('content') : setActiveSection('feed'))}
+                  className="p-2 rounded-full bg-gray-800 text-gray-200 hover:bg-gray-700 transition"
+                  aria-label={dict.modBack}
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-amber-400">{titles[prefsPage]}</h2>
+                  <p className="text-xs text-gray-400 truncate">{subs[prefsPage]}</p>
+                </div>
+              </div>
+
+              {prefsPage === 'account' && (
+                <>
+                  {head(dict.stIdentity)}
+                  <div className={card}>
+                    {row('prof', profile?.full_name || getUsername(user), myHandle, (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewedAuthor(null);
+                          setActiveSection('profile');
+                          setIsEditingProfile(true);
+                        }}
+                        className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
+                      >
+                        {dict.stEditProfile}
+                      </button>
+                    ))}
+                  </div>
+
+                  {head(dict.stLogin)}
+                  <div className={card}>
+                    {row('email', dict.stEmail, String(user?.email || ''), null)}
+                    {row('prov', dict.stProvider, null, (
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-800 text-gray-300 capitalize">{provider}</span>
+                    ))}
+                    {canPassword && (
+                      <div className="py-3 border-t border-gray-800 space-y-2">
+                        <p className="text-sm font-medium text-white">{dict.stPassword}</p>
+                        <input
+                          type="password"
+                          value={pwNew}
+                          onChange={(e) => setPwNew(e.target.value)}
+                          placeholder={dict.stPass1}
+                          autoComplete="new-password"
+                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                        />
+                        <input
+                          type="password"
+                          value={pwNew2}
+                          onChange={(e) => setPwNew2(e.target.value)}
+                          placeholder={dict.stPass2}
+                          autoComplete="new-password"
+                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                        />
+                        <button
+                          type="button"
+                          disabled={pwBusy || !pwNew}
+                          onClick={changePassword}
+                          className="px-4 h-9 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-xs font-semibold transition"
+                        >
+                          {pwBusy ? '...' : dict.save}
+                        </button>
+                      </div>
+                    )}
+                    {row('soall', dict.stSignOutAll, dict.stSignOutAllHint, (
+                      <button
+                        type="button"
+                        onClick={signOutEverywhere}
+                        className="px-3.5 h-9 rounded-full bg-red-950/40 border border-red-500/30 text-xs font-semibold text-red-400 hover:bg-red-950/60 transition"
+                      >
+                        <LogOut className="w-4 h-4" />
+                      </button>
+                    ))}
+                  </div>
+
+                  {head(dict.stMyData)}
+                  <div className={card}>
+                    {row('dl', dict.stDownload, dict.stDownloadHint, (
+                      <button
+                        type="button"
+                        onClick={exportMyData}
+                        className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
+                      >
+                        JSON
+                      </button>
+                    ))}
+                    {row('blk', dict.sbBlocked, null, (
+                      <button
+                        type="button"
+                        onClick={() => setActiveSection('blocked')}
+                        className="p-2 rounded-full bg-gray-800 text-amber-400 hover:bg-gray-700 transition"
+                        aria-label={dict.sbBlocked}
+                      >
+                        <Ban className="w-4 h-4" />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {prefsPage === 'content' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setPrefsPage('bijare')}
+                    className="w-full flex items-center gap-3 bg-gray-900 border border-amber-500/40 rounded-2xl px-4 py-3.5 text-start hover:bg-gray-800 transition"
+                  >
+                    <Star className="w-5 h-5 text-amber-500 fill-amber-500 shrink-0" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm font-bold text-white">{dict.stBijare}</span>
+                      <span className="block text-xs text-gray-400">
+                        {favoriteIds.length}/{MAX_FAVORITES} {dict.stBijareUnit}
+                      </span>
+                    </span>
+                    <span className="text-amber-500 text-lg" aria-hidden="true">›</span>
+                  </button>
+
+                  <div className={card}>
+                    {row('dia', dict.stDialect, null, (
+                      <PcSeg
+                        value={prefs.dialect}
+                        onChange={(v) => setP({ dialect: v as any })}
+                        options={[
+                          { v: 'all', label: dict.stAll },
+                          { v: 'ku', label: dict.pcLangKu },
+                          { v: 'so', label: dict.pcLangSo },
+                        ]}
+                      />
+                    ))}
+                    {row('home', dict.stHomeTab, null, (
+                      <PcSeg
+                        value={prefs.homeTab}
+                        onChange={(v) => setP({ homeTab: v as any })}
+                        options={[
+                          { v: 'all', label: dict.stAll },
+                          { v: 'following', label: dict.followingTab || 'Şopandî' },
+                        ]}
+                      />
+                    ))}
+                    {row('font', dict.stFontSize, null, (
+                      <PcSeg
+                        value={prefs.fontSize}
+                        onChange={(v) => setP({ fontSize: v as any })}
+                        options={[
+                          { v: 'sm', label: dict.stSmall },
+                          { v: 'md', label: dict.stMid },
+                          { v: 'lg', label: dict.stLarge },
+                        ]}
+                      />
+                    ))}
+                    {row('links', dict.stHideLinks, null, (
+                      <PcToggle on={prefs.hideLinks} onChange={(v) => setP({ hideLinks: v })} label={dict.stHideLinks} />
+                    ))}
+                    {row('tr', dict.stShowTranslate, null, (
+                      <PcToggle on={prefs.showTranslate} onChange={(v) => setP({ showTranslate: v })} label={dict.stShowTranslate} />
+                    ))}
+                  </div>
+
+                  {head(dict.stMuted)}
+                  <div className={`${card} py-3 space-y-3`}>
+                    <p className="text-xs text-gray-400">{dict.stMutedHint}</p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={mutedInput}
+                        onChange={(e) => setMutedInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addMuted();
+                          }
+                        }}
+                        placeholder={dict.stMutedAdd}
+                        dir="auto"
+                        className="flex-1 min-w-0 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={addMuted}
+                        className="px-4 h-10 rounded-full bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs font-semibold transition shrink-0"
+                      >
+                        {dict.stAdd}
+                      </button>
+                    </div>
+                    {prefs.mutedWords.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {prefs.mutedWords.map((w) => (
+                          <span key={w} className="inline-flex items-center gap-1.5 ps-3 pe-1.5 py-1 rounded-full bg-gray-800 text-xs text-gray-200">
+                            <span dir="auto">{w}</span>
+                            <button
+                              type="button"
+                              onClick={() => setP({ mutedWords: prefs.mutedWords.filter((x) => x !== w) })}
+                              className="p-0.5 rounded-full hover:bg-gray-700 text-gray-400"
+                              aria-label={dict.stRemove}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {prefsPage === 'bijare' && (
+                <>
+                  <div className="bg-gray-900 border border-gray-800 rounded-2xl px-4 py-3 space-y-3">
+                    <input
+                      type="text"
+                      value={favQuery}
+                      onChange={(e) => setFavQuery(e.target.value)}
+                      placeholder={dict.stBijareSearch}
+                      dir="auto"
+                      className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                    />
+                    {searchResults.map((pr: any) =>
+                      profCard(
+                        pr,
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFavorite(String(pr.id))}
+                          className="px-3.5 h-9 rounded-full bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs font-semibold transition shrink-0"
+                        >
+                          {dict.stAdd}
+                        </button>
+                      )
+                    )}
+                  </div>
+
+                  <div className={card}>
+                    {favoriteIds.length === 0 ? (
+                      <p className="text-sm text-gray-400 py-4 text-center">{dict.stBijareEmpty}</p>
+                    ) : (
+                      [...favoriteIds].reverse().map((id) => {
+                        const pr: any = profOf(id);
+                        if (!pr) return null;
+                        return profCard(
+                          pr,
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFavorite(id)}
+                            className="p-2 rounded-full hover:bg-gray-800 transition shrink-0"
+                            aria-label={dict.stRemove}
+                            title={dict.stRemove}
+                          >
+                            <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500 px-1">
+                    {favoriteIds.length}/{MAX_FAVORITES} {dict.stBijareUnit}
+                  </p>
+
+                  {suggestions.length > 0 && (
+                    <>
+                      {head(dict.stBijareSug)}
+                      <div className={card}>
+                        {suggestions.map((pr: any) =>
+                          profCard(
+                            pr,
+                            <button
+                              type="button"
+                              onClick={() => handleToggleFavorite(String(pr.id))}
+                              className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition shrink-0"
+                            >
+                              {dict.stAdd}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+
+              {prefsPage === 'notifs' && (
+                <>
+                  <p className="text-xs text-gray-400 px-1">{dict.stNHint}</p>
+                  {head(dict.stNWhat)}
+                  <div className={card}>
+                    {row('nl', dict.stNLike, null, <PcToggle on={prefs.nLike} onChange={(v) => setP({ nLike: v })} label={dict.stNLike} />)}
+                    {row('nc', dict.stNComment, null, <PcToggle on={prefs.nComment} onChange={(v) => setP({ nComment: v })} label={dict.stNComment} />)}
+                    {row('nr', dict.stNRepost, null, <PcToggle on={prefs.nRepost} onChange={(v) => setP({ nRepost: v })} label={dict.stNRepost} />)}
+                    {row('nf', dict.stNFollow, null, <PcToggle on={prefs.nFollow} onChange={(v) => setP({ nFollow: v })} label={dict.stNFollow} />)}
+                  </div>
+                  {head(dict.stNHow)}
+                  <div className={card}>
+                    {row('inapp', dict.notificationsTitle, null, <PcToggle on={true} onChange={() => {}} label="in-app" />)}
+                    {row('push', dict.stNPush, null, (
+                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-gray-800 text-gray-400">{dict.stSoon}</span>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+          );
+        })()}
+
         {activeSection === 'settings' && (
           <section className="bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-4 shadow-lg">
             <h2 className="text-base font-bold text-amber-400">
