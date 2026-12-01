@@ -29,7 +29,6 @@ html[data-theme="light"] .border-amber-500\/40 { border-color: rgba(245,158,11,0
 html[data-theme="light"] .border-gray-700 { border-color: #d1d5db; }
 html[data-theme="light"] .border-gray-700\/80 { border-color: rgba(209,213,219,0.8); }
 html[data-theme="light"] .border-gray-800 { border-color: #e5e7eb; }
-html[data-theme="light"] .border-gray-800\/70 { border-color: rgba(229,231,235,0.7); }
 html[data-theme="light"] .border-gray-800\/80 { border-color: rgba(229,231,235,0.8); }
 html[data-theme="light"] .border-gray-950 { border-color: #e5e7eb; }
 html[data-theme="light"] .border-red-500\/30 { border-color: rgba(239,68,68,0.3); }
