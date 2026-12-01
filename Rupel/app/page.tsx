@@ -256,6 +256,10 @@ const t = {
     rzAdd: 'Beşek zêde bike',
     rzPlaceholder: 'Beşa din binivîse...',
     rzPart: 'Beş',
+    pmEdit: 'Sererast bike',
+    pmDelete: 'Jê bibe',
+    rzCount: 'beş',
+    rzOpen: 'Rêzê bixwîne',
     rzNeed: 'Divê her beşê rêzê nivîs hebe.',
     rzMoreImg: 'Wêneyên din',
     cpNewPost: 'Nivîsa nû',
@@ -459,6 +463,10 @@ const t = {
     rzAdd: 'بەشێک زیاد بکە',
     rzPlaceholder: 'بەشی داهاتوو بنووسە...',
     rzPart: 'بەش',
+    pmEdit: 'دەستکاری',
+    pmDelete: 'سڕینەوە',
+    rzCount: 'بەش',
+    rzOpen: 'ڕیزەکە بخوێنەوە',
     rzNeed: 'دەبێت هەر بەشێکی ڕیز نووسینی هەبێت.',
     rzMoreImg: 'وێنەی زیاتر',
     cpNewPost: 'پۆستی نوێ',
@@ -3444,8 +3452,12 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     return (
       <article
         key={post.id}
-        className={`flex gap-3 py-5 border-b ${activeSection === 'post' ? '' : 'cursor-pointer'}`}
-        style={{ borderBottomColor: 'rgba(107,114,128,0.45)' }}
+        className={`flex gap-3 ${post.thread_id && activeSection !== 'post' ? 'rounded-2xl border border-amber-500/40 bg-gray-900/60 px-3 py-4 my-4' : 'py-5 border-b'} ${activeSection === 'post' ? '' : 'cursor-pointer'}`}
+        style={
+          post.thread_id && activeSection !== 'post'
+            ? { boxShadow: '0 6px 0 -2px rgba(251,191,36,0.35), 0 12px 0 -4px rgba(251,191,36,0.18)', marginBottom: 18 }
+            : { borderBottomColor: 'rgba(107,114,128,0.45)' }
+        }
         onClick={(e) => {
           if (activeSection === 'post' || editingPostId === post.id) return;
           const el = e.target as HTMLElement;
@@ -3525,37 +3537,19 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                   </span>
                 )}
                 {post.thread_id && (
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
-                    {dict.rzTitle} · {rawPosts.filter((x: any) => x.thread_id === post.thread_id).length}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => { if (activeSection !== 'post') openPostPage(post.id); }}
+                    className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500 text-gray-950 inline-flex items-center gap-1"
+                  >
+                    <span>{dict.rzTitle} · {rawPosts.filter((x: any) => x.thread_id === post.thread_id).length} {dict.rzCount}</span>
+                    {activeSection !== 'post' && <span aria-hidden="true">›</span>}
+                  </button>
                 )}
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">
                   {isSoranPost ? dict.pcLangSo : dict.pcLangKu}
                 </span>
-                {ownedByMe && editingPostId !== post.id && (
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingPostId(post.id);
-                        setEditingPostContent(splitEditableQuote(postBody).comment);
-                      }}
-                      className="p-1 text-gray-400 hover:text-amber-400 rounded-lg hover:bg-gray-800 transition"
-                      aria-label="Edit"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePost(post.id)}
-                      className="p-1 text-gray-400 hover:text-red-400 rounded-lg hover:bg-gray-800 transition"
-                      aria-label="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-                {!ownedByMe && (
+                {(!ownedByMe || editingPostId !== post.id) && (
                   <div className="relative">
                     <button
                       type="button"
@@ -3574,6 +3568,31 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                           className="fixed inset-0 z-30 cursor-default"
                         />
                         <div className="absolute end-0 top-full mt-1 z-40 w-60 max-w-[80vw] rounded-2xl border border-gray-800 bg-gray-900 shadow-2xl p-1.5">
+                          {ownedByMe ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPostMenuId(null);
+                                  setEditingPostId(post.id);
+                                  setEditingPostContent(splitEditableQuote(postBody).comment);
+                                }}
+                                className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start hover:bg-gray-800 transition text-gray-100"
+                              >
+                                <Pencil className="w-5 h-5" />
+                                <span>{dict.pmEdit}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setPostMenuId(null); handleDeletePost(post.id); }}
+                                className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start hover:bg-gray-800 transition text-red-500"
+                              >
+                                <Trash2 className="w-5 h-5" />
+                                <span>{dict.pmDelete}</span>
+                              </button>
+                            </>
+                          ) : (
+                            <>
                           <button
                             type="button"
                             onClick={() => openReport('post', post.id, modAuthorId(post))}
@@ -3600,6 +3619,8 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                             <Ban className="w-5 h-5" />
                             <span>{dict.pcBlock}</span>
                           </button>
+                            </>
+                          )}
                         </div>
                       </>
                     )}
@@ -5904,13 +5925,28 @@ aria-label={dict.searchPlaceholder}
                     .sort((a: any, b: any) => Number(a.thread_pos) - Number(b.thread_pos))
                 : [pp];
               return (
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl px-4">
-                  {parts.map((pt: any, i: number) => (
-                    <div key={pt.id} className={i > 0 ? 'ms-3 ps-3 border-s-2 border-amber-500/40' : ''}>
-                      {renderPostCard(pt)}
+                parts.length > 1 ? (
+                  <div className="space-y-0">
+                    <div className="flex items-center gap-2 px-1 pb-2">
+                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-500 text-gray-950">
+                        {dict.rzTitle} · {parts.length} {dict.rzCount}
+                      </span>
                     </div>
-                  ))}
-                </div>
+                    {parts.map((pt: any, i: number) => (
+                      <div key={pt.id}>
+                        {i > 0 && <div className="mx-auto w-0 h-4 border-s-2 border-dashed border-amber-500/60" aria-hidden="true" />}
+                        <div className="relative bg-gray-900 border border-amber-500/30 rounded-2xl px-4 shadow-sm">
+                          <span className="absolute -top-2.5 end-4 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-gray-950">
+                            {i + 1}/{parts.length}
+                          </span>
+                          {renderPostCard(pt)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-gray-900 border border-gray-800 rounded-2xl px-4">{renderPostCard(parts[0])}</div>
+                )
               );
             })()}
           </section>
