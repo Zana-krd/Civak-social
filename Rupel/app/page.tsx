@@ -39,6 +39,7 @@ import {
   VolumeX,
   Flag,
   Copy,
+  Star,
 } from 'lucide-react';
 
 const supabase = createClient(
@@ -177,6 +178,11 @@ const t = {
     pcMute: 'Bêdeng bike',
     pcBlock: 'Asteng bike',
     pcReport: 'Gilî bike',
+    pcFavAdd: 'Bijare',
+    pcFavOn: 'Di bijareyan de ye',
+    pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
+    pcLinkCopied: 'Lînk hat kopîkirin',
+    pcShare: 'Parve bike',
     pcTabPosts: 'Post',
     pcTabMedia: 'Mediya',
     pcTabReplies: 'Bersiv',
@@ -295,6 +301,11 @@ const t = {
     pcMute: 'بێدەنگکردن',
     pcBlock: 'بلۆککردن',
     pcReport: 'ڕاپۆرتکردن',
+    pcFavAdd: 'دڵخواز',
+    pcFavOn: 'لە دڵخوازەکانە',
+    pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
+    pcLinkCopied: 'بەستەر کۆپی کرا',
+    pcShare: 'هاوبەشپێکردن',
     pcTabPosts: 'پۆست',
     pcTabMedia: 'میدیا',
     pcTabReplies: 'وەڵام',
@@ -407,6 +418,88 @@ const PcTierBadge = ({ tier, d, className = '' }: { tier: string; d: any; classN
       ⚡ {d.pcTierActive}
     </span>
   );
+};
+
+// ---- Links inside posts: clickable links + simple previews -----------------------------------
+type PcTextPart = { type: 'text' | 'url'; value: string };
+
+const PC_URL_RE = /(https?:\/\/[^\s<>"'`]+)/gi;
+
+const pcTrimUrl = (raw: string): { url: string; tail: string } => {
+  let url = raw;
+  let tail = '';
+  while (url.length > 0) {
+    const ch = url[url.length - 1];
+    if (!'.,;:!?)]}»”’…،؛؟'.includes(ch)) break;
+    if (ch === ')' && url.includes('(')) break;
+    tail = ch + tail;
+    url = url.slice(0, -1);
+  }
+  return { url, tail };
+};
+
+const pcIsHttpUrl = (u: string): boolean => {
+  try {
+    const x = new URL(u);
+    return (x.protocol === 'http:' || x.protocol === 'https:') && x.hostname.includes('.');
+  } catch {
+    return false;
+  }
+};
+
+const pcSplitUrls = (text: string): PcTextPart[] => {
+  const out: PcTextPart[] = [];
+  String(text || '')
+    .split(PC_URL_RE)
+    .forEach((chunk, i) => {
+      if (!chunk) return;
+      if (i % 2 === 1) {
+        const { url, tail } = pcTrimUrl(chunk);
+        if (pcIsHttpUrl(url)) {
+          out.push({ type: 'url', value: url });
+          if (tail) out.push({ type: 'text', value: tail });
+          return;
+        }
+      }
+      out.push({ type: 'text', value: chunk });
+    });
+  return out;
+};
+
+const pcFirstUrl = (text: string): string => {
+  const hit = pcSplitUrls(text).find((x) => x.type === 'url');
+  return hit ? hit.value : '';
+};
+
+const pcLinkLabel = (url: string): string => {
+  const s = url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+  return s.length > 42 ? s.slice(0, 41) + '…' : s;
+};
+
+const pcYouTubeId = (url: string): string => {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+    let id = '';
+    if (host === 'youtu.be') {
+      id = u.pathname.split('/').filter(Boolean)[0] || '';
+    } else if (host === 'youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+      const parts = u.pathname.split('/').filter(Boolean);
+      if (parts[0] === 'watch') id = u.searchParams.get('v') || '';
+      else if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) id = parts[1] || '';
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+  } catch {
+    return '';
+  }
+};
+
+const pcIsImageUrl = (url: string): boolean => {
+  try {
+    return /\.(jpe?g|png|gif|webp|avif)$/i.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
 };
 
 export default function Home() {
@@ -576,6 +669,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [profileTab, setProfileTab] = useState<'posts' | 'media' | 'saved'>('posts');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileShowSuggested, setProfileShowSuggested] = useState(true);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [toastMsg, setToastMsg] = useState('');
+  const [authReady, setAuthReady] = useState(false);
+  const [deepLinkHandle, setDeepLinkHandle] = useState('');
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sidebarSettingsOpen, setSidebarSettingsOpen] = useState(true);
@@ -607,6 +704,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
+      setAuthReady(true);
     });
 
     const {
@@ -620,6 +718,47 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Toast auto-hide
+  useEffect(() => {
+    if (!toastMsg) return;
+    const id = setTimeout(() => setToastMsg(''), 2400);
+    return () => clearTimeout(id);
+  }, [toastMsg]);
+
+  // Deep link: ?u=handle opens that profile
+  useEffect(() => {
+    try {
+      const u = new URLSearchParams(window.location.search).get('u');
+      if (u && /^[A-Za-z0-9_.-]{1,40}$/.test(u)) setDeepLinkHandle(u.toLowerCase());
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!deepLinkHandle || !authReady) return;
+    const mine = [
+      profile?.username,
+      user?.user_metadata?.username,
+      user?.email ? String(user.email).split('@')[0] : '',
+    ]
+      .map((v: any) => String(v || '').toLowerCase().replace(/\s+/g, '').replace(/^@+/, ''))
+      .filter(Boolean);
+    if (user && mine.includes(deepLinkHandle)) {
+      setViewedAuthor(null);
+    } else {
+      setViewedAuthor({ name: deepLinkHandle, handle: '@' + deepLinkHandle });
+    }
+    setIsEditingProfile(false);
+    setActiveSection('profile');
+    setDeepLinkHandle('');
+    try {
+      window.history.replaceState(null, '', window.location.pathname);
+    } catch {
+      // ignore
+    }
+  }, [deepLinkHandle, authReady]);
 
   const changeLanguage = (nextLang: 'ku' | 'so') => {
     setLang(nextLang);
@@ -926,9 +1065,102 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
   }
 
+  async function fetchFavorites() {
+    const { data: authData } = await supabase.auth.getUser();
+    const currentUser = authData?.user;
+    if (!currentUser) {
+      setFavoriteIds([]);
+      return;
+    }
+    const { data, error } = await supabase
+      .from('favorite_accounts')
+      .select('favorite_id')
+      .eq('user_id', currentUser.id);
+    if (error || !data) {
+      setFavoriteIds([]);
+      return;
+    }
+    setFavoriteIds(data.map((r: any) => String(r.favorite_id)));
+  }
+
+  useEffect(() => {
+    fetchFavorites();
+  }, [user?.id]);
+
   if (!mounted) return null;
 
   const dict = t[lang];
+
+  const handleToggleFavorite = async (targetId: string) => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    if (!targetId || targetId === user.id) return;
+    const isFav = favoriteIds.includes(targetId);
+    setFavoriteIds((prev) => (isFav ? prev.filter((i) => i !== targetId) : [...prev, targetId]));
+    const res = isFav
+      ? await supabase
+          .from('favorite_accounts')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('favorite_id', targetId)
+      : await supabase.from('favorite_accounts').insert([{ user_id: user.id, favorite_id: targetId }]);
+    if (res.error && String((res.error as any).code || '') !== '23505') {
+      setFavoriteIds((prev) => (isFav ? [...prev, targetId] : prev.filter((i) => i !== targetId)));
+      const msg = String(res.error.message || '');
+      setToastMsg(msg.includes('favorite_accounts') ? dict.pcFavSqlHint : dict.error + msg);
+    }
+  };
+
+  const copyTextToClipboard = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  const buildProfileLink = (handleRaw: string): string => {
+    const h = String(handleRaw || '').replace(/^@+/, '').trim().toLowerCase();
+    if (!h) return '';
+    return `${window.location.origin}/?u=${encodeURIComponent(h)}`;
+  };
+
+  const handleCopyProfileLink = async (handleRaw: string) => {
+    const link = buildProfileLink(handleRaw);
+    if (!link) return;
+    const ok = await copyTextToClipboard(link);
+    setToastMsg(ok ? dict.pcLinkCopied : link);
+  };
+
+  const handleShareProfile = async (handleRaw: string, nameRaw: string) => {
+    const link = buildProfileLink(handleRaw);
+    if (!link) return;
+    try {
+      if (typeof navigator !== 'undefined' && (navigator as any).share) {
+        await (navigator as any).share({ title: nameRaw || dict.title, url: link });
+        return;
+      }
+    } catch (err: any) {
+      if (err && err.name === 'AbortError') return;
+    }
+    await handleCopyProfileLink(handleRaw);
+  };
 
   const handleCoverUpload = async (f: File) => {
     if (!user) return;
@@ -1479,7 +1711,7 @@ const handleSaveEditedPost = async (id: number) => {
     setActiveSection('profile');
   };
 
-  const renderContentWithTagsAndMentions = (text: string) => {
+  const renderTagsAndMentionsOnly = (text: string, keyPrefix: string) => {
     if (!text) return null;
     const parts = text.split(/(#[^\s#]+|@[A-Za-z0-9_.-]+)/g);
     return parts.map((part, idx) => {
@@ -1488,7 +1720,7 @@ const handleSaveEditedPost = async (id: number) => {
         const isActive = selectedTag.toLowerCase() === cleanTag;
         return (
           <button
-            key={idx}
+            key={`${keyPrefix}-${idx}`}
             type="button"
             onClick={() => {
               setViewedAuthor(null);
@@ -1509,7 +1741,7 @@ const handleSaveEditedPost = async (id: number) => {
       if (part.startsWith('@') && part.length > 1) {
         return (
           <button
-            key={idx}
+            key={`${keyPrefix}-${idx}`}
             type="button"
             onClick={() => openHandleProfile(part)}
             className="inline font-semibold text-amber-300 hover:underline mx-0.5 transition"
@@ -1519,7 +1751,30 @@ const handleSaveEditedPost = async (id: number) => {
         );
       }
 
-      return <span key={idx}>{part}</span>;
+      return <span key={`${keyPrefix}-${idx}`}>{part}</span>;
+    });
+  };
+
+  const renderContentWithTagsAndMentions = (text: string) => {
+    if (!text) return null;
+    return pcSplitUrls(text).map((seg, si) => {
+      if (seg.type === 'url') {
+        return (
+          <a
+            key={`u${si}`}
+            href={seg.value}
+            target="_blank"
+            rel="noopener noreferrer nofollow ugc"
+            onClick={(e) => e.stopPropagation()}
+            dir="ltr"
+            className="text-amber-400 hover:text-amber-300 underline break-words [overflow-wrap:anywhere]"
+            style={{ unicodeBidi: 'isolate' }}
+          >
+            {pcLinkLabel(seg.value)}
+          </a>
+        );
+      }
+      return <Fragment key={`t${si}`}>{renderTagsAndMentionsOnly(seg.value, `t${si}`)}</Fragment>;
     });
   };
 
@@ -1684,7 +1939,11 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     const postImage = post.image_url || '';
 
     return (
-      <article key={post.id} className="flex gap-3 py-4 border-b border-gray-800/70">
+      <article
+        key={post.id}
+        className="flex gap-3 py-5 border-b"
+        style={{ borderBottomColor: 'rgba(107,114,128,0.45)' }}
+      >
         {(() => {
           const cleanH = String(displayHandle || '').replace(/^@+/, '').toLowerCase();
           const profEntry = Object.values(((typeof allProfiles !== 'undefined' ? allProfiles : {}) as Record<string, any>)).find(
@@ -1882,7 +2141,75 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     </div>
   );
 })()}
-      {(() => null)()}
+      {(() => {
+        if (postImage) return null;
+        const firstUrl = pcFirstUrl(String(cleanPostBody || ''));
+        if (!firstUrl) return null;
+        const ytId = pcYouTubeId(firstUrl);
+        if (ytId) {
+          return (
+            <a
+              href={firstUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow ugc"
+              onClick={(e) => e.stopPropagation()}
+              className="block relative overflow-hidden rounded-xl border border-gray-800 bg-gray-950"
+            >
+              <img
+                src={`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`}
+                alt="YouTube"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="w-full aspect-video object-cover"
+                onError={(e) => {
+                  const a = e.currentTarget.closest('a');
+                  if (a) (a as HTMLElement).style.display = 'none';
+                }}
+              />
+              <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <span
+                  className="w-14 h-14 rounded-full flex items-center justify-center"
+                  style={{ background: 'rgba(0,0,0,0.65)' }}
+                >
+                  <svg viewBox="0 0 24 24" className="w-7 h-7" fill="#ffffff" aria-hidden="true">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </span>
+              </span>
+              <span
+                className="absolute bottom-2 start-2 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                style={{ background: 'rgba(0,0,0,0.65)', color: '#ffffff' }}
+              >
+                YouTube
+              </span>
+            </a>
+          );
+        }
+        if (pcIsImageUrl(firstUrl)) {
+          return (
+            <a
+              href={firstUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow ugc"
+              onClick={(e) => e.stopPropagation()}
+              className="block overflow-hidden rounded-xl border border-gray-800 bg-gray-950"
+            >
+              <img
+                src={firstUrl}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="w-full max-h-80 object-cover"
+                onError={(e) => {
+                  const a = e.currentTarget.closest('a');
+                  if (a) (a as HTMLElement).style.display = 'none';
+                }}
+              />
+            </a>
+          );
+        }
+        return null;
+      })()}
             {postImage && (
               <div className="overflow-hidden rounded-xl border border-gray-800 bg-gray-950">
                 <img
@@ -2980,6 +3307,7 @@ aria-label={dict.searchPlaceholder}
                 : followingCount;
               const tierInfo = getTierInfo(pfUserId, pfHandle);
               const isVerifiedProfile = VERIFIED_HANDLES.includes(pfHandle.replace(/^@+/, '').toLowerCase());
+              const isFavViewed = Boolean(pfUserId) && favoriteIds.includes(pfUserId);
 
               const tab = !isOther || profileTab !== 'saved' ? profileTab : 'posts';
               const listPosts =
@@ -3039,7 +3367,14 @@ aria-label={dict.searchPlaceholder}
                             className="fixed inset-0 z-30 cursor-default"
                           />
                           <div className="absolute end-0 top-full mt-2 z-40 w-72 max-w-[85vw] rounded-2xl border border-gray-800 bg-gray-900 shadow-2xl p-1.5">
-                            <button type="button" disabled className={`${disabledItem} text-gray-100`}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProfileMenuOpen(false);
+                                handleCopyProfileLink(pfHandle);
+                              }}
+                              className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start text-gray-100 hover:bg-gray-800 transition"
+                            >
                               <Copy className="w-5 h-5" />
                               <span>{dict.pcCopyLink}</span>
                             </button>
@@ -3115,13 +3450,32 @@ aria-label={dict.searchPlaceholder}
                         <span>{String(pfName || 'U').charAt(0).toUpperCase()}</span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 pb-1">
+                    <div className={`flex items-center gap-2 ${isOther ? 'pb-0 translate-y-1.5' : 'pb-1'}`}>
                       {isOther ? (
                         <>
                           <button
                             type="button"
+                            disabled={!pfUserId}
+                            onClick={() => handleToggleFavorite(pfUserId)}
+                            aria-pressed={isFavViewed}
+                            aria-label={isFavViewed ? dict.pcFavOn : dict.pcFavAdd}
+                            title={isFavViewed ? dict.pcFavOn : dict.pcFavAdd}
+                            className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 transition disabled:opacity-50 ${
+                              isFavViewed
+                                ? 'border-amber-500/40 bg-amber-500/15'
+                                : 'border-gray-700 text-gray-300 hover:bg-gray-800'
+                            }`}
+                          >
+                            <Star
+                              className="w-[18px] h-[18px]"
+                              style={{ color: isFavViewed ? '#f59e0b' : undefined }}
+                              fill={isFavViewed ? '#f59e0b' : 'none'}
+                            />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleToggleFollow(va.handle, pfUserId || undefined)}
-                            className={`flex items-center gap-1.5 px-5 h-11 rounded-full text-sm font-semibold transition ${
+                            className={`flex items-center gap-1.5 px-4 h-9 rounded-full text-xs font-semibold transition ${
                               isFollowingViewed
                                 ? 'bg-gray-800 text-amber-400 border border-amber-500/40 hover:bg-gray-700'
                                 : 'bg-amber-500 text-gray-950 hover:bg-amber-400'
@@ -3129,12 +3483,12 @@ aria-label={dict.searchPlaceholder}
                           >
                             {isFollowingViewed ? (
                               <>
-                                <UserCheck className="w-4 h-4" />
+                                <UserCheck className="w-3.5 h-3.5" />
                                 <span>{dict.followingBtn}</span>
                               </>
                             ) : (
                               <>
-                                <UserPlus2 className="w-4 h-4" />
+                                <UserPlus2 className="w-3.5 h-3.5" />
                                 <span>{dict.followBtn}</span>
                               </>
                             )}
@@ -3150,7 +3504,13 @@ aria-label={dict.searchPlaceholder}
                             >
                               {dict.pcEditProfile}
                             </button>
-                            <button type="button" disabled className={`${roundBtn} opacity-50 cursor-not-allowed`} aria-label="Share">
+                            <button
+                              type="button"
+                              onClick={() => handleShareProfile(pfHandle, pfName)}
+                              className={`${roundBtn} hover:bg-gray-800 transition`}
+                              aria-label={dict.pcShare}
+                              title={dict.pcShare}
+                            >
                               <Share2 className="w-5 h-5" />
                             </button>
                           </>
@@ -3766,7 +4126,7 @@ aria-label={dict.searchPlaceholder}
                         content_ku: composed,
                         author_name: authorName || "Zana",
                       };
-                      if (authorHandle) payload.author_handle = authorHandle;
+                      if (authorHandle) payload.author_handle = '@' + authorHandle.toLowerCase().replace(/\s+/g, '');
                       if (typeof user !== "undefined" && user?.id) payload.user_id = user.id;
                   const { error } = await supabase.from("posts").insert([payload]);
                   if (error) {
@@ -3789,6 +4149,17 @@ aria-label={dict.searchPlaceholder}
     </div>
   </div>
 )}
+
+{toastMsg && (
+        <div className="fixed inset-x-0 bottom-20 z-[60] flex justify-center px-4 pointer-events-none">
+          <div
+            role="status"
+            className="max-w-sm rounded-full border border-gray-700 bg-gray-900 px-4 py-2 text-xs font-semibold text-gray-100 shadow-xl break-words [overflow-wrap:anywhere]"
+          >
+            {toastMsg}
+          </div>
+        </div>
+      )}
 
 </main>
   );
