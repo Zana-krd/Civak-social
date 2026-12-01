@@ -2876,6 +2876,7 @@ aria-label={dict.searchPlaceholder}
                     {renderPostCard(post)}
                     {user && index === Math.min(9, filteredPosts.length - 1) && (
                       <SuggestedUsersCard
+                getTier={(id: string, h: string) => getTierInfo(id, h).tier}
                         dict={dict}
                         profiles={allProfiles}
                         follows={follows}
@@ -3105,7 +3106,7 @@ aria-label={dict.searchPlaceholder}
                   </div>
 
                   {/* Avatar + actions */}
-                  <div className="px-4 -mt-12 flex items-end justify-between gap-3">
+                  <div className="relative z-10 px-4 -mt-12 flex items-end justify-between gap-3">
                     <div className="w-24 h-24 rounded-full border-4 border-gray-950 overflow-hidden shrink-0 flex items-center justify-center text-3xl font-bold text-white"
                       style={{ background: 'linear-gradient(135deg,#F59E0B,#EA580C)' }}>
                       {pfAvatar ? (
@@ -3137,15 +3138,6 @@ aria-label={dict.searchPlaceholder}
                                 <span>{dict.followBtn}</span>
                               </>
                             )}
-                          </button>
-                          <button type="button" disabled className={`${roundBtn} opacity-50 cursor-not-allowed`} aria-label={dict.pcMute}>
-                            <VolumeX className="w-5 h-5" />
-                          </button>
-                          <button type="button" disabled className={`${roundBtn} opacity-50 cursor-not-allowed`} aria-label={dict.pcBlock}>
-                            <Ban className="w-5 h-5" />
-                          </button>
-                          <button type="button" disabled className={`${roundBtn} opacity-50 cursor-not-allowed`} aria-label={dict.pcReport}>
-                            <Flag className="w-5 h-5" />
                           </button>
                         </>
                       ) : (
@@ -3214,6 +3206,7 @@ aria-label={dict.searchPlaceholder}
                       return (
                         <div className="px-4 mt-5">
                           <SuggestedUsersCard
+                getTier={(id: string, h: string) => getTierInfo(id, h).tier}
                             key={vaId || 'me'}
                             dict={dict}
                             profiles={allProfiles}
@@ -3674,6 +3667,7 @@ aria-label={dict.searchPlaceholder}
               </button>
             </div>
             <SuggestedUsersCard
+                getTier={(id: string, h: string) => getTierInfo(id, h).tier}
               dict={dict}
               profiles={allProfiles}
               follows={follows}
