@@ -32,12 +32,6 @@ export default function AppPage() {
         <p dir="rtl">مینیو (⋮) ← <b>Install app</b> یان <b>Add to Home screen</b></p>
       </section>
 
-      <section style={box}>
-        <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>iPhone · iPad (Safari)</h2>
-        <p style={{ marginBottom: 8 }}>Share → <b>Add to Home Screen</b></p>
-        <p dir="rtl">Share ← <b>Add to Home Screen</b></p>
-      </section>
-
       <a href="/" style={{ color: '#B45309', fontWeight: 600 }}>← Rûpel</a>
     </main>
   )
