@@ -1233,6 +1233,7 @@ useEffect(() => {
   const [extraImages, setExtraImages] = useState<File[]>([]);
   const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number } | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [vv, setVv] = useState<{ h: number; top: number }>({ h: 800, top: 0 });
   const composerReturnRef = useRef<{ section: any; viewed: any } | null>(null);
   const [showPlacePicker, setShowPlacePicker] = useState(false);
   const [placeQuery, setPlaceQuery] = useState('');
@@ -2033,6 +2034,29 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     loadPollData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawPosts, user?.id]);
+  // composer page: follow the visible area (it shrinks when the keyboard opens)
+  useEffect(() => {
+    if (!composerOpen) return;
+    const w: any = window;
+    const read = () => {
+      const v = w.visualViewport;
+      setVv({ h: Math.round(v ? v.height : w.innerHeight), top: Math.round(v ? v.offsetTop : 0) });
+    };
+    read();
+    const v = w.visualViewport;
+    if (v) {
+      v.addEventListener('resize', read);
+      v.addEventListener('scroll', read);
+    }
+    w.addEventListener('resize', read);
+    return () => {
+      if (v) {
+        v.removeEventListener('resize', read);
+        v.removeEventListener('scroll', read);
+      }
+      w.removeEventListener('resize', read);
+    };
+  }, [composerOpen]);
 
   const handleBlock = async (uid: string) => {
     if (!user) {
@@ -4703,9 +4727,10 @@ aria-label={dict.searchPlaceholder}
                 }}
                 className={
                   composerOpen
-                    ? 'fixed inset-0 z-[60] max-w-2xl mx-auto my-0 overflow-y-auto bg-gray-900 p-4 pt-3 shadow-2xl'
+                    ? 'fixed inset-x-0 top-0 z-[60] max-w-2xl mx-auto my-0 overflow-y-auto bg-gray-900 p-4 pt-3 shadow-2xl'
                     : 'bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-lg'
                 }
+                style={composerOpen ? { height: vv.h, top: vv.top } : undefined}
               >
                 {composerOpen && (
                   <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-800">
@@ -4746,7 +4771,12 @@ aria-label={dict.searchPlaceholder}
                         el.style.height = 'auto';
                         el.style.height = `${Math.min(el.scrollHeight, composerOpen ? 600 : 220)}px`;
                       }}
-                      className={`w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none mt-1 text-base leading-relaxed ${composerOpen ? 'min-h-[38vh] max-h-none' : 'min-h-[56px] max-h-56'}`}
+                      style={
+                        composerOpen
+                          ? { minHeight: Math.max(120, Math.min(Math.round(vv.h * 0.45), vv.h - 300)) }
+                          : undefined
+                      }
+                      className={`w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none mt-1 text-base leading-relaxed ${composerOpen ? 'max-h-none' : 'min-h-[56px] max-h-56'}`}
                       dir="auto"
                     />
                     {composerPlace && (
