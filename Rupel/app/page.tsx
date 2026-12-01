@@ -349,7 +349,7 @@ const t = {
     stIdentity: 'Nasname',
     stEditProfile: 'Profîlê sererast bike',
     stLogin: 'Têketin',
-    stEmail: 'E-name',
+    stEmail: 'Email',
     stProvider: 'Awayê têketinê',
     stPassword: 'Şîfreyê biguhere',
     stPass1: 'Şîfreya nû',
@@ -360,9 +360,10 @@ const t = {
     stSignOutAll: 'Ji hemû amûran derkeve',
     stSignOutAllHint: 'Heke te amûrek winda kir.',
     stSignOutAllConfirm: 'Tu dixwazî ji hemû amûran derkevî?',
-    stMyData: 'Daneyên min',
-    stDownload: 'Daneyên xwe daxe',
-    stDownloadHint: 'Post, bersiv û lîsteyên te di pelek de.',
+    stMyData: 'Datayên min',
+    stDownload: 'Datayê xwe daxe',
+    stDaxe: 'Daxe',
+    stDownloadHint: 'Post, bersiv û lîsteyên te di pelek JSON de.',
     stDialect: 'Zaravayê postan',
     stAll: 'Hemû',
     stHideLinks: 'Postên bi lînk veşêre',
@@ -614,7 +615,7 @@ const t = {
     stIdentity: 'ناسنامە',
     stEditProfile: 'دەستکاریکردنی پرۆفایل',
     stLogin: 'چوونەژوورەوە',
-    stEmail: 'ئیمەیل',
+    stEmail: 'ئیمەیڵ',
     stProvider: 'شێوازی چوونەژوورەوە',
     stPassword: 'گۆڕینی وشەی نهێنی',
     stPass1: 'وشەی نهێنیی نوێ',
@@ -627,7 +628,8 @@ const t = {
     stSignOutAllConfirm: 'دەتەوێت لە هەموو ئامێرەکان بچیتە دەرەوە؟',
     stMyData: 'داتاکانم',
     stDownload: 'داتاکانم دابەزێنە',
-    stDownloadHint: 'پۆست و وەڵام و لیستەکانت لە یەک فایلدا.',
+    stDaxe: 'دابەزاندن',
+    stDownloadHint: 'پۆست و وەڵام و لیستەکانت لە یەک فایلی JSON.',
     stDialect: 'شێوەزاری پۆستەکان',
     stAll: 'هەموو',
     stHideLinks: 'پۆستەکانی بەستەر بشارەوە',
@@ -6614,7 +6616,7 @@ aria-label={dict.searchPlaceholder}
                         onClick={exportMyData}
                         className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
                       >
-                        JSON
+                        {dict.stDaxe}
                       </button>
                     ))}
                     {row('blk', dict.sbBlocked, null, (
