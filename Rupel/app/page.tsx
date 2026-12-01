@@ -248,7 +248,7 @@ const t = {
     noFollowList: 'Hîn ti kes tune.',
     sbBadgeActive: 'Çalak',
     sbBadgeNew: 'Nûhatî',
-    sbProfile: 'Rûpela min / Profîl',
+    sbProfile: 'Rûpela min',
     sbAccount: 'Hesab',
     sbLangTranslate: 'Ziman û Werger',
     sbFeedPrefs: 'Tercîhên Feedê',
@@ -437,7 +437,7 @@ const t = {
     settingsNav: 'ڕێکخستنەکان',
     allTab: 'هەمووی',
     followingTab: 'شوێنکەوتووەکان',
-    placeholder: 'چی لە مێشکتدایە؟ لێرە بنووسە... (بۆ نموونە: #werzîş @rupel)',
+    placeholder: 'چی لە مێشکتدایە؟ لێرە بنووسە... (بۆ نموونە: #وەرزش @rupel)',
     imagePlaceholder: 'بەستەری وێنە (Image URL - ئارەزوومەندانە)...',
     searchPlaceholder: 'گەڕان لە بابەت، @ناو یان #هاشتاگەکان...',
     searchTabAll: 'هەموو',
@@ -520,7 +520,7 @@ const t = {
     noFollowList: 'هیچ کەسێک نییە.',
     sbBadgeActive: 'چالاک',
     sbBadgeNew: 'نوێ',
-    sbProfile: 'پەڕەی من / پڕۆفایل',
+    sbProfile: 'ڕووپەلی من',
     sbAccount: 'هەژمار',
     sbLangTranslate: 'زمان و وەرگێڕان',
     sbFeedPrefs: 'ڕێکخستنی فید',
@@ -3974,8 +3974,8 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     onClick={() => openPostPage(post.id)}
                     className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500 text-gray-950 inline-flex items-center gap-1"
                   >
-                    <span>{dict.rzTitle} · {rawPosts.filter((x: any) => x.thread_id === post.thread_id).length} {dict.rzCount}</span>
-                    <span aria-hidden="true">›</span>
+                    <span>{dict.rzTitle}</span>
+                    <span aria-hidden="true">{lang === 'so' ? '‹' : '›'}</span>
                   </button>
                 )}
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">
