@@ -157,6 +157,9 @@ const t = {
     noNotifications: 'Hîn ti agahdarî nînin.',
     notifMore: 'Bêtir nîşan bide',
     notifNew: 'Nû',
+    likersTitle: 'Kî eciband',
+    likersEmpty: 'Hîn kes bi nav neciband.',
+    likersOlder: 'Like-yên berê (bê nav)',
     notifLike: 'postek eciband',
     notifComment: 'şîrove li ser postê kir',
     notifRepost: 'postek ji nû ve weşand',
@@ -294,6 +297,9 @@ const t = {
     noNotifications: 'هیچ ئاگادارکردنەوەیەک نییە.',
     notifMore: 'زیاتر پیشان بدە',
     notifNew: 'نوێ',
+    likersTitle: 'کێ بەدڵی بوو',
+    likersEmpty: 'هێشتا کەس بە ناو بەدڵی نەبووە.',
+    likersOlder: 'بەدڵکردنە کۆنەکان (بێ ناو)',
     notifLike: 'بابەتێکی بەدڵ بوو',
     notifComment: 'کۆمێنتی لەسەر بابەتێک نووسی',
     notifRepost: 'بابەتێکی دووبارە بڵاوکردەوە',
@@ -660,6 +666,27 @@ useEffect(() => {
   const [searchTab, setSearchTab] = useState<'all' | 'posts' | 'people' | 'tags'>('all');
   const [showSuggestedModal, setShowSuggestedModal] = useState(false);
 const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
+  const [likersPostId, setLikersPostId] = useState<number | null>(null);
+  const [likersList, setLikersList] = useState<any[]>([]);
+  const [likersLoading, setLikersLoading] = useState(false);
+  useEffect(() => {
+    const uid = user?.id ? String(user.id) : '';
+    if (!uid) {
+      setLikedPostIds([]);
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from('post_likes')
+      .select('post_id')
+      .eq('user_id', uid)
+      .then(({ data }: any) => {
+        if (!cancelled && Array.isArray(data)) setLikedPostIds(data.map((r: any) => Number(r.post_id)));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
   const [savedPostIds, setSavedPostIds] = useState<number[]>([]);
 
   const [commentsByPost, setCommentsByPost] = useState<Record<number, CommentItem[]>>({});
@@ -1794,18 +1821,49 @@ const handleSaveEditedPost = async (id: number) => {
     };
 
   const handleLike = async (post: any) => {
-    const id = post.id;
-    const currentLikes = post.likes || 0;
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    const id = Number(post.id);
     const alreadyLiked = likedPostIds.includes(id);
-    const nextLikes = alreadyLiked
-      ? Math.max(0, currentLikes - 1)
-      : currentLikes + 1;
+    const delta = alreadyLiked ? -1 : 1;
 
-    setLikedPostIds((prev) =>
-      alreadyLiked ? prev.filter((item) => item !== id) : [...prev, id]
+    // instant feedback, rolled back if the database says no
+    setLikedPostIds((prev) => (alreadyLiked ? prev.filter((x) => x !== id) : [...prev, id]));
+    setPosts((prev) =>
+      prev.map((p: any) =>
+        Number(p.id) === id
+          ? {
+              ...p,
+              likes: Math.max(0, (p.likes || 0) + delta),
+              likes_count: Math.max(0, (p.likes_count || 0) + delta),
+            }
+          : p
+      )
     );
 
-    if (!alreadyLiked && user) {
+    const { data, error } = await supabase.rpc('toggle_like', { p_post_id: id });
+    if (error) {
+      setLikedPostIds((prev) => (alreadyLiked ? [...prev, id] : prev.filter((x) => x !== id)));
+      setToastMsg(dict.error + error.message);
+      fetchPosts();
+      return;
+    }
+    const row: any = Array.isArray(data) ? data[0] : data;
+    if (row) {
+      setLikedPostIds((prev) => {
+        const without = prev.filter((x) => x !== id);
+        return row.is_liked ? [...without, id] : without;
+      });
+      setPosts((prev) =>
+        prev.map((p: any) =>
+          Number(p.id) === id ? { ...p, likes: row.like_count, likes_count: row.like_count } : p
+        )
+      );
+    }
+
+    if (row?.is_liked) {
       const targetHandle = (
         post.author_handle ||
         (post.author ? `@${post.author}` : '')
@@ -1820,12 +1878,21 @@ const handleSaveEditedPost = async (id: number) => {
         });
       }
     }
+  };
 
-    await supabase
-      .from("posts")
-      .update({ likes: nextLikes, likes_count: nextLikes })
-      .eq("id", id);
-    fetchPosts();
+  const openLikers = async (post: any) => {
+    const id = Number(post.id);
+    setLikersPostId(id);
+    setLikersList([]);
+    setLikersLoading(true);
+    const { data } = await supabase
+      .from('post_likes')
+      .select('user_id, created_at')
+      .eq('post_id', id)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    setLikersList(Array.isArray(data) ? data : []);
+    setLikersLoading(false);
   };
 
   const openAuthorProfile = (post: any) => {
@@ -2540,15 +2607,26 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
             );
           })()}
 
-          <button
-            type="button"
-            onClick={() => handleLike(post)}
-            className={`flex items-center gap-1.5 transition ${isLiked ? 'font-semibold' : 'hover:text-red-400'}`}
+          <span
+            className={`flex items-center gap-1.5 transition ${isLiked ? 'font-semibold' : ''}`}
             style={isLiked ? { color: '#ef4444' } : undefined}
           >
-            <Heart className="w-[18px] h-[18px]" fill={isLiked ? '#ef4444' : 'none'} />
-            <span>{post.likes || 0}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => handleLike(post)}
+              aria-pressed={isLiked}
+              className={`transition ${isLiked ? '' : 'hover:text-red-400'}`}
+            >
+              <Heart className="w-[18px] h-[18px]" fill={isLiked ? '#ef4444' : 'none'} />
+            </button>
+            <button
+              type="button"
+              onClick={() => openLikers(post)}
+              className="hover:underline"
+            >
+              {post.likes || 0}
+            </button>
+          </span>
 
           <button
             type="button"
@@ -4367,6 +4445,79 @@ aria-label={dict.searchPlaceholder}
                 </button>
               </div>
               {renderPostCard(vp)}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Likers window (who liked a post) */}
+      {likersPostId !== null && (() => {
+        const lp = posts.find((x: any) => Number(x.id) === likersPostId);
+        const namedCount = likersList.length;
+        const older = Math.max(0, ((lp?.likes as number) || 0) - namedCount);
+        return (
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+            onClick={() => setLikersPostId(null)}
+          >
+            <div
+              className="bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-sm shadow-2xl relative space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setLikersPostId(null)}
+                className="absolute top-4 end-4 text-gray-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <h2 className="text-base font-bold text-amber-400 flex items-center gap-2">
+                <Heart className="w-4 h-4" />
+                <span>{dict.likersTitle}</span>
+                <span className="text-xs text-gray-400 font-normal">{(lp?.likes as number) || 0}</span>
+              </h2>
+              {likersLoading ? (
+                <p className="text-xs text-gray-400 py-4 text-center">…</p>
+              ) : namedCount === 0 ? (
+                <p className="text-xs text-gray-400 py-4 text-center">{dict.likersEmpty}</p>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {likersList.map((lk: any) => {
+                    const pr = ((allProfiles || []) as any[]).find((p: any) => String(p.id) === String(lk.user_id));
+                    const uname = rsHandle(pr?.username);
+                    const shown = pr?.full_name || uname || '…';
+                    return (
+                      <button
+                        key={String(lk.user_id)}
+                        type="button"
+                        disabled={!uname}
+                        onClick={() => {
+                          setLikersPostId(null);
+                          openHandleProfile('@' + uname, shown);
+                        }}
+                        className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 text-left"
+                      >
+                        {pr?.avatar_url ? (
+                          <img src={pr.avatar_url} alt={shown} className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        ) : (
+                          <div className="w-9 h-9 rounded-full bg-gray-800 text-amber-400 flex items-center justify-center text-sm font-bold shrink-0">
+                            {String(shown).charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-white truncate">{shown}</div>
+                          {uname && <div className="text-xs text-gray-400 truncate">@{uname}</div>}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {older > 0 && (
+                <p className="text-xs text-gray-500 text-center">
+                  {dict.likersOlder}: {older}
+                </p>
+              )}
             </div>
           </div>
         );
