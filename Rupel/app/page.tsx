@@ -190,7 +190,7 @@ const t = {
     usernameLabel: 'Navê bikarhêner (@username)',
     emailLabel: 'Email',
     passwordLabel: 'Şîfre',
-    emailPlaceholder: 'E-name (Email)...',
+    emailPlaceholder: 'Email...',
     passPlaceholder: 'Şîfre (Password - herî kêm 6 tîp)...',
     loginPrompt: 'Ji bo weşandinê pêwîst e tu têkevî hesabê xwe.',
     hasAccount: 'Gelo hesabê te heye? Têkeve',
@@ -5187,6 +5187,28 @@ aria-label={dict.searchPlaceholder}
             </h2>
 
             <form onSubmit={handleAuth} className="space-y-4">
+              {!(isRegisterMode && regStep === 2) && (
+                <div className="space-y-1.5">
+                  <p className="text-xs text-gray-400">Ziman · زمان</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([['ku', 'Kurmancî'], ['so', 'سۆرانی']] as const).map(([code, label]) => (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => changeLanguage(code)}
+                        aria-pressed={lang === code}
+                        className={`h-10 rounded-xl border text-sm font-semibold transition ${
+                          lang === code
+                            ? 'bg-amber-500 border-amber-500 text-gray-950'
+                            : 'bg-gray-950 border-gray-700 text-gray-200 hover:border-amber-500'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {isRegisterMode && regStep === 2 && (
                 <div className="space-y-3">
                   <div>
