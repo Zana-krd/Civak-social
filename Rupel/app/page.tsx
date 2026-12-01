@@ -5106,12 +5106,12 @@ aria-label={dict.searchPlaceholder}
                     setPostAspect(0);
                   }}
                 />
-                <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-2 pt-3 mt-3 border-t border-gray-800">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-gray-800">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <button
                       type="button"
                       onClick={() => postFileRef.current?.click()}
-                      className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
+                      className="inline-flex items-center justify-center w-8 h-8 max-[400px]:w-7 max-[400px]:h-7 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
                       aria-label="Add image"
                     >
                       <ImageIcon className="w-4 h-4" />
@@ -5122,7 +5122,7 @@ aria-label={dict.searchPlaceholder}
                         if (!composerQuote) setShowQuotePicker(true);
                       }}
                       disabled={Boolean(composerQuote)}
-                      className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 disabled:opacity-40 transition"
+                      className="inline-flex items-center justify-center w-8 h-8 max-[400px]:w-7 max-[400px]:h-7 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 disabled:opacity-40 transition"
                       aria-label="Quote"
                     >
                       <Repeat2 className="w-4 h-4" />
@@ -5130,7 +5130,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setShowPlacePicker(true)}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPlace ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      className={`inline-flex items-center justify-center w-8 h-8 max-[400px]:w-7 max-[400px]:h-7 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPlace ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Place"
                       title={dict.cpPlace}
                     >
@@ -5139,7 +5139,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setComposerPoll((p) => (p ? null : { options: ['', ''], days: 1 }))}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPoll ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      className={`inline-flex items-center justify-center w-8 h-8 max-[400px]:w-7 max-[400px]:h-7 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPoll ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Poll"
                       title={dict.cpPoll}
                     >
@@ -5148,31 +5148,31 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setThreadParts((p) => (p.length >= 9 ? p : [...p, { text: '', file: null }]))}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${threadParts.length ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      className={`inline-flex items-center justify-center w-8 h-8 max-[400px]:w-7 max-[400px]:h-7 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${threadParts.length ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Thread"
                       title={dict.rzTitle}
                     >
                       <PcThreadIcon className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="flex items-center gap-2 ms-auto">
+                  <div className="flex items-center gap-2 shrink-0">
                     {content.length > 0 && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <svg viewBox="0 0 24 24" className="w-6 h-6 -rotate-90" aria-hidden="true">
-                          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="3" className="text-gray-700" />
+                      <span className="relative inline-flex items-center justify-center w-7 h-7 shrink-0">
+                        <svg viewBox="0 0 24 24" className="w-7 h-7 -rotate-90" aria-hidden="true">
+                          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-gray-700" />
                           <circle
                             cx="12"
                             cy="12"
-                            r="9"
+                            r="10"
                             fill="none"
-                            strokeWidth="3"
+                            strokeWidth="2.5"
                             strokeLinecap="round"
                             stroke={content.length >= MAX_POST_LENGTH ? '#ef4444' : content.length > MAX_POST_LENGTH - 40 ? '#f59e0b' : '#fbbf24'}
-                            strokeDasharray={`${(Math.min(1, content.length / MAX_POST_LENGTH) * 56.55).toFixed(2)} 56.55`}
+                            strokeDasharray={`${(Math.min(1, content.length / MAX_POST_LENGTH) * 62.83).toFixed(2)} 62.83`}
                           />
                         </svg>
                         {content.length > MAX_POST_LENGTH - 40 && (
-                          <span className={`text-xs ${content.length >= MAX_POST_LENGTH ? 'text-red-400' : 'text-amber-400'}`}>
+                          <span className={`absolute text-[9px] font-semibold leading-none ${content.length >= MAX_POST_LENGTH ? 'text-red-400' : 'text-amber-500'}`}>
                             {MAX_POST_LENGTH - content.length}
                           </span>
                         )}
@@ -5181,7 +5181,7 @@ aria-label={dict.searchPlaceholder}
                   <button
                     type="submit"
                     disabled={!content.trim() || posting}
-                    className="bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-sm font-semibold px-4 h-9 rounded-full flex items-center gap-1.5 shrink-0 transition"
+                    className="bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-sm font-semibold px-3.5 h-9 rounded-full flex items-center gap-1.5 shrink-0 transition"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{posting ? '...' : dict.publish}</span>
