@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -16,12 +16,6 @@ export const metadata: Metadata = {
   title: "Rûpel",
   description: "Rûpel — tora civakî ya kurdî · تۆڕی کۆمەڵایەتیی کوردی",
   applicationName: "Rûpel",
-  appleWebApp: { capable: true, title: "Rûpel", statusBarStyle: "default" },
-  openGraph: { title: "Rûpel", siteName: "Rûpel", description: "Tora civakî ya kurdî" },
-};
-
-export const viewport: Viewport = {
-  themeColor: "#FBBF24",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
