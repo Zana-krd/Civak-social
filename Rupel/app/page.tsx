@@ -234,6 +234,9 @@ const t = {
     cpImage: 'Wêne',
     cpAspOrig: 'Resen',
     cpTooBig: 'Wêne pir mezin e (herî zêde 5MB piştî pêçandinê).',
+    cpQuote: 'Jêgirtin',
+    cpQuotePick: 'Ji nivîsên tomarkirî hilbijêre',
+    cpNoSaved: 'Nivîsa te ya tomarkirî tune ye.',
     pcFavAdd: 'Bijare',
     pcFavOn: 'Di bijareyan de ye',
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
@@ -412,6 +415,9 @@ const t = {
     cpImage: 'وێنە',
     cpAspOrig: 'ئەسڵی',
     cpTooBig: 'وێنەکە زۆر گەورەیە (زۆرترین ٥ مێگابایت دوای کەمکردنەوە).',
+    cpQuote: 'وەرگرتن',
+    cpQuotePick: 'لە پۆستە پاشەکەوتکراوەکان هەڵبژێرە',
+    cpNoSaved: 'هیچ پۆستێکی پاشەکەوتکراوت نییە.',
     pcFavAdd: 'دڵخواز',
     pcFavOn: 'لە دڵخوازەکانە',
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
@@ -1084,6 +1090,8 @@ useEffect(() => {
   const [postAspect, setPostAspect] = useState(0);
   const [postCrop, setPostCrop] = useState<{ file: File; aspect: number } | null>(null);
   const [posting, setPosting] = useState(false);
+  const [composerQuote, setComposerQuote] = useState<any | null>(null);
+  const [showQuotePicker, setShowQuotePicker] = useState(false);
   const postFileRef = useRef<HTMLInputElement | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [cropRequest, setCropRequest] = useState<{ file: File; kind: 'cover' | 'avatar' } | null>(null);
@@ -2291,6 +2299,26 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }, 80);
   };
 
+  // plain text + @handle of a post, used when quoting it from the composer
+  const quotePartsOf = (post: any) => {
+    const raw = String(post?.content_ku || post?.content || '').trim();
+    const parsed = renderEmbeddedPostCard(raw);
+    let body = (parsed ? parsed.quotedBody : raw)
+      .split('\n')
+      .filter((ln: string) => ln.trim() && !ln.trim().startsWith('🔁'))
+      .join(' ')
+      .replace(/[❝❞“”]/g, '')
+      .replace(/@[A-Za-z0-9_.-]+\s*$/, '')
+      .trim();
+    if (body.length > 200) body = body.slice(0, 200).replace(/\s+\S*$/, '') + '…';
+    const handle = String(
+      parsed?.quotedHandle || post?.author_handle || (post?.author ? `@${post.author}` : '')
+    )
+      .replace(/^@+/, '')
+      .trim();
+    return { body, handle };
+  };
+
   const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!content.trim() || !user || content.length > MAX_POST_LENGTH) return;
@@ -2298,7 +2326,15 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const authorName =
       profile?.full_name || user?.user_metadata?.fullname || getUsername(user);
     const handleBase = getUsername(user).toLowerCase().replace(/\s+/g, '');
-    const trimmedContent = content.trim();
+    let trimmedContent = content.trim();
+    if (composerQuote) {
+      const q = quotePartsOf(composerQuote);
+      trimmedContent = `${trimmedContent} ❝${q.body}${q.handle ? ` @${q.handle}` : ''} ❞`.trim();
+      if (trimmedContent.length > MAX_POST_LENGTH) {
+        alert(dict.error + `${trimmedContent.length}/${MAX_POST_LENGTH}`);
+        return;
+      }
+    }
     if (posting) return;
     let cleanedImage = imageUrl.trim();
     setPosting(true);
@@ -2348,6 +2384,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setPostImageFile(null);
       setPostImageOrig(null);
       setPostAspect(0);
+      setComposerQuote(null);
       fetchPosts();
     } else {
       alert(dict.error + error.message);
@@ -4298,6 +4335,28 @@ aria-label={dict.searchPlaceholder}
                       className="w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none min-h-[56px] max-h-56 mt-1 text-base leading-relaxed"
                       dir="auto"
                     />
+                    {composerQuote && (() => {
+                      const q = quotePartsOf(composerQuote);
+                      return (
+                        <div
+                          className="relative mt-2 rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 pe-9 space-y-1.5"
+                          style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}
+                        >
+                          <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
+                            {q.body}
+                          </div>
+                          {q.handle && <div className="text-xs font-semibold text-amber-400">@{q.handle}</div>}
+                          <button
+                            type="button"
+                            onClick={() => setComposerQuote(null)}
+                            className="absolute top-2 end-2 w-6 h-6 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800"
+                            aria-label="Remove"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })()}
                     {postImagePreview && (
                       <div className="mt-2 space-y-2">
                         <div className="relative rounded-xl overflow-hidden border border-gray-800 bg-gray-950">
@@ -4378,6 +4437,18 @@ aria-label={dict.searchPlaceholder}
                     >
                       <ImageIcon className="w-4 h-4" />
                       <span>{dict.cpImage}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!composerQuote) setShowQuotePicker(true);
+                      }}
+                      disabled={Boolean(composerQuote)}
+                      className="inline-flex items-center gap-1.5 px-3 h-9 rounded-full border border-gray-800 bg-gray-950 text-xs font-semibold text-gray-300 hover:text-amber-400 disabled:opacity-40 transition"
+                      aria-label="Quote"
+                    >
+                      <Repeat2 className="w-4 h-4" />
+                      <span>{dict.cpQuote}</span>
                     </button>
                     {content.length > 0 && (
                       <span className="inline-flex items-center gap-1.5">
@@ -5753,6 +5824,57 @@ aria-label={dict.searchPlaceholder}
       )}
 
       
+{showQuotePicker && (
+  <div
+    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+    onClick={() => setShowQuotePicker(false)}
+  >
+    <div
+      className="w-full max-w-lg max-h-[80vh] rounded-2xl border border-gray-700 bg-gray-900 p-4 shadow-2xl space-y-3 flex flex-col"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center justify-between border-b border-gray-800 pb-2">
+        <span className="text-sm font-bold text-amber-400">{dict.cpQuotePick}</span>
+        <button
+          type="button"
+          onClick={() => setShowQuotePicker(false)}
+          className="text-xs px-2.5 py-1 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700"
+        >
+          ✕
+        </button>
+      </div>
+      <div className="overflow-y-auto space-y-2">
+        {bookmarkedPosts.length === 0 ? (
+          <p className="text-xs text-gray-500 py-6 text-center">{dict.cpNoSaved}</p>
+        ) : (
+          bookmarkedPosts.map((bp: any) => {
+            const q = quotePartsOf(bp);
+            return (
+              <button
+                key={bp.id}
+                type="button"
+                onClick={() => {
+                  setComposerQuote(bp);
+                  setShowQuotePicker(false);
+                }}
+                className="w-full text-start p-3 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 space-y-1"
+              >
+                <div className="text-xs font-semibold text-amber-400">
+                  {bp.author_name ? `${bp.author_name} ` : ''}
+                  {q.handle ? `@${q.handle}` : ''}
+                </div>
+                <div dir="auto" className="text-sm text-gray-200 line-clamp-3 break-words">
+                  {q.body}
+                </div>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </div>
+  </div>
+)}
+
 {quoteModalOpen && (
   <div
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
