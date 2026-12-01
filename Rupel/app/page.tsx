@@ -258,6 +258,7 @@ const t = {
     rzPart: 'Beş',
     rzNeed: 'Divê her beşê rêzê nivîs hebe.',
     rzMoreImg: 'Wêneyên din',
+    cpNewPost: 'Nivîsa nû',
     pcFavAdd: 'Bijare',
     pcFavOn: 'Di bijareyan de ye',
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
@@ -460,6 +461,7 @@ const t = {
     rzPart: 'بەش',
     rzNeed: 'دەبێت هەر بەشێکی ڕیز نووسینی هەبێت.',
     rzMoreImg: 'وێنەی زیاتر',
+    cpNewPost: 'پۆستی نوێ',
     pcFavAdd: 'دڵخواز',
     pcFavOn: 'لە دڵخوازەکانە',
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
@@ -1230,6 +1232,8 @@ useEffect(() => {
   const [threadParts, setThreadParts] = useState<{ text: string; file: File | null }[]>([]);
   const [extraImages, setExtraImages] = useState<File[]>([]);
   const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number } | null>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const composerReturnRef = useRef<{ section: any; viewed: any } | null>(null);
   const [showPlacePicker, setShowPlacePicker] = useState(false);
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeBusy, setPlaceBusy] = useState(false);
@@ -2472,6 +2476,29 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }, 80);
   };
 
+  // the floating button: open the composer as its own full-screen page, from any section
+  const openComposer = () => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    composerReturnRef.current =
+      activeSection === 'feed' ? null : { section: activeSection, viewed: viewedAuthor };
+    setIsSidebarOpen(false);
+    setViewedAuthor(null);
+    setActiveSection('feed');
+    setComposerOpen(true);
+    setTimeout(() => postTextareaRef.current?.focus(), 120);
+  };
+  const closeComposer = () => {
+    setComposerOpen(false);
+    const r = composerReturnRef.current;
+    composerReturnRef.current = null;
+    if (r) {
+      setViewedAuthor(r.viewed);
+      setActiveSection(r.section);
+    }
+  };
   const votePoll = async (postId: any, idx: number) => {
     if (!user) {
       setShowAuthModal(true);
@@ -2708,6 +2735,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setThreadParts([]);
       setExtraImages([]);
       setContent('');
+      if (composerOpen) closeComposer();
       setImageUrl('');
       setShowImageInput(false);
       setPostImageFile(null);
@@ -4673,8 +4701,26 @@ aria-label={dict.searchPlaceholder}
                     (e.currentTarget as HTMLFormElement).requestSubmit();
                   }
                 }}
-                className="bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-lg"
+                className={
+                  composerOpen
+                    ? 'fixed inset-0 z-[60] max-w-2xl mx-auto overflow-y-auto bg-gray-900 p-4 pt-3 shadow-2xl'
+                    : 'bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-lg'
+                }
               >
+                {composerOpen && (
+                  <div className="flex items-center justify-between mb-3">
+                    <button
+                      type="button"
+                      onClick={closeComposer}
+                      className="p-2 rounded-full bg-gray-800 text-gray-200 hover:bg-gray-700 transition"
+                      aria-label="Close"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                    <span className="text-sm font-bold text-amber-400">{dict.cpNewPost}</span>
+                    <span className="w-8" />
+                  </div>
+                )}
                 <div className="flex gap-3">
                   {profile?.avatar_url ? (
                     <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
@@ -4958,11 +5004,11 @@ aria-label={dict.searchPlaceholder}
                   }}
                 />
                 <div className="flex items-center justify-between pt-3 mt-3 border-t border-gray-800">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
                     <button
                       type="button"
                       onClick={() => postFileRef.current?.click()}
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
+                      className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
                       aria-label="Add image"
                     >
                       <ImageIcon className="w-4 h-4" />
@@ -4973,7 +5019,7 @@ aria-label={dict.searchPlaceholder}
                         if (!composerQuote) setShowQuotePicker(true);
                       }}
                       disabled={Boolean(composerQuote)}
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 disabled:opacity-40 transition"
+                      className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 disabled:opacity-40 transition"
                       aria-label="Quote"
                     >
                       <Repeat2 className="w-4 h-4" />
@@ -4981,7 +5027,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setShowPlacePicker(true)}
-                      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPlace ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPlace ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Place"
                       title={dict.cpPlace}
                     >
@@ -4990,7 +5036,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setComposerPoll((p) => (p ? null : { options: ['', ''], days: 1 }))}
-                      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPoll ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPoll ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Poll"
                       title={dict.cpPoll}
                     >
@@ -4999,7 +5045,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setThreadParts((p) => (p.length >= 9 ? p : [...p, { text: '', file: null }]))}
-                      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${threadParts.length ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${threadParts.length ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Thread"
                       title={dict.rzTitle}
                     >
@@ -5031,9 +5077,9 @@ aria-label={dict.searchPlaceholder}
                   <button
                     type="submit"
                     disabled={!content.trim() || posting}
-                    className="bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-sm font-semibold px-5 h-10 rounded-full flex items-center gap-2 transition"
+                    className="bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-sm font-semibold px-4 h-9 rounded-full flex items-center gap-1.5 shrink-0 transition"
                   >
-                    <Send className="w-4 h-4" />
+                    <Send className="w-3.5 h-3.5" />
                     <span>{posting ? '...' : dict.publish}</span>
                   </button>
                 </div>
@@ -5946,10 +5992,10 @@ aria-label={dict.searchPlaceholder}
         </div>
       )}
 
-      {['feed', 'profile', 'bookmarks'].includes(activeSection) && !showAuthModal && !isSidebarOpen && (
+      {['feed', 'profile', 'bookmarks'].includes(activeSection) && !showAuthModal && !isSidebarOpen && !composerOpen && (
         <button
           type="button"
-          onClick={handleNewPostShortcut}
+          onClick={openComposer}
           aria-label="Write"
           title={dict.publish}
           className="fixed z-30 right-3 transition active:scale-95 hover:scale-105 drop-shadow-lg"
@@ -5962,7 +6008,7 @@ aria-label={dict.searchPlaceholder}
       {/* Fixed Bottom Navigation Bar */}
       <nav
         aria-label={dict.mainFeed}
-        className="fixed bottom-0 inset-x-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-800"
+        className={`fixed bottom-0 inset-x-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-800 ${composerOpen ? 'hidden' : ''}`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="max-w-2xl mx-auto grid grid-cols-3 items-center h-14 px-2">
