@@ -3452,7 +3452,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     return (
       <article
         key={post.id}
-        className={`flex gap-3 ${post.thread_id && activeSection !== 'post' ? 'rounded-2xl border border-amber-500/40 bg-gray-900/60 px-3 py-4 my-4' : 'py-5 border-b'} ${activeSection === 'post' ? '' : 'cursor-pointer'}`}
+        className={`flex gap-3 ${post.thread_id && activeSection !== 'post' ? 'rounded-2xl border border-amber-500/40 bg-gray-900 px-3 py-4 my-4' : post.thread_id ? 'py-4' : 'py-5 border-b'} ${activeSection === 'post' ? '' : 'cursor-pointer'}`}
         style={
           post.thread_id && activeSection !== 'post'
             ? { boxShadow: '0 6px 0 -2px rgba(251,191,36,0.35), 0 12px 0 -4px rgba(251,191,36,0.18)', marginBottom: 18 }
@@ -3536,14 +3536,14 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     {dict.pcQuote}
                   </span>
                 )}
-                {post.thread_id && (
+                {post.thread_id && activeSection !== 'post' && (
                   <button
                     type="button"
-                    onClick={() => { if (activeSection !== 'post') openPostPage(post.id); }}
+                    onClick={() => openPostPage(post.id)}
                     className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500 text-gray-950 inline-flex items-center gap-1"
                   >
                     <span>{dict.rzTitle} · {rawPosts.filter((x: any) => x.thread_id === post.thread_id).length} {dict.rzCount}</span>
-                    {activeSection !== 'post' && <span aria-hidden="true">›</span>}
+                    <span aria-hidden="true">›</span>
                   </button>
                 )}
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">
