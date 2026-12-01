@@ -1,0 +1,15 @@
+begin;
+drop trigger if exists post_likes_block_check on public.post_likes;
+drop function if exists public.post_likes_block_check();
+drop policy if exists rupel_block_comments on public.comments;
+drop policy if exists rupel_block_follows on public.follows;
+drop trigger if exists blocks_after_insert on public.blocks;
+drop function if exists public.blocks_after_insert();
+drop function if exists public.hidden_content();
+drop function if exists public.my_block_relations();
+drop function if exists public.is_blocked_by(uuid);
+drop function if exists public.is_blocking(uuid);
+drop table if exists public.reports;
+drop table if exists public.mutes;
+drop table if exists public.blocks;
+commit;
