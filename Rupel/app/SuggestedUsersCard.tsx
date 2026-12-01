@@ -24,6 +24,9 @@ type SuggestedDict = {
   suggestedMutual: string; // contains {count}
   followBtn: string;
   followingBtn: string;
+  pcTierNew?: string;
+  pcTierActive?: string;
+  pcTierInfluencer?: string;
 };
 
 type Props = {
@@ -36,6 +39,7 @@ type Props = {
   limit?: number;
   onFollow: (handle: string, userId: string) => void;
   onOpenProfile: (handle: string, name: string) => void;
+  getTier?: (userId: string, handle: string) => string;
 };
 
 const norm = (h?: string | null) =>
@@ -51,6 +55,7 @@ export default function SuggestedUsersCard({
   limit = 5,
   onFollow,
   onOpenProfile,
+  getTier,
 }: Props) {
   const myKey = norm(myHandle);
   const excludeKey = (excludeIds || []).join(',');
@@ -128,12 +133,105 @@ export default function SuggestedUsersCard({
 
   if (shown.length === 0) return null;
 
+  const asList = limit > 10; // the big "browse" window keeps the compact list
+
+  const tierOf = (p: ProfileRow): string =>
+    getTier ? getTier(p.id, `@${norm(p.username)}`) : 'active';
+
+  const TierPill = ({ tier }: { tier: string }) => {
+    if (tier === 'influencer') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+          style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7' }}
+        >
+          👑 {dict.pcTierInfluencer || 'Bandor'}
+        </span>
+      );
+    }
+    if (tier === 'new') {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300">
+          ✦ {dict.pcTierNew || 'Nûhatî'}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
+        ⚡ {dict.pcTierActive || 'Çalak'}
+      </span>
+    );
+  };
+
+  if (asList) {
+    return (
+      <section className="bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-sm space-y-1">
+        <h3 className="text-sm font-semibold text-amber-400 pb-1">
+          {dict.suggestedTitle}
+        </h3>
+        <div className="divide-y divide-gray-800/70">
+          {shown.map((p) => {
+            const handle = `@${norm(p.username)}`;
+            const name = p.full_name || norm(p.username);
+            const following =
+              followedIds.has(p.id) || followedHandles.has(norm(p.username));
+            const mutual = mutualCounts.get(p.id) || 0;
+            const sub =
+              mutual > 0
+                ? dict.suggestedMutual.replace('{count}', String(mutual))
+                : p.location || '';
+            return (
+              <div key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenProfile(handle, name)}
+                  className="flex items-center gap-3 min-w-0 text-start"
+                >
+                  <div className="w-10 h-10 bg-amber-500/15 border border-amber-500/40 rounded-full flex items-center justify-center text-sm font-bold text-amber-400 overflow-hidden shrink-0">
+                    {p.avatar_url ? (
+                      <img src={p.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{name.charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p dir="auto" className="text-sm font-semibold text-white truncate">{name}</p>
+                    <p dir="auto" className="text-xs text-amber-400 truncate">{handle}</p>
+                    {sub && (
+                      <p dir="auto" className="text-[11px] text-gray-500 truncate">{sub}</p>
+                    )}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onFollow(handle, p.id)}
+                  aria-pressed={following}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 ${
+                    following
+                      ? 'bg-gray-800 text-amber-400 border border-amber-500/40 hover:bg-gray-700'
+                      : 'bg-amber-500 text-gray-950 hover:bg-amber-400'
+                  }`}
+                >
+                  {following ? dict.followingBtn : dict.followBtn}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section className="bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-sm space-y-1">
-      <h3 className="text-sm font-semibold text-amber-400 pb-1">
-        {dict.suggestedTitle}
-      </h3>
-      <div className="divide-y divide-gray-800/70">
+    <section className="space-y-3">
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true">✨</span>
+        <h3 className="text-base font-extrabold text-white">{dict.suggestedTitle}</h3>
+      </div>
+      <div
+        className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x"
+        style={{ scrollbarWidth: 'none' }}
+      >
         {shown.map((p) => {
           const handle = `@${norm(p.username)}`;
           const name = p.full_name || norm(p.username);
@@ -143,49 +241,36 @@ export default function SuggestedUsersCard({
           const sub =
             mutual > 0
               ? dict.suggestedMutual.replace('{count}', String(mutual))
-              : p.location || '';
+              : '';
           return (
             <div
               key={p.id}
-              className="flex items-center justify-between gap-3 py-2.5"
+              className="snap-start shrink-0 w-44 rounded-3xl border border-gray-800 bg-gray-900 p-4 flex flex-col items-center text-center gap-2"
             >
               <button
                 type="button"
                 onClick={() => onOpenProfile(handle, name)}
-                className="flex items-center gap-3 min-w-0 text-start"
+                className="flex flex-col items-center gap-1.5 w-full min-w-0"
               >
-                <div className="w-10 h-10 bg-amber-500/15 border border-amber-500/40 rounded-full flex items-center justify-center text-sm font-bold text-amber-400 overflow-hidden shrink-0">
+                <div className="w-16 h-16 bg-amber-500/15 border border-amber-500/40 rounded-full flex items-center justify-center text-xl font-bold text-amber-400 overflow-hidden shrink-0">
                   {p.avatar_url ? (
-                    <img
-                      src={p.avatar_url}
-                      alt=""
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={p.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
                   ) : (
                     <span>{name.charAt(0).toUpperCase()}</span>
                   )}
                 </div>
-                <div className="min-w-0">
-                  <p dir="auto" className="text-sm font-semibold text-white truncate">
-                    {name}
-                  </p>
-                  <p dir="auto" className="text-xs text-amber-400 truncate">
-                    {handle}
-                  </p>
-                  {sub && (
-                    <p dir="auto" className="text-[11px] text-gray-500 truncate">
-                      {sub}
-                    </p>
-                  )}
-                </div>
+                <p dir="auto" className="text-base font-bold text-white truncate w-full">{name}</p>
+                <p dir="auto" className="text-sm text-gray-400 truncate w-full">{handle}</p>
               </button>
-
+              <TierPill tier={tierOf(p)} />
+              {sub && (
+                <p dir="auto" className="text-[11px] text-gray-500 truncate w-full">{sub}</p>
+              )}
               <button
                 type="button"
                 onClick={() => onFollow(handle, p.id)}
                 aria-pressed={following}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 ${
+                className={`w-full mt-1 py-2 rounded-full text-sm font-semibold transition ${
                   following
                     ? 'bg-gray-800 text-amber-400 border border-amber-500/40 hover:bg-gray-700'
                     : 'bg-amber-500 text-gray-950 hover:bg-amber-400'
