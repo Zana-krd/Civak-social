@@ -2760,7 +2760,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   };
 
   const buildInviteLink = (h?: string) => {
-    const base = window.location.origin;
+    const base = 'https://rupel.app';
     const c = String(h || '').replace(/^@+/, '');
     return c ? `${base}/?ref=${encodeURIComponent(c)}` : base;
   };
