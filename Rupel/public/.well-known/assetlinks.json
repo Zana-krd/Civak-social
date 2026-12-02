@@ -1,1 +1,8 @@
-[]
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.rupel.twa",
+        "sha256_cert_fingerprints": ["51:B9:CC:1E:AF:12:16:83:77:2A:BF:C2:5F:4C:0E:9E:39:06:6D:AA:D0:E9:48:0D:FB:75:EA:13:2C:FB:70:B4"]
+      }
+    }]
