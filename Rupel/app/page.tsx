@@ -413,6 +413,14 @@ const t = {
     stUserMismatch: 'Navê bikarhêner rast nîne.',
     stWelcomeBack: 'Bi xêr hatî vegerê!',
     stNotReady: 'Ev taybetî hîn nehatiye çalak kirin.',
+    inviteFriends: 'Hevalên xwe vexwîne',
+    inviteMsg: 'Were Rûpelê — tora civakî ya kurdî!',
+    inviteCopied: 'Lînk hat kopîkirin',
+    inviteEmpty: 'Bi vexwendina hevalan dest pê bike',
+    inviteStepHint: 'Rûpel bi hevalan xweştir e. Lînka xwe parve bike.',
+    inviteShare: 'Parve bike',
+    inviteSkip: 'Derbas bike',
+    invitedBy: '{name} tu vexwendî Rûpelê',
     stPassCur: 'Şîfreya heyî',
     stPassWrong: 'Şîfreya heyî şaş e.',
     stForgot: 'Şîfre ji bîr kir?',
@@ -705,6 +713,14 @@ const t = {
     stUserMismatch: 'ناوی بەکارهێنەر ڕاست نییە.',
     stWelcomeBack: 'بەخێربێیتەوە!',
     stNotReady: 'ئەم تایبەتمەندییە هێشتا چالاک نەکراوە.',
+    inviteFriends: 'هاوڕێیانت بانگهێشت بکە',
+    inviteMsg: 'وەرە ڕووپەڵ — تۆڕی کۆمەڵایەتیی کوردی!',
+    inviteCopied: 'بەستەر کۆپی کرا',
+    inviteEmpty: 'بە بانگهێشتکردنی هاوڕێیان دەست پێ بکە',
+    inviteStepHint: 'ڕووپەڵ لەگەڵ هاوڕێیان خۆشترە. بەستەرەکەت بەش بکە.',
+    inviteShare: 'بەشی بکە',
+    inviteSkip: 'تێپەڕە',
+    invitedBy: '{name} بانگهێشتی کردوویت بۆ ڕووپەڵ',
     stPassCur: 'وشەی نهێنیی ئێستا',
     stPassWrong: 'وشەی نهێنیی ئێستا هەڵەیە.',
     stForgot: 'وشەی نهێنیت لەبیرچووە؟',
@@ -2568,6 +2584,24 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setShowSearchModal(false);
   }, [viewedAuthor, activeSection]);
 
+  const [refHandle, setRefHandle] = useState('');
+  const [refDismissed, setRefDismissed] = useState(false);
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteModalHandle, setInviteModalHandle] = useState('');
+  // remember who invited this visitor (?ref=username)
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const r = (sp.get('ref') || '').trim().toLowerCase().replace(/^@+/, '');
+      if (r && /^[a-z0-9_.-]{1,40}$/.test(r)) localStorage.setItem('rupel_ref', r);
+      const saved = localStorage.getItem('rupel_ref') || '';
+      if (saved) {
+        setRefHandle(saved);
+        if (localStorage.getItem('rupel_ref_dismissed') === saved) setRefDismissed(true);
+      }
+    } catch {}
+  }, []);
+
   if (!mounted) return null;
 
   const dict = t[lang];
@@ -2725,6 +2759,28 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
   };
 
+  const buildInviteLink = (h?: string) => {
+    const base = window.location.origin;
+    const c = String(h || '').replace(/^@+/, '');
+    return c ? `${base}/?ref=${encodeURIComponent(c)}` : base;
+  };
+  const shareInvite = async (h?: string) => {
+    const url = buildInviteLink(h);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Rûpel', text: dict.inviteMsg, url });
+        return;
+      }
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setToastMsg(dict.inviteCopied);
+    } catch {
+      setToastMsg(url);
+    }
+  };
   const handleToggleFollow = async (targetHandleRaw: string, targetUserId?: string) => {
     if (!user) {
       setShowAuthModal(true);
@@ -2836,6 +2892,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         setUsername('');
         setRegStep(1);
         setRegInterests([]);
+        setInviteModalHandle(cleanUsername);
+        setShowInviteModal(true);
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({
@@ -4917,6 +4975,22 @@ aria-label={dict.searchPlaceholder}
                         {bookmarkedPosts.length}
                       </span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sbClose();
+                        if (!user) {
+                          setShowAuthModal(true);
+                          return;
+                        }
+                        shareInvite(myHandle);
+                      }}
+                      className={sbRow}
+                    >
+                      <Share2 className="w-5 h-5" style={{ color: '#8b5cf6' }} />
+                      <span className="flex-1 truncate">{dict.inviteFriends}</span>
+                    </button>
                   </nav>
 
                   <div className="my-3 border-t border-gray-800" />
@@ -5246,6 +5320,37 @@ aria-label={dict.searchPlaceholder}
                 })}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {showInviteModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl text-center space-y-3">
+            <div className="mx-auto w-14 h-14 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center">
+              <Share2 className="w-6 h-6 text-amber-400" />
+            </div>
+            <h2 className="text-lg font-bold text-white">{dict.inviteFriends}</h2>
+            <p className="text-sm text-gray-300">{dict.inviteStepHint}</p>
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowInviteModal(false)}
+                className="py-3 rounded-full border border-gray-700 text-sm font-semibold text-gray-200 hover:bg-gray-800 transition"
+              >
+                {dict.inviteSkip}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await shareInvite(inviteModalHandle);
+                  setShowInviteModal(false);
+                }}
+                className="py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-gray-950 text-sm font-semibold transition"
+              >
+                {dict.inviteShare}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -6101,6 +6206,54 @@ aria-label={dict.searchPlaceholder}
               )}
             </div>
 
+            {(() => {
+              if (!refHandle || refDismissed) return null;
+              const rp: any = visibleProfiles.find((x: any) => String(x.username || '').toLowerCase() === refHandle);
+              if (!rp || (user && String(rp.id) === String(user.id))) return null;
+              const rh = '@' + String(rp.username).toLowerCase();
+              const already = follows.some(
+                (f: any) =>
+                  String(f.follower_handle || '').toLowerCase() === String(myHandle || '').toLowerCase() &&
+                  String(f.following_handle || '').toLowerCase() === rh
+              );
+              if (user && already) return null;
+              const nm = rp.full_name || rh;
+              return (
+                <div className="bg-amber-500/10 border border-amber-500/40 rounded-2xl p-3 mb-3 flex items-center gap-3">
+                  <p dir="auto" className="flex-1 text-sm text-gray-200 min-w-0">
+                    {dict.invitedBy.replace('{name}', nm)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!user) {
+                        setIsRegisterMode(true);
+                        setShowAuthModal(true);
+                      } else {
+                        handleToggleFollow(rh, rp.id);
+                      }
+                    }}
+                    className="shrink-0 px-4 h-9 rounded-full bg-amber-500 text-gray-950 text-sm font-semibold hover:bg-amber-400 transition"
+                  >
+                    {dict.followBtn}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="close"
+                    onClick={() => {
+                      setRefDismissed(true);
+                      try {
+                        localStorage.setItem('rupel_ref_dismissed', refHandle);
+                      } catch {}
+                    }}
+                    className="shrink-0 text-gray-400 hover:text-white"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })()}
+
             {filteredPosts.length === 0 ? (
               <div className="bg-gray-900/50 border border-gray-800 rounded-2xl p-8 text-center text-sm text-gray-400">
                 {selectedTag || searchQuery
@@ -6108,6 +6261,18 @@ aria-label={dict.searchPlaceholder}
                   : feedMode === 'following'
                     ? dict.noFollowingPosts
                     : dict.noPosts}
+                {user && !selectedTag && !searchQuery && (
+                  <div className="mt-4">
+                    <p className="text-xs text-gray-400 mb-2">{dict.inviteEmpty}</p>
+                    <button
+                      type="button"
+                      onClick={() => shareInvite(myHandle)}
+                      className="px-5 h-10 rounded-full bg-amber-500 text-gray-950 text-sm font-semibold hover:bg-amber-400 transition"
+                    >
+                      {dict.inviteFriends}
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div>
@@ -6123,6 +6288,8 @@ aria-label={dict.searchPlaceholder}
                         currentUserId={user.id}
                         myHandle={myHandle}
                         onFollow={(handle, id) => handleToggleFollow(handle, id)}
+                        onInvite={() => shareInvite(myHandle)}
+                        inviteLabel={dict.inviteFriends}
                         onOpenProfile={(handle, name) => openHandleProfile(handle, name)}
                       
               limit={SUGGESTED_LIMITS.feed}
@@ -6492,6 +6659,8 @@ aria-label={dict.searchPlaceholder}
                             myHandle={myHandle}
                             excludeIds={vaId ? [vaId] : []}
                             onFollow={(handle, id) => handleToggleFollow(handle, id)}
+                        onInvite={() => shareInvite(myHandle)}
+                        inviteLabel={dict.inviteFriends}
                             onOpenProfile={(handle, name) => openHandleProfile(handle, name)}
                             limit={SUGGESTED_LIMITS.profile}
                           />
@@ -7853,6 +8022,8 @@ aria-label={dict.searchPlaceholder}
               currentUserId={user.id}
               myHandle={myHandle}
               onFollow={(handle, id) => handleToggleFollow(handle, id)}
+                        onInvite={() => shareInvite(myHandle)}
+                        inviteLabel={dict.inviteFriends}
               onOpenProfile={(handle, name) => {
                 setShowSuggestedModal(false);
                 openHandleProfile(handle, name);
