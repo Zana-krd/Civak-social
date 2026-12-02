@@ -39,7 +39,7 @@ export default function AppPage() {
           </div>
           <div style={dim} aria-disabled="true">
             <Apple size={34} />
-            <p style={name}>iPhone</p>
+            <p style={name}>iOS</p>
             <p style={soon}>Zû tê · بەم زووانە</p>
           </div>
           <div style={dim} aria-disabled="true">
@@ -56,7 +56,7 @@ export default function AppPage() {
 
           {[
             { title: 'Android · Windows', steps: ['Chrome', '⋮', 'Install app'] },
-            { title: 'iPhone · iPad', steps: ['Safari', 'Share ⎙', 'Add to Home Screen'] },
+            { title: 'iOS', steps: ['Safari', 'Share ⎙', 'Add to Home Screen'] },
           ].map((g) => (
             <div key={g.title} style={{ background: '#F9FAFB', border: '1px solid #f3f4f6', borderRadius: 12, padding: 14, marginTop: 10 }} dir="ltr">
               <p style={{ fontWeight: 700, fontSize: 14, margin: '0 0 10px' }}>{g.title}</p>
