@@ -99,6 +99,16 @@ function alternates(html: string, base: string): string[] {
   return out;
 }
 
+// Which script a text is written in: Arabic-script (Soranî) or Latin (Kurmancî). null when unclear.
+export function scriptOf(text: string): 'ar' | 'lat' | null {
+  const ar = (text.match(/[\u0600-\u06FF\u0750-\u077F]/g) || []).length;
+  const lat = (text.match(/[A-Za-z\u00C0-\u024F]/g) || []).length;
+  if (ar + lat < 6) return null;
+  if (ar >= lat * 2) return 'ar';
+  if (lat >= ar * 2) return 'lat';
+  return null;
+}
+
 const COMMON = ['/rss.xml', '/feed', '/feed.xml', '/rss', '/sitemap-news.xml', '/news-sitemap.xml', '/sitemap_news.xml', '/sitemap.xml'];
 
 // Take any address (a feed, a sitemap, or just the site's home page) and return recent articles.
@@ -115,11 +125,20 @@ export async function loadFeed(input: string): Promise<FeedResult> {
   };
   const origin = start.origin;
   const candidates: string[] = [];
+  // A site address with a path (e.g. /kurmanci, /kmr) means "only this section": a site-wide sitemap is then narrowed to it.
+  const prefix = start.pathname.replace(/\/+$/, '');
+  const scope = (kind: string, items: NewsItem[]): NewsItem[] => {
+    if (kind !== 'sitemap' || prefix.length < 2) return items;
+    const pre = prefix.toLowerCase() + '/';
+    return items.filter((i) => {
+      try { return (new URL(i.link).pathname.toLowerCase() + '/').startsWith(pre); } catch { return false; }
+    });
+  };
 
   const first = await get(start.toString());
   if (first) {
     const p = parseXml(first.text, first.finalUrl);
-    if (p && p.kind !== 'index') return await finish(start.toString(), p.kind, p.items);
+    if (p && p.kind !== 'index') return await finish(start.toString(), p.kind, scope(p.kind, p.items));
     if (p && p.kind === 'index') candidates.push(...p.locs);
     else candidates.push(...alternates(first.text, first.finalUrl));
   }
@@ -142,15 +161,22 @@ export async function loadFeed(input: string): Promise<FeedResult> {
     const p = parseXml(r.text, r.finalUrl);
     if (!p) continue;
     if (p.kind === 'index') {
-      const kids = [...p.locs].sort((a, b) => Number(/news/i.test(b)) - Number(/news/i.test(a))).slice(0, 2);
+      const seg = prefix.split('/').filter(Boolean)[0] || '';
+      const rank = (u: string) => (seg && u.toLowerCase().includes(seg.toLowerCase()) ? 2 : 0) + (/news/i.test(u) ? 1 : 0);
+      const kids = [...p.locs].sort((a, b) => rank(b) - rank(a)).slice(0, prefix ? 4 : 2);
       for (const k of kids) {
         const rr = await get(k);
         const pp = rr ? parseXml(rr.text, rr.finalUrl) : null;
-        if (pp && pp.kind !== 'index') return await finish(k, pp.kind, pp.items);
+        if (pp && pp.kind !== 'index') {
+          const sc = scope(pp.kind, pp.items);
+          if (sc.length) return await finish(k, pp.kind, sc);
+        }
       }
       continue;
     }
-    return await finish(c, p.kind, p.items);
+    const sc = scope(p.kind, p.items);
+    if (!sc.length) continue;
+    return await finish(c, p.kind, sc);
   }
   throw Object.assign(new Error('no_feed'), { tried });
 

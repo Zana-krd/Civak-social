@@ -1,7 +1,7 @@
 // Automatic news posting (server side only). Reads every active source, and posts the newest unseen articles
 // from its official account. Needs a Supabase client made with the service role key.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { loadFeed } from './newsFeed';
+import { loadFeed, scriptOf } from './newsFeed';
 
 const MAX_AGE_MS = 48 * 3600 * 1000; // never post old news
 const FIRST_RUN_MAX = 2; // the very first run of a source posts only a few, so the feed is not flooded
@@ -23,9 +23,13 @@ export async function runSources(admin: SupabaseClient, onlyId?: string): Promis
       const handle = '@' + String((prof.data as any).username).replace(/^@+/, '');
       const name = (prof.data as any).full_name || (prof.data as any).username;
 
+      // The account's script decides which titles it accepts: a Latin name (Rûpel Nûçe) is Kurmancî, an Arabic-script name is Soranî.
+      const acctScript: 'ar' | 'lat' = /[\u0600-\u06FF]/.test(String(name)) ? 'ar' : 'lat';
       const feed = await loadFeed(s.url);
       const limit = s.last_run ? Number(s.max_per_run) || 1 : Math.min(FIRST_RUN_MAX, Number(s.max_per_run) || 1);
       const fresh = feed.items.filter((i) => {
+        const sc = scriptOf(i.title);
+        if (sc && sc !== acctScript) { rep.skipped++; return false; } // wrong language for this account
         const t = Date.parse(i.date || '');
         return !Number.isFinite(t) || Date.now() - t < MAX_AGE_MS;
       });
