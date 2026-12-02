@@ -89,6 +89,26 @@ export default function WaitlistTab() {
     if (r.error) setError(r.error.message); else load();
   };
 
+  const unaccept = async (id: string) => {
+    const r = await supabase.rpc('admin_waitlist_unaccept', { p_id: id });
+    if (r.error) setError(r.error.message); else { setMsg('أُعيد إلى قائمة الانتظار.'); load(); }
+  };
+
+  const resend = async (x: W) => {
+    setMsg(''); setError('');
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch('/api/waitlist-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
+        body: JSON.stringify({ items: [{ email: x.email, lang: x.lang }] }),
+      });
+      const j = await res.json();
+      if (j.ok && j.sent) setMsg(`أُرسل البريد إلى ${x.email}.`);
+      else setError(`لم يُرسل: ${j.reason || (j.error === 'not_configured' ? 'المتغيّران RESEND_API_KEY أو RESEND_FROM غير مقروءين' : j.error) || 'خطأ غير معروف'}`);
+    } catch { setError('تعذّر الاتصال بخدمة البريد.'); }
+  };
+
   const waiting = wl.filter((x) => x.status === 'waiting');
   const accepted = wl.filter((x) => x.status === 'accepted');
 
@@ -159,10 +179,13 @@ export default function WaitlistTab() {
             <summary className="text-sm font-semibold cursor-pointer">المقبولون ({accepted.length})</summary>
             <div className="mt-2 space-y-1">
               {accepted.map((x) => (
-                <div key={x.id} className="flex items-center gap-2 text-sm border border-gray-100 rounded-xl p-2">
+                <div key={x.id} className="flex flex-wrap items-center gap-2 text-sm border border-gray-100 rounded-xl p-2">
                   <span className="flex-1 truncate" dir="ltr">{x.email}</span>
                   {x.batch && <Badge>{x.batch}</Badge>}
                   <span className="text-xs text-gray-500">{fmtDate(x.accepted_at)}</span>
+                  <Btn onClick={() => resend(x)}>إعادة إرسال</Btn>
+                  <Btn onClick={() => unaccept(x.id)}>إرجاع للانتظار</Btn>
+                  <button type="button" className="text-red-600 text-xs" onClick={() => del(x.id)}>حذف</button>
                 </div>
               ))}
             </div>
