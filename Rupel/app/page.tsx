@@ -468,6 +468,8 @@ const t = {
     stApp: 'Application',
     stAppHint: 'Rûpelê wekî Application saz bike',
     stAppOpen: 'Veke',
+    stHelp: 'Alîkarî',
+    stHelpHint: 'Pirsên pir tên pirsîn û pêwendî',
     stDeactivate: 'Hejmara min demkî veşêre',
     stDeactivateHint: 'Post û rûpela te ji kesî re nayên nîşandan. Dema vegerî, her tişt wekî xwe ye.',
     stDuration: 'Ji bo çend roj?',
@@ -780,6 +782,8 @@ const t = {
     stApp: 'Application',
     stAppHint: 'ڕووپەڵ وەک Application دابمەزرێنە',
     stAppOpen: 'بیکەرەوە',
+    stHelp: 'یارمەتی',
+    stHelpHint: 'پرسیارە باوەکان و پەیوەندی',
     stDeactivate: 'هەژمارەکەم بۆ ماوەیەک بشارەوە',
     stDeactivateHint: 'پۆست و ڕووپەڵەکەت بۆ کەس نیشان نادرێت. کاتێک دەگەڕێیتەوە هەموو شتێک وەک خۆیەتی.',
     stDuration: 'بۆ چەند ڕۆژ؟',
@@ -7424,6 +7428,14 @@ aria-label={dict.searchPlaceholder}
                     {row('app', dict.stApp, dict.stAppHint, (
                       <a
                         href="/app"
+                        className="px-3.5 h-9 inline-flex items-center rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
+                      >
+                        {dict.stAppOpen}
+                      </a>
+                    ))}
+                    {row('help', dict.stHelp, dict.stHelpHint, (
+                      <a
+                        href="/help"
                         className="px-3.5 h-9 inline-flex items-center rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
                       >
                         {dict.stAppOpen}
