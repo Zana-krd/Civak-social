@@ -40,6 +40,7 @@ type Props = {
   onFollow: (handle: string, userId: string) => void;
   onOpenProfile: (handle: string, name: string) => void;
   onInvite?: () => void;
+  layout?: 'cards' | 'list';
   inviteLabel?: string;
   getTier?: (userId: string, handle: string) => string;
 };
@@ -59,6 +60,7 @@ export default function SuggestedUsersCard({
   onOpenProfile,
   onInvite,
   inviteLabel,
+  layout = 'cards',
   getTier,
 }: Props) {
   const myKey = norm(myHandle);
@@ -166,6 +168,80 @@ export default function SuggestedUsersCard({
       </span>
     );
   };
+
+  if (layout === 'list') {
+    return (
+      <section className="space-y-1">
+        <div className="flex items-center gap-2 pb-1">
+          <span aria-hidden="true">✨</span>
+          <h3 className="text-base font-extrabold text-white">{dict.suggestedTitle}</h3>
+        </div>
+        <ul className="divide-y divide-gray-800">
+          {shown.map((p) => {
+            const handle = `@${norm(p.username)}`;
+            const name = p.full_name || norm(p.username);
+            const following =
+              followedIds.has(p.id) || followedHandles.has(norm(p.username));
+            const mutual = mutualCounts.get(p.id) || 0;
+            const sub =
+              mutual > 0
+                ? dict.suggestedMutual.replace('{count}', String(mutual))
+                : '';
+            return (
+              <li key={p.id} className="flex items-center gap-3 py-3">
+                <button
+                  type="button"
+                  onClick={() => onOpenProfile(handle, name)}
+                  className="flex items-center gap-3 min-w-0 flex-1 text-start"
+                >
+                  <div className="w-14 h-14 bg-amber-500/15 border border-amber-500/40 rounded-full flex items-center justify-center text-lg font-bold text-amber-400 overflow-hidden shrink-0">
+                    {p.avatar_url ? (
+                      <img src={p.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{name.charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p dir="auto" className="text-base font-bold text-white truncate">{name}</p>
+                    <p dir="auto" className="text-sm text-gray-400 truncate">{handle}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <TierPill tier={tierOf(p)} />
+                      {sub && (
+                        <span dir="auto" className="text-[11px] text-gray-500">{sub}</span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onFollow(handle, p.id)}
+                  aria-pressed={following}
+                  className={`shrink-0 px-5 h-10 rounded-full text-sm font-semibold transition ${
+                    following
+                      ? 'bg-gray-800 text-amber-400 border border-amber-500/40 hover:bg-gray-700'
+                      : 'bg-amber-500 text-gray-950 hover:bg-amber-400'
+                  }`}
+                >
+                  {following ? dict.followingBtn : dict.followBtn}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {onInvite && inviteLabel && (
+          <div className="pt-3">
+            <button
+              type="button"
+              onClick={onInvite}
+              className="w-full py-2.5 rounded-full border border-amber-500/40 text-sm font-semibold text-amber-400 hover:bg-gray-800 transition"
+            >
+              {inviteLabel}
+            </button>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   if (asList) {
     return (

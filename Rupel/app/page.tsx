@@ -8003,8 +8003,8 @@ aria-label={dict.searchPlaceholder}
       {/* Suggested Users Modal */}
       {showSuggestedModal && user && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-gray-900 border border-gray-800 rounded-2xl p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-gray-800 pb-2">
+          <div className="w-full max-w-lg max-h-[85vh] overflow-y-auto bg-gray-900 border border-gray-800 rounded-2xl p-4 space-y-3">
+            <div className="sticky -top-4 -mx-4 -mt-4 px-4 pt-4 flex items-center justify-between border-b border-gray-800 pb-2 bg-gray-900 z-10">
               <span className="text-sm font-bold text-amber-400">{dict.exploreNav}</span>
               <button
                 type="button"
@@ -8029,7 +8029,8 @@ aria-label={dict.searchPlaceholder}
                 openHandleProfile(handle, name);
               }}
             
-              limit={SUGGESTED_LIMITS.feed}
+              layout="list"
+              limit={30}
             />
           </div>
         </div>
