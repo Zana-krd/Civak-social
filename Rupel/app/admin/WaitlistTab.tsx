@@ -79,7 +79,7 @@ export default function WaitlistTab() {
       });
       const j = await res.json();
       if (j.ok) note += ` أُرسل بريد لـ ${j.sent}` + (j.failed?.length ? `، وفشل: ${j.failed.join(', ')} (السبب: ${j.reason || 'غير معروف'})` : '.');
-      else { note += ` لم يُرسل بريد تلقائي (${j.error === 'not_configured' ? 'المتغيّران RESEND_API_KEY أو RESEND_FROM غير مقروءين: تأكد من الاسم وأعد النشر' : j.error || 'خطأ غير معروف'}): انسخ العناوين وأبلغهم بنفسك.`; setCopyBox(items.map((x) => x.email).join('\n')); }
+      else { note += ` لم يُرسل بريد تلقائي (${j.error === 'not_configured' ? `المتغيّرات الناقصة في Vercel: ${(j.missing || []).join(', ')}. صحّح الاسم وأعد النشر` : j.error || 'خطأ غير معروف'}): انسخ العناوين وأبلغهم بنفسك.`; setCopyBox(items.map((x) => x.email).join('\n')); }
     } catch { setCopyBox(items.map((x) => x.email).join('\n')); }
     setBusy(false); setMsg(note); load();
   };
@@ -105,7 +105,7 @@ export default function WaitlistTab() {
       });
       const j = await res.json();
       if (j.ok && j.sent) setMsg(`أُرسل البريد إلى ${x.email}.`);
-      else setError(`لم يُرسل: ${j.reason || (j.error === 'not_configured' ? 'المتغيّران RESEND_API_KEY أو RESEND_FROM غير مقروءين' : j.error) || 'خطأ غير معروف'}`);
+      else setError(`لم يُرسل: ${j.reason || (j.error === 'not_configured' ? `المتغيّرات الناقصة في Vercel: ${(j.missing || []).join(', ')}` : j.error) || 'خطأ غير معروف'}`);
     } catch { setError('تعذّر الاتصال بخدمة البريد.'); }
   };
 
