@@ -462,6 +462,11 @@ const t = {
     stNFollow: 'Şopînerên nû',
     stNPush: 'Agahdariya li ser amûrê',
     stSoon: 'Zû tê',
+    pushBannerTitle: 'Dixwazî dema kesek hez dike, bersiv dide an te dişopîne agahdarî were?',
+    pushBannerYes: 'Çalak bike',
+    pushBannerLater: 'Ne niha',
+    iosHintTitle: 'Ji bo wergirtina agahdariyan, Rûpelê li Dîmena Serekî zêde bike.',
+    iosHintSteps: 'Share ⎙ → Add to Home Screen',
     stPushBlocked: 'Hatiye astengkirin',
     stPushDenied: 'Di mîhengên geroka xwe de destûra agahdariyan veke.',
     stNWhat: 'Kîjan agahdarî',
@@ -778,6 +783,11 @@ const t = {
     stNFollow: 'شوێنکەوتووی نوێ',
     stNPush: 'ئاگادارکردنەوە لەسەر ئامێر',
     stSoon: 'بەم زووانە',
+    pushBannerTitle: 'دەتەوێت کاتێک کەسێک بەدڵی بوو، وەڵامی دایتەوە یان شوێنت کەوت ئاگادارت بکەینەوە؟',
+    pushBannerYes: 'چالاک بکە',
+    pushBannerLater: 'ئێستا نا',
+    iosHintTitle: 'بۆ وەرگرتنی ئاگادارکردنەوە، ڕووپەڵ بخەرە سەر شاشەی سەرەکی.',
+    iosHintSteps: 'Share ⎙ → Add to Home Screen',
     stPushBlocked: 'ڕێگەپێنەدراوە',
     stPushDenied: 'لە ڕێکخستنی وێبگەڕەکەت مۆڵەتی ئاگادارکردنەوە بدە.',
     stNWhat: 'کام ئاگادارکردنەوە',
@@ -1732,6 +1742,38 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       .then((sub) => setPushState(sub && Notification.permission === 'granted' ? 'on' : 'off'))
       .catch(() => {});
   }, [VAPID_PUB, user?.id]);
+  const [pushBanner, setPushBanner] = useState<'none' | 'enable' | 'ios'>('none');
+  const dismissPushBanner = (kind: 'enable' | 'ios') => {
+    setPushBanner('none');
+    try {
+      const k = 'rupel_pushbanner_' + kind;
+      const n = Number(localStorage.getItem(k + '_n') || '0') + 1;
+      localStorage.setItem(k + '_n', String(n));
+      localStorage.setItem(k + '_t', String(Date.now()));
+    } catch {}
+  };
+  useEffect(() => {
+    if (typeof window === 'undefined' || !user?.id) return;
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+    const standalone = (navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    let kind: 'enable' | 'ios' | null = null;
+    if (isIOS && !standalone) kind = 'ios';
+    else if (pushState === 'off') kind = 'enable';
+    if (!kind) {
+      setPushBanner('none');
+      return;
+    }
+    try {
+      const n = Number(localStorage.getItem('rupel_pushbanner_' + kind + '_n') || '0');
+      const t = Number(localStorage.getItem('rupel_pushbanner_' + kind + '_t') || '0');
+      // show at most twice in total, at least 7 days apart
+      if (n >= 2 || (n >= 1 && Date.now() - t < 7 * 24 * 3600 * 1000)) return;
+    } catch {}
+    const k = kind;
+    const timer = setTimeout(() => setPushBanner(k), 10000);
+    return () => clearTimeout(timer);
+  }, [user?.id, pushState]);
   const togglePush = async (want: boolean) => {
     if (!user?.id || pushState === 'busy') return;
     setPushState('busy');
@@ -5622,6 +5664,38 @@ aria-label={dict.searchPlaceholder}
                 {unBusy ? '...' : dict.stUsernameChange}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {pushBanner !== 'none' && (
+        <div className="fixed bottom-20 inset-x-3 sm:left-auto sm:right-4 sm:max-w-sm z-50 bg-gray-900 border border-amber-500/40 rounded-2xl p-4 shadow-2xl space-y-3">
+          <p className="text-sm text-white leading-relaxed">
+            {pushBanner === 'ios' ? dict.iosHintTitle : dict.pushBannerTitle}
+          </p>
+          {pushBanner === 'ios' && (
+            <p className="text-xs text-gray-400" dir="ltr">{dict.iosHintSteps}</p>
+          )}
+          <div className="flex gap-2 justify-end">
+            <button
+              type="button"
+              onClick={() => dismissPushBanner(pushBanner === 'ios' ? 'ios' : 'enable')}
+              className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-gray-300 hover:bg-gray-700 transition"
+            >
+              {dict.pushBannerLater}
+            </button>
+            {pushBanner === 'enable' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPushBanner('none');
+                  togglePush(true);
+                }}
+                className="px-4 h-9 rounded-full bg-amber-400 text-gray-900 text-xs font-bold hover:bg-amber-300 transition"
+              >
+                {dict.pushBannerYes}
+              </button>
+            )}
           </div>
         </div>
       )}

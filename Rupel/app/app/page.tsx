@@ -30,6 +30,16 @@ export default function AppPage() {
         </section>
 
         <section style={box}>
+          <h2 style={h2}>iPhone · iPad</h2>
+          <p style={{ marginBottom: 6 }}><span style={tag}>Kurmancî</span></p>
+          <p style={{ marginBottom: 16 }} dir="ltr">Safari → Share (⎙) → <b>Add to Home Screen</b></p>
+          <p style={{ marginBottom: 6 }}><span style={tag}>سۆرانی</span></p>
+          <p dir="rtl">
+            Safari ← <bdi>Share (⎙)</bdi> ← <bdi><b>Add to Home Screen</b></bdi>
+          </p>
+        </section>
+
+        <section style={box}>
           <h2 style={h2}>Chrome</h2>
           <p style={{ marginBottom: 6 }}><span style={tag}>Kurmancî</span></p>
           <p style={{ marginBottom: 16 }} dir="ltr">Menu (⋮) → <b>Install app</b></p>
