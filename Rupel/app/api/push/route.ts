@@ -5,8 +5,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { sendPush } from '../../../lib/webpush';
 
-export const runtime = 'nodejs';
-
 const TEXT: Record<string, Record<string, string>> = {
   ku: {
     like: 'ji postê te hez kir',
