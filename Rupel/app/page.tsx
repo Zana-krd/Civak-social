@@ -79,6 +79,7 @@ type Prefs = {
   nComment: boolean;
   nRepost: boolean;
   nFollow: boolean;
+  nMention: boolean;
 };
 const DEFAULT_PREFS: Prefs = {
   interests: [],
@@ -92,6 +93,7 @@ const DEFAULT_PREFS: Prefs = {
   nComment: true,
   nRepost: true,
   nFollow: true,
+  nMention: true,
 };
 const PcToggle = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) => (
   <button
@@ -144,7 +146,7 @@ interface CommentItem {
 
 interface NotificationItem {
   id: string;
-  type: 'like' | 'comment' | 'repost' | 'follow';
+  type: 'like' | 'comment' | 'repost' | 'follow' | 'mention';
   actorHandle: string;
   targetHandle: string;
   postId?: number;
@@ -421,6 +423,18 @@ const t = {
     inviteShare: 'Parve bike',
     inviteSkip: 'Derbas bike',
     invitedBy: '{name} tu vexwendî Rûpelê',
+    notifMention: 'behsa te kir',
+    stNMention: 'Behskirin (@)',
+    stUsername: 'Navê bikarhêner',
+    stUsernameHint: 'Tu dikarî her 30 rojan carekê biguherînî.',
+    stUsernameNew: 'Navê nû',
+    stUsernameRules: 'Tenê tîpên latînî, jimar, _ û . (3 heta 20)',
+    stUsernameTaken: 'Ev nav hatiye girtin.',
+    stUsernameInvalid: 'Nav ne derbasdar e.',
+    stUsernameSame: 'Ev navê te yê heyî ye.',
+    stUsernameSoon: 'Tu dikarî di {date} de dîsa biguherînî.',
+    stUsernameDone: 'Navê bikarhêner hat guhertin.',
+    stUsernameChange: 'Biguherîne',
     stPassCur: 'Şîfreya heyî',
     stPassWrong: 'Şîfreya heyî şaş e.',
     stForgot: 'Şîfre ji bîr kir?',
@@ -721,6 +735,18 @@ const t = {
     inviteShare: 'بەشی بکە',
     inviteSkip: 'تێپەڕە',
     invitedBy: '{name} بانگهێشتی کردوویت بۆ ڕووپەڵ',
+    notifMention: 'ئاماژەی بۆ کردیت',
+    stNMention: 'ئاماژەپێکردن (@)',
+    stUsername: 'ناوی بەکارهێنەر',
+    stUsernameHint: 'دەتوانیت هەر ٣٠ ڕۆژ جارێک بیگۆڕیت.',
+    stUsernameNew: 'ناوی نوێ',
+    stUsernameRules: 'تەنها پیتی لاتینی، ژمارە، _ و . (٣ تا ٢٠)',
+    stUsernameTaken: 'ئەم ناوە گیراوە.',
+    stUsernameInvalid: 'ناوەکە دروست نییە.',
+    stUsernameSame: 'ئەمە ناوی ئێستای خۆتە.',
+    stUsernameSoon: 'دەتوانیت لە {date} دووبارە بیگۆڕیت.',
+    stUsernameDone: 'ناوی بەکارهێنەر گۆڕدرا.',
+    stUsernameChange: 'بیگۆڕە',
     stPassCur: 'وشەی نهێنیی ئێستا',
     stPassWrong: 'وشەی نهێنیی ئێستا هەڵەیە.',
     stForgot: 'وشەی نهێنیت لەبیرچووە؟',
@@ -1631,9 +1657,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         if (n.type === 'comment' && !prefs.nComment) return false;
         if (n.type === 'repost' && !prefs.nRepost) return false;
         if (n.type === 'follow' && !prefs.nFollow) return false;
+        if (n.type === 'mention' && !prefs.nMention) return false;
         return true;
       }),
-    [rawNotifications, blockedIds, blockedMeIds, prefs.nLike, prefs.nComment, prefs.nRepost, prefs.nFollow]
+    [rawNotifications, blockedIds, blockedMeIds, prefs.nLike, prefs.nComment, prefs.nRepost, prefs.nFollow, prefs.nMention]
   );
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [notifSeenAt, setNotifSeenAt] = useState<number>(0);
@@ -2587,6 +2614,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [refHandle, setRefHandle] = useState('');
   const [refDismissed, setRefDismissed] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [unOpen, setUnOpen] = useState(false);
+  const [unNew, setUnNew] = useState('');
+  const [unBusy, setUnBusy] = useState(false);
+  const [unNext, setUnNext] = useState<string | null>(null);
   const [inviteModalHandle, setInviteModalHandle] = useState('');
   // remember who invited this visitor (?ref=username)
   useEffect(() => {
@@ -2759,6 +2790,68 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
   };
 
+  const notifyMentions = (text: string, postId: any, exclude: string[] = []) => {
+    try {
+      const clean = String(text || '').replace(/\[\[img:[^\]]*\]\]/g, ' ');
+      const found = Array.from(
+        new Set(
+          (clean.match(/@[A-Za-z0-9_.-]{2,30}/g) || []).map((x) => x.replace(/[.-]+$/, '').toLowerCase())
+        )
+      );
+      const skip = new Set([String(myHandle || '').toLowerCase(), ...exclude.map((x) => String(x || '').toLowerCase())]);
+      found
+        .filter((h) => h.length > 2 && !skip.has(h))
+        .slice(0, 5)
+        .forEach((h) =>
+          pushNotification({
+            type: 'mention',
+            actorHandle: myHandle,
+            targetHandle: h,
+            postId,
+            preview: clean.trim().slice(0, 60),
+            message: `${myHandle} mentioned you`,
+          })
+        );
+    } catch {}
+  };
+  const openUsernameChange = async () => {
+    setUnNew('');
+    setUnNext(null);
+    setUnOpen(true);
+    try {
+      const r = await supabase.rpc('username_next_change');
+      if (!r.error && r.data && new Date(String(r.data)).getTime() > Date.now()) setUnNext(String(r.data));
+    } catch {}
+  };
+  const submitUsernameChange = async () => {
+    const want = unNew.trim().toLowerCase().replace(/^@+/, '');
+    if (!/^[a-z0-9_.]{3,20}$/.test(want)) {
+      setToastMsg(dict.stUsernameInvalid);
+      return;
+    }
+    if ('@' + want === String(myHandle).toLowerCase()) {
+      setToastMsg(dict.stUsernameSame);
+      return;
+    }
+    setUnBusy(true);
+    const r = await supabase.rpc('change_username', { p_new: want });
+    setUnBusy(false);
+    if (r.error) {
+      const m = String(r.error.message || '');
+      if (/too_soon:/.test(m)) {
+        const d = (m.match(/too_soon:(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
+        setToastMsg(dict.stUsernameSoon.replace('{date}', d));
+      } else if (/taken/.test(m)) setToastMsg(dict.stUsernameTaken);
+      else if (/invalid/.test(m)) setToastMsg(dict.stUsernameInvalid);
+      else if (/same/.test(m)) setToastMsg(dict.stUsernameSame);
+      else if (/function|does not exist|schema cache/i.test(m)) setToastMsg(dict.stNotReady);
+      else setToastMsg(dict.error + m);
+      return;
+    }
+    setUnOpen(false);
+    setToastMsg(dict.stUsernameDone);
+    setTimeout(() => window.location.reload(), 1200);
+  };
   const buildInviteLink = (h?: string) => {
     const base = 'https://rupel.app';
     const c = String(h || '').replace(/^@+/, '');
@@ -3325,7 +3418,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       payloadWithImage.thread_pos = 0;
     }
 
-    let { error } = await supabase.from('posts').insert([payloadWithImage]);
+    let { data: insData, error } = await supabase.from('posts').insert([payloadWithImage]).select('id');
 
     if (error && cleanedImage) {
       const { error: fallbackError } = await supabase.from('posts').insert([
@@ -3339,6 +3432,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         },
       ]);
       error = fallbackError;
+    }
+    if (!error) {
+      const newId = Array.isArray(insData) && insData[0] ? (insData[0] as any).id : null;
+      if (newId !== null && newId !== undefined) notifyMentions(trimmedContent, newId);
     }
 
     if (!error && threadId) {
@@ -3537,6 +3634,7 @@ const handleRepost = async (post: any) => {
         preview: text.replace(/\n?\[\[img:[^\]]*\]\]/, ' 🖼️').slice(0, 60),
       });
     }
+    notifyMentions(text, postId, [targetHandle]);
 
     const { error } = await supabase.from('comments').insert([
       {
@@ -5180,7 +5278,9 @@ aria-label={dict.searchPlaceholder}
                         ? dict.notifComment
                         : n.type === 'repost'
                           ? dict.notifRepost
-                          : dict.notifFollow;
+                          : n.type === 'mention'
+                            ? dict.notifMention
+                            : dict.notifFollow;
                   const isNew = notifNewIds.has(n.id);
                   let actorH = n.actorHandle || '';
                   if (!actorH.startsWith('@')) {
@@ -5320,6 +5420,54 @@ aria-label={dict.searchPlaceholder}
                 })}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {unOpen && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-3">
+            <h2 className="text-lg font-bold text-amber-400">{dict.stUsername}</h2>
+            <p className="text-sm text-gray-300" dir="ltr">{myHandle}</p>
+            {unNext ? (
+              <p className="text-sm text-amber-500">
+                {dict.stUsernameSoon.replace('{date}', new Date(unNext).toISOString().slice(0, 10))}
+              </p>
+            ) : (
+              <>
+                <p className="text-xs text-gray-400">{dict.stUsernameNew}</p>
+                <div className="flex items-center gap-1 bg-gray-950 border border-gray-800 rounded-xl px-3 focus-within:border-amber-500" dir="ltr">
+                  <span className="text-gray-500">@</span>
+                  <input
+                    type="text"
+                    value={unNew}
+                    onChange={(e) => setUnNew(e.target.value.replace(/\s/g, '').toLowerCase())}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    maxLength={21}
+                    className="flex-1 bg-transparent py-2.5 text-sm text-white focus:outline-none"
+                  />
+                </div>
+                <p className="text-[11px] text-gray-500">{dict.stUsernameRules}</p>
+              </>
+            )}
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setUnOpen(false)}
+                className="py-3 rounded-full border border-gray-700 text-sm font-semibold text-gray-200 hover:bg-gray-800 transition"
+              >
+                {dict.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={unBusy || Boolean(unNext) || !unNew}
+                onClick={submitUsernameChange}
+                className="py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-gray-950 text-sm font-semibold transition disabled:opacity-40"
+              >
+                {unBusy ? '...' : dict.stUsernameChange}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -7089,6 +7237,15 @@ aria-label={dict.searchPlaceholder}
 
                   {head(dict.stLogin)}
                   <div className={card}>
+                    {row('uname', dict.stUsername, `${myHandle} · ${dict.stUsernameHint}`, (
+                      <button
+                        type="button"
+                        onClick={openUsernameChange}
+                        className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
+                      >
+                        {dict.stUsernameChange}
+                      </button>
+                    ))}
                     {row('email', dict.stEmail, String(user?.email || ''), null)}
                     {row('prov', dict.stProvider, null, (
                       <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-800 text-gray-300 capitalize">{provider}</span>
@@ -7423,6 +7580,7 @@ aria-label={dict.searchPlaceholder}
                     {row('nc', dict.stNComment, null, <PcToggle on={prefs.nComment} onChange={(v) => setP({ nComment: v })} label={dict.stNComment} />)}
                     {row('nr', dict.stNRepost, null, <PcToggle on={prefs.nRepost} onChange={(v) => setP({ nRepost: v })} label={dict.stNRepost} />)}
                     {row('nf', dict.stNFollow, null, <PcToggle on={prefs.nFollow} onChange={(v) => setP({ nFollow: v })} label={dict.stNFollow} />)}
+                    {row('nm', dict.stNMention, null, <PcToggle on={prefs.nMention} onChange={(v) => setP({ nMention: v })} label={dict.stNMention} />)}
                   </div>
                   {head(dict.stNHow)}
                   <div className={card}>
