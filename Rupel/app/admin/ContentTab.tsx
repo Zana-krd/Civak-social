@@ -6,8 +6,8 @@ import { Badge, Btn, Card, fmtDate, inputCls } from './ui';
 type P = { id: number; post_id: string; author_handle: string | null; content: string | null; ends_at: string; active: boolean; impressions: number };
 type C = { id: string; post_id: string | null; author_handle: string; content: string; image_url: string | null; created_at: string; extra: number };
 
-export default function ContentTab() {
-  const [kind, setKind] = useState<'post' | 'comment'>('post');
+export default function ContentTab({ initialKind = 'post' }: { initialKind?: 'post' | 'comment' }) {
+  const [kind, setKind] = useState<'post' | 'comment'>(initialKind);
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<C[]>([]);
   const [error, setError] = useState('');
@@ -29,7 +29,7 @@ export default function ContentTab() {
     if (r.error) { setError(r.error.message); return; }
     setPromos((r.data as P[]) || []);
   }, []);
-  useEffect(() => { load('post', ''); loadPromos(); }, [load, loadPromos]);
+  useEffect(() => { load(initialKind, ''); loadPromos(); }, [load, loadPromos, initialKind]);
 
   const promote = async (c: C) => {
     setBusy(true);

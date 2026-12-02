@@ -132,6 +132,7 @@ export default function AdminClient() {
   const [state, setState] = useState<'loading' | 'nosession' | 'denied' | 'ok'>('loading');
   const [tab, setTab] = useState('overview');
   const [newReports, setNewReports] = useState(0);
+  const [contentKind, setContentKind] = useState<'post' | 'comment'>('post');
 
   useEffect(() => {
     (async () => {
@@ -198,10 +199,10 @@ export default function AdminClient() {
           ))}
         </div>
 
-        {tab === 'overview' && <StatsTab />}
+        {tab === 'overview' && <StatsTab onOpen={(t, k) => { if (k) setContentKind(k); setTab(t); window.scrollTo(0, 0); }} />}
         {tab === 'reports' && <ReportsTab />}
         {tab === 'users' && <UsersTab />}
-        {tab === 'content' && <ContentTab />}
+        {tab === 'content' && <ContentTab key={contentKind} initialKind={contentKind} />}
         {tab === 'notices' && <AnnouncementsTab />}
         {tab === 'ads' && <AdsTab />}
         {tab === 'settings' && <SettingsTab />}
