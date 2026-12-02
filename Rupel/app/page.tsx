@@ -462,6 +462,8 @@ const t = {
     stNFollow: 'Şopînerên nû',
     stNPush: 'Agahdariya li ser amûrê',
     stSoon: 'Zû tê',
+    stPushBlocked: 'Hatiye astengkirin',
+    stPushDenied: 'Di mîhengên geroka xwe de destûra agahdariyan veke.',
     stNWhat: 'Kîjan agahdarî',
     stNHow: 'Çawa',
     stDanger: 'Cihê metirsîdar',
@@ -776,6 +778,8 @@ const t = {
     stNFollow: 'شوێنکەوتووی نوێ',
     stNPush: 'ئاگادارکردنەوە لەسەر ئامێر',
     stSoon: 'بەم زووانە',
+    stPushBlocked: 'ڕێگەپێنەدراوە',
+    stPushDenied: 'لە ڕێکخستنی وێبگەڕەکەت مۆڵەتی ئاگادارکردنەوە بدە.',
     stNWhat: 'کام ئاگادارکردنەوە',
     stNHow: 'چۆن',
     stDanger: 'ناوچەی مەترسیدار',
@@ -1705,6 +1709,60 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [prefsPage, setPrefsPage] = useState<'account' | 'content' | 'bijare' | 'notifs'>('account');
   const [prefsLoaded, setPrefsLoaded] = useState(false);
+  const [pushState, setPushState] = useState<'unsupported' | 'off' | 'on' | 'denied' | 'busy'>('off');
+  const VAPID_PUB = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
+  const urlB64ToBytes = (b64: string) => {
+    const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  };
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!VAPID_PUB || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      setPushState('unsupported');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      setPushState('denied');
+      return;
+    }
+    navigator.serviceWorker
+      .getRegistration('/sw.js')
+      .then((reg) => reg?.pushManager.getSubscription())
+      .then((sub) => setPushState(sub && Notification.permission === 'granted' ? 'on' : 'off'))
+      .catch(() => {});
+  }, [VAPID_PUB, user?.id]);
+  const togglePush = async (want: boolean) => {
+    if (!user?.id || pushState === 'busy') return;
+    setPushState('busy');
+    try {
+      const reg = (await navigator.serviceWorker.getRegistration('/sw.js')) || (await navigator.serviceWorker.register('/sw.js'));
+      await navigator.serviceWorker.ready;
+      const existing = await reg.pushManager.getSubscription();
+      if (!want) {
+        if (existing) {
+          await supabase.from('push_subscriptions').delete().eq('endpoint', existing.endpoint);
+          await existing.unsubscribe();
+        }
+        setPushState('off');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        setPushState(perm === 'denied' ? 'denied' : 'off');
+        return;
+      }
+      const sub = existing || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(VAPID_PUB) }));
+      const j: any = sub.toJSON();
+      const { error } = await supabase.from('push_subscriptions').upsert(
+        { user_id: user.id, endpoint: sub.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth, lang },
+        { onConflict: 'endpoint' }
+      );
+      setPushState(error ? 'off' : 'on');
+    } catch {
+      setPushState('off');
+    }
+  };
   const [regStep, setRegStep] = useState<1 | 2>(1);
   const [regInterests, setRegInterests] = useState<string[]>([]);
   const [dzMode, setDzMode] = useState<'none' | 'deactivate' | 'delete'>('none');
@@ -2035,6 +2093,17 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (error) {
       console.error("Notification insert failed:", error.message);
       return;
+    }
+    if (data?.id) {
+      supabase.auth.getSession().then(({ data: sess }) => {
+        const tk = sess.session?.access_token;
+        if (!tk) return;
+        fetch('/api/push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tk}` },
+          body: JSON.stringify({ notificationId: data.id }),
+        }).catch(() => {});
+      });
     }
     if (data) {
       const saved = mapDbNotification({
@@ -7688,8 +7757,14 @@ aria-label={dict.searchPlaceholder}
                   {head(dict.stNHow)}
                   <div className={card}>
                     {row('inapp', dict.notificationsTitle, null, <PcToggle on={true} onChange={() => {}} label="in-app" />)}
-                    {row('push', dict.stNPush, null, (
-                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-gray-800 text-gray-400">{dict.stSoon}</span>
+                    {row('push', dict.stNPush, pushState === 'denied' ? dict.stPushDenied : null, (
+                      pushState === 'unsupported' || pushState === 'denied' ? (
+                        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-gray-800 text-gray-400">
+                          {pushState === 'denied' ? dict.stPushBlocked : dict.stSoon}
+                        </span>
+                      ) : (
+                        <PcToggle on={pushState === 'on'} onChange={(v) => togglePush(v)} label={dict.stNPush} />
+                      )
                     ))}
                   </div>
                 </>
