@@ -1,0 +1,169 @@
+// News source helpers (server side only): find and read an RSS / Atom feed or a (news) sitemap from a site address.
+import { decodeEntities, fetchText, getPreview, parseTarget } from './linkPreview';
+
+export type NewsItem = { title: string; link: string; date: string | null; image: string; description: string };
+export type FeedResult = { feedUrl: string; kind: 'rss' | 'atom' | 'sitemap'; items: NewsItem[]; tried: string[] };
+
+const clean = (s: string | undefined, max: number): string =>
+  decodeEntities(String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ').trim().slice(0, max);
+
+function tag(block: string, name: string): string {
+  const m = block.match(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, 'i'));
+  return m ? m[1] : '';
+}
+function attr(block: string, tagName: string, attrName: string): string {
+  const m = block.match(new RegExp(`<${tagName}\\b[^>]*?\\b${attrName}\\s*=\\s*["']([^"']+)["']`, 'i'));
+  return m ? decodeEntities(m[1]) : '';
+}
+function abs(href: string, base: string): string {
+  if (!href || !href.trim()) return '';
+  try {
+    const u = new URL(decodeEntities(href.trim()), base);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : '';
+  } catch {
+    return '';
+  }
+}
+const iso = (s: string): string | null => {
+  const t = Date.parse(clean(s, 60));
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+};
+
+type Parsed = { kind: 'rss' | 'atom' | 'sitemap'; items: NewsItem[] } | { kind: 'index'; locs: string[] } | null;
+
+export function parseXml(xml: string, base: string): Parsed {
+  const head = xml.slice(0, 3000).toLowerCase();
+  if (head.includes('<sitemapindex')) {
+    const locs = (xml.match(/<sitemap\b[\s\S]*?<\/sitemap>/gi) || [])
+      .map((b) => abs(clean(tag(b, 'loc'), 600), base)).filter(Boolean);
+    return locs.length ? { kind: 'index', locs } : null;
+  }
+  if (head.includes('<urlset')) {
+    const items: NewsItem[] = [];
+    for (const b of xml.match(/<url\b[\s\S]*?<\/url>/gi) || []) {
+      const link = abs(clean(tag(b, 'loc'), 600), base);
+      if (!link) continue;
+      items.push({
+        title: clean(tag(b, 'news:title'), 200),
+        link,
+        date: iso(tag(b, 'news:publication_date') || tag(b, 'lastmod')),
+        image: abs(clean(tag(b, 'image:loc'), 600), base),
+        description: '',
+      });
+    }
+    return items.length ? { kind: 'sitemap', items } : null;
+  }
+  if (/<feed\b/.test(head) || /<entry\b/i.test(xml.slice(0, 20000))) {
+    const items: NewsItem[] = [];
+    for (const b of xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || []) {
+      const links = b.match(/<link\b[^>]*>/gi) || [];
+      const alt = links.find((l) => !/rel\s*=\s*["'](?!alternate)/i.test(l)) || links[0] || '';
+      const link = abs(attr(alt, 'link', 'href'), base);
+      if (!link) continue;
+      items.push({
+        title: clean(tag(b, 'title'), 200), link,
+        date: iso(tag(b, 'published') || tag(b, 'updated')),
+        image: abs(attr(b, 'media:thumbnail', 'url') || attr(b, 'media:content', 'url'), base),
+        description: clean(tag(b, 'summary') || tag(b, 'content'), 300),
+      });
+    }
+    return items.length ? { kind: 'atom', items } : null;
+  }
+  if (head.includes('<rss') || head.includes('<channel') || /<item\b/i.test(xml.slice(0, 20000))) {
+    const items: NewsItem[] = [];
+    for (const b of xml.match(/<item\b[\s\S]*?<\/item>/gi) || []) {
+      const link = abs(clean(tag(b, 'link') || tag(b, 'guid'), 600), base);
+      if (!link) continue;
+      const encl = /type\s*=\s*["']image/i.test(b) ? attr(b, 'enclosure', 'url') : '';
+      items.push({
+        title: clean(tag(b, 'title'), 200), link,
+        date: iso(tag(b, 'pubDate') || tag(b, 'dc:date')),
+        image: abs(attr(b, 'media:content', 'url') || attr(b, 'media:thumbnail', 'url') || encl, base),
+        description: clean(tag(b, 'description'), 300),
+      });
+    }
+    return items.length ? { kind: 'rss', items } : null;
+  }
+  return null;
+}
+
+function alternates(html: string, base: string): string[] {
+  const out: string[] = [];
+  for (const t of html.slice(0, 250_000).match(/<link\b[^>]*>/gi) || []) {
+    if (!/rel\s*=\s*["']?alternate/i.test(t)) continue;
+    if (!/type\s*=\s*["']application\/(rss|atom)\+xml/i.test(t)) continue;
+    const u = abs(attr(t, 'link', 'href'), base);
+    if (u) out.push(u);
+  }
+  return out;
+}
+
+const COMMON = ['/rss.xml', '/feed', '/feed.xml', '/rss', '/sitemap-news.xml', '/news-sitemap.xml', '/sitemap_news.xml', '/sitemap.xml'];
+
+// Take any address (a feed, a sitemap, or just the site's home page) and return recent articles.
+export async function loadFeed(input: string): Promise<FeedResult> {
+  const start = parseTarget(input.trim());
+  if (!start) throw new Error('bad_url');
+  const tried: string[] = [];
+  const seen = new Set<string>();
+  const get = async (u: string): Promise<{ text: string; finalUrl: string } | null> => {
+    if (seen.has(u)) return null;
+    seen.add(u);
+    tried.push(u);
+    try { return await fetchText(u); } catch { return null; }
+  };
+  const origin = start.origin;
+  const candidates: string[] = [];
+
+  const first = await get(start.toString());
+  if (first) {
+    const p = parseXml(first.text, first.finalUrl);
+    if (p && p.kind !== 'index') return await finish(start.toString(), p.kind, p.items);
+    if (p && p.kind === 'index') candidates.push(...p.locs);
+    else candidates.push(...alternates(first.text, first.finalUrl));
+  }
+  if (!candidates.length) {
+    const robots = await get(origin + '/robots.txt');
+    if (robots) {
+      for (const m of robots.text.matchAll(/^\s*sitemap:\s*(\S+)/gim)) {
+        const u = abs(m[1], origin);
+        if (u) candidates.push(u);
+      }
+    }
+    candidates.push(...COMMON.map((c) => origin + c));
+  }
+  // news-looking addresses first
+  candidates.sort((a, b) => Number(/news|rss|feed/i.test(b)) - Number(/news|rss|feed/i.test(a)));
+
+  for (const c of candidates.slice(0, 10)) {
+    const r = await get(c);
+    if (!r) continue;
+    const p = parseXml(r.text, r.finalUrl);
+    if (!p) continue;
+    if (p.kind === 'index') {
+      const kids = [...p.locs].sort((a, b) => Number(/news/i.test(b)) - Number(/news/i.test(a))).slice(0, 2);
+      for (const k of kids) {
+        const rr = await get(k);
+        const pp = rr ? parseXml(rr.text, rr.finalUrl) : null;
+        if (pp && pp.kind !== 'index') return await finish(k, pp.kind, pp.items);
+      }
+      continue;
+    }
+    return await finish(c, p.kind, p.items);
+  }
+  throw Object.assign(new Error('no_feed'), { tried });
+
+  async function finish(feedUrl: string, kind: 'rss' | 'atom' | 'sitemap', all: NewsItem[]): Promise<FeedResult> {
+    const items = [...all]
+      .sort((a, b) => (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0))
+      .slice(0, 20);
+    // sitemaps often carry no titles: read them from the article pages themselves
+    const need = items.filter((i) => !i.title).slice(0, 12);
+    await Promise.all(need.map(async (i) => {
+      const pv = await getPreview(i.link);
+      if (pv) { i.title = pv.title; i.image = i.image || pv.image; i.description = pv.description; }
+    }));
+    return { feedUrl, kind, items: items.filter((i) => i.title), tried };
+  }
+}

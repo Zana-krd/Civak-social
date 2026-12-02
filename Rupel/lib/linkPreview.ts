@@ -105,7 +105,7 @@ function makeLookup(isBlocked: (ip: string) => boolean) {
 
 type Raw = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
 
-function fetchOnce(u: URL, isBlocked: (ip: string) => boolean): Promise<Raw> {
+function fetchOnce(u: URL, isBlocked: (ip: string) => boolean, anyText = false): Promise<Raw> {
   return new Promise<Raw>((resolve, reject) => {
     const lib = u.protocol === 'https:' ? https : http;
     const req = lib.request(
@@ -119,7 +119,7 @@ function fetchOnce(u: URL, isBlocked: (ip: string) => boolean): Promise<Raw> {
         timeout: SOCKET_TIMEOUT_MS,
         headers: {
           'user-agent': USER_AGENT,
-          accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
+          accept: anyText ? 'application/rss+xml,application/atom+xml,application/xml,text/xml,text/html;q=0.8,*/*;q=0.1' : 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
           'accept-encoding': 'identity',
           'accept-language': 'en,ku;q=0.8,ar;q=0.6',
         },
@@ -132,7 +132,7 @@ function fetchOnce(u: URL, isBlocked: (ip: string) => boolean): Promise<Raw> {
           return;
         }
         const ct = String(res.headers['content-type'] || '').toLowerCase();
-        if (status >= 400 || !/text\/html|application\/xhtml/.test(ct)) {
+        if (status >= 400 || !(anyText ? /xml|html|text\/plain|rss|atom/ : /text\/html|application\/xhtml/).test(ct)) {
           res.destroy();
           reject(new Error('unusable response'));
           return;
@@ -157,10 +157,10 @@ function fetchOnce(u: URL, isBlocked: (ip: string) => boolean): Promise<Raw> {
   });
 }
 
-async function fetchFollowing(start: URL, isBlocked: (ip: string) => boolean): Promise<{ raw: Raw; finalUrl: URL }> {
+async function fetchFollowing(start: URL, isBlocked: (ip: string) => boolean, anyText = false): Promise<{ raw: Raw; finalUrl: URL }> {
   let current = start;
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
-    const raw = await fetchOnce(current, isBlocked);
+    const raw = await fetchOnce(current, isBlocked, anyText);
     if (raw.status >= 300 && raw.status < 400) {
       const loc = String(raw.headers.location || '');
       if (!loc) throw new Error('redirect without location');
@@ -265,4 +265,16 @@ export async function getPreview(rawUrl: string, deps: Deps = {}): Promise<Previ
   } catch {
     return null;
   }
+}
+
+// Fetch an HTML/XML/text document safely (same SSRF protection). Used for news feeds and sitemaps.
+export async function fetchText(rawUrl: string): Promise<{ text: string; finalUrl: string }> {
+  const target = parseTarget(rawUrl);
+  if (!target) throw new Error('bad_url');
+  const work = (async () => {
+    const { raw, finalUrl } = await fetchFollowing(target, isBlockedIp, true);
+    return { text: decodeBody(raw.body, String(raw.headers['content-type'] || '')), finalUrl: finalUrl.toString() };
+  })();
+  const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), TOTAL_TIMEOUT_MS));
+  return Promise.race([work, timeout]);
 }
