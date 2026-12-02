@@ -1,0 +1,148 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import { Btn, Card, Field, inputCls } from './ui';
+
+type Acc = { id: string; username: string; full_name: string };
+type Item = { title: string; link: string; date: string | null; image: string; description: string };
+
+const PRESETS: [string, string][] = [
+  ['VOA كورمانجي', 'https://www.dengeamerika.com'],
+  ['VOA سوراني', 'https://www.dengiamerika.com'],
+];
+
+async function call(body: any) {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch('/api/admin-news', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
+    body: JSON.stringify(body),
+  });
+  return res.json().catch(() => ({ error: 'bad_response' }));
+}
+
+// Pick news from a source (or paste one article link) and publish it from an official account.
+export default function NewsTab() {
+  const [accs, setAccs] = useState<Acc[]>([]);
+  const [accId, setAccId] = useState('');
+  const [src, setSrc] = useState('');
+  const [items, setItems] = useState<Item[]>([]);
+  const [sel, setSel] = useState<Record<string, boolean>>({});
+  const [info, setInfo] = useState('');
+  const [one, setOne] = useState('');
+  const [oneTitle, setOneTitle] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    supabase.rpc('admin_official_accounts').then((r) => {
+      if (!r.error && Array.isArray(r.data)) {
+        setAccs(r.data as Acc[]);
+        if ((r.data as Acc[])[0]) setAccId((r.data as Acc[])[0].id);
+      }
+    });
+  }, []);
+
+  const flash = (ok: string, err = '') => { setMsg(ok); setError(err); };
+
+  const test = async () => {
+    setBusy(true); flash('');
+    setItems([]); setSel({}); setInfo('');
+    const j = await call({ action: 'load', url: src });
+    setBusy(false);
+    if (!j.ok) {
+      const tried = Array.isArray(j.tried) && j.tried.length ? ` — جُرّبت ${j.tried.length} عناوين` : '';
+      return flash('', j.error === 'bad_url' ? 'العنوان غير صالح.' : `لم يُعثر على موجز أخبار يعمل لهذا الموقع${tried}. استخدم «نشر رابط خبر» أدناه.`);
+    }
+    setItems(j.items as Item[]);
+    setInfo(`النوع: ${j.kind} — ${j.items.length} خبراً — ${j.feedUrl}`);
+  };
+
+  const publishSelected = async () => {
+    const chosen = items.filter((i) => sel[i.link]);
+    if (!chosen.length || !accId) return;
+    setBusy(true); flash('');
+    const j = await call({ action: 'publish', accountId: accId, items: chosen.map((i) => ({ title: i.title, link: i.link })) });
+    setBusy(false);
+    if (!j.ok) return flash('', String(j.error || 'فشل النشر'));
+    setSel({});
+    flash(`نُشر ${j.published}، تُجوهل ${j.skipped} (منشورة سابقاً)${j.failed?.length ? `، فشل ${j.failed.length}: ${j.failed[0]}` : ''}.`, j.failed?.length ? 'بعض العناصر لم تُنشر.' : '');
+  };
+
+  const fillOne = async () => {
+    setBusy(true); flash('');
+    const j = await call({ action: 'preview', url: one });
+    setBusy(false);
+    if (!j.ok) return flash('', 'تعذّر قراءة هذا الرابط. اكتب العنوان بنفسك.');
+    setOneTitle(j.title || '');
+    setOne(j.link || one);
+  };
+
+  const publishOne = async () => {
+    setBusy(true); flash('');
+    const j = await call({ action: 'publish', accountId: accId, items: [{ title: oneTitle, link: one.trim() }] });
+    setBusy(false);
+    if (!j.ok) return flash('', String(j.error || 'فشل النشر'));
+    if (j.published) { setOne(''); setOneTitle(''); flash('تم النشر.'); }
+    else flash('', j.skipped ? 'هذا الرابط منشور سابقاً.' : `لم يُنشر: ${j.failed?.[0] || ''}`);
+  };
+
+  const n = items.filter((i) => sel[i.link]).length;
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <div className="space-y-3">
+          <b>الأخبار</b>
+          <Field label="النشر باسم الحساب">
+            <select className={inputCls} value={accId} onChange={(e) => setAccId(e.target.value)}>
+              {accs.map((a) => <option key={a.id} value={a.id}>{a.full_name} (@{a.username})</option>)}
+            </select>
+          </Field>
+          {msg && <p className="text-sm text-green-700">{msg}</p>}
+          {error && <p className="text-sm text-red-600">{error}</p>}
+        </div>
+      </Card>
+
+      <Card>
+        <div className="space-y-3">
+          <b>مصدر أخبار</b>
+          <p className="text-xs text-gray-500">الصق عنوان موقع أو موجز (RSS / Sitemap)، فيُكتشف الموجز تلقائياً.</p>
+          <div className="flex flex-wrap gap-2">
+            {PRESETS.map(([l, u]) => <Btn key={u} onClick={() => setSrc(u)}>{l}</Btn>)}
+          </div>
+          <input className={inputCls} dir="ltr" value={src} onChange={(e) => setSrc(e.target.value)} placeholder="https://…" />
+          <Btn kind="primary" disabled={busy || !src.trim()} onClick={test}>{busy ? 'جارٍ الفحص…' : 'اختبار المصدر وعرض الأخبار'}</Btn>
+          {info && <p className="text-xs text-gray-500 break-all" dir="ltr">{info}</p>}
+          {items.length > 0 && (
+            <div className="space-y-2">
+              {items.map((i) => (
+                <label key={i.link} className="flex gap-3 items-start p-2 rounded-xl bg-gray-50 cursor-pointer">
+                  <input type="checkbox" className="mt-1" checked={!!sel[i.link]} onChange={(e) => setSel({ ...sel, [i.link]: e.target.checked })} />
+                  {i.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={i.image} alt="" className="w-16 h-16 object-cover rounded-lg shrink-0" />}
+                  <span className="text-sm" dir="auto">
+                    {i.title}
+                    {i.date && <span className="block text-xs text-gray-400">{new Date(i.date).toLocaleDateString()}</span>}
+                  </span>
+                </label>
+              ))}
+              <Btn kind="primary" disabled={busy || !n || !accId} onClick={publishSelected}>{busy ? 'جارٍ النشر…' : `نشر المحدد (${n})`}</Btn>
+              <p className="text-xs text-gray-500">حتى 10 أخبار في المرة الواحدة. يُنشر عنوان الخبر مع رابطه، وتظهر بطاقة المعاينة تلقائياً.</p>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <Card>
+        <div className="space-y-3">
+          <b>نشر رابط خبر</b>
+          <input className={inputCls} dir="ltr" value={one} onChange={(e) => setOne(e.target.value)} placeholder="https://…" />
+          <Btn disabled={busy || !one.trim()} onClick={fillOne}>جلب العنوان</Btn>
+          <textarea className={inputCls} rows={2} dir="auto" value={oneTitle} onChange={(e) => setOneTitle(e.target.value)} placeholder="عنوان المنشور" />
+          <Btn kind="primary" disabled={busy || !one.trim() || !oneTitle.trim() || !accId} onClick={publishOne}>نشر</Btn>
+        </div>
+      </Card>
+    </div>
+  );
+}
