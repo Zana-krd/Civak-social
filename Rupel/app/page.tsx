@@ -340,6 +340,7 @@ const t = {
     pcQuote: 'Jêgirtin',
     pcTranslateSo: 'Wergerîne Soranî',
     pcTranslateKu: 'Wergerîne Kurmancî',
+    pcTranslateSoon: 'Werger niha ne amade ye, zû tê.',
     pcEditProfile: 'Profîlê biguherîne',
     pcChangeCover: 'Berge biguherîne',
     pcCoverLabel: 'Wêneyê berge',
@@ -661,6 +662,7 @@ const t = {
     pcQuote: 'وەرگیراو',
     pcTranslateSo: 'وەرگێڕان بۆ سۆرانی',
     pcTranslateKu: 'وەرگێڕان بۆ کرمانجی',
+    pcTranslateSoon: 'وەرگێڕان ئێستا بەردەست نییە، بەم زووانە.',
     pcEditProfile: 'دەستکاریکردنی پڕۆفایل',
     pcChangeCover: 'گۆڕینی وێنەی بەرگ',
     pcCoverLabel: 'وێنەی بەرگ',
@@ -4774,13 +4776,14 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         {prefs.showTranslate && editingPostId !== post.id && String(cleanPostBody || '').trim() && (
           <button
             type="button"
-            disabled
-            title="soon"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold opacity-70 cursor-not-allowed"
+            onClick={() => setToastMsg(dict.pcTranslateSoon)}
+            title={dict.pcTranslateSoon}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold opacity-70"
             style={{ color: '#6366f1' }}
           >
             <Languages className="w-4 h-4" />
             <span>{/[؀-ۿ]/.test(String(cleanPostBody || '')) ? dict.pcTranslateKu : dict.pcTranslateSo}</span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-gray-800/10 text-gray-500">{dict.stSoon}</span>
           </button>
         )}
 
