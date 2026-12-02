@@ -1,5 +1,5 @@
 begin;
-drop index if exists public.profiles_single_founder;
+drop function if exists public.admin_founder_id();
 create or replace function public.admin_set_founder(p_user uuid, p_value boolean)
 returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -12,4 +12,5 @@ begin
 end $$;
 revoke all on function public.admin_set_founder(uuid, boolean) from public;
 grant execute on function public.admin_set_founder(uuid, boolean) to authenticated;
+drop table if exists public.founder_config;
 commit;
