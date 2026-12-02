@@ -5,7 +5,7 @@ import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
 
 type U = {
   id: string; username: string; email: string; created_at: string; last_sign_in_at: string | null;
-  posts: number; comments: number; is_admin: boolean; banned: boolean; ban_until: string | null; ban_reason: string | null; hidden: boolean; verified: boolean; official: boolean; no_tier: boolean;
+  posts: number; comments: number; is_admin: boolean; banned: boolean; ban_until: string | null; ban_reason: string | null; hidden: boolean; verified: boolean; official: boolean; no_tier: boolean; founder: boolean;
 };
 
 export default function UsersTab() {
@@ -53,6 +53,7 @@ export default function UsersTab() {
             {u.hidden && <Badge>مخفي من الاكتشاف</Badge>}
             {u.official && <Badge tone="amber">حساب رسمي</Badge>}
             {u.no_tier && <Badge>المستوى مخفي</Badge>}
+            {u.founder && <Badge tone="dark">مؤسس</Badge>}
             {u.verified && !u.official && <Badge tone="amber">موثّق</Badge>}
             {u.banned && <Badge tone="red">{u.ban_until ? `موقوف حتى ${fmtDate(u.ban_until)}` : 'موقوف نهائياً'}</Badge>}
           </div>
@@ -66,6 +67,11 @@ export default function UsersTab() {
             {!u.official && (
               <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_verified', { p_user: u.id, p_verified: !u.verified }))}>
                 {u.verified ? 'سحب التوثيق' : 'منح التوثيق'}
+              </Btn>
+            )}
+            {!u.official && (
+              <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_founder', { p_user: u.id, p_value: !u.founder }))}>
+                {u.founder ? 'إزالة وسم المؤسس' : 'وسم المؤسس'}
               </Btn>
             )}
             {!u.official && (
