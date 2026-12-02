@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadFeed, scriptOf } from './newsFeed';
 
 const MAX_AGE_MS = 48 * 3600 * 1000; // never post old news
+const MAX_PER_SOURCE_PER_DAY = 2; // at most 2 posts per source in any 24 hours
 const FIRST_RUN_MAX = 2; // the very first run of a source posts only a few, so the feed is not flooded
 
 export type RunReport = { sourceId: string; label: string; published: number; skipped: number; status: string };
@@ -26,7 +27,23 @@ export async function runSources(admin: SupabaseClient, onlyId?: string): Promis
       // The account's script decides which titles it accepts: a Latin name (Rûpel Nûçe) is Kurmancî, an Arabic-script name is Soranî.
       const acctScript: 'ar' | 'lat' = /[\u0600-\u06FF]/.test(String(name)) ? 'ar' : 'lat';
       const feed = await loadFeed(s.url);
-      const limit = s.last_run ? Number(s.max_per_run) || 1 : Math.min(FIRST_RUN_MAX, Number(s.max_per_run) || 1);
+      // daily cap per source: count what this account already posted from this site in the last 24 hours
+      let host = '';
+      try { host = new URL(s.url).hostname.replace(/^www\./, ''); } catch { /* keep empty */ }
+      let left = MAX_PER_SOURCE_PER_DAY;
+      if (host) {
+        const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+        const c = await admin.from('posts').select('id', { count: 'exact', head: true })
+          .eq('user_id', s.account_id).gte('created_at', since).ilike('content_ku', `%${host}%`);
+        left = MAX_PER_SOURCE_PER_DAY - (c.count || 0);
+      }
+      if (left <= 0) {
+        rep.status = `ok — بلغ الحد اليومي (${MAX_PER_SOURCE_PER_DAY} أخبار لكل مصدر)`;
+        await admin.from('news_sources').update({ last_run: new Date().toISOString(), last_status: rep.status }).eq('id', s.id);
+        reports.push(rep);
+        continue;
+      }
+      const limit = Math.min(left, s.last_run ? Number(s.max_per_run) || 1 : Math.min(FIRST_RUN_MAX, Number(s.max_per_run) || 1));
       const fresh = feed.items.filter((i) => {
         const sc = scriptOf(i.title);
         if (sc && sc !== acctScript) { rep.skipped++; return false; } // wrong language for this account
