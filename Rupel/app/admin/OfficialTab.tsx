@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Btn, Card, Field, fmtDate, inputCls } from './ui';
+import OfficialComposer from './OfficialComposer';
+import OfficialProfile from './OfficialProfile';
+import OfficialInteract from './OfficialInteract';
 
 type Acc = { id: string; username: string; full_name: string; posts: number; last_post: string | null };
 type Pin = { post_id: string; preview: string | null; author: string | null; created_at: string };
@@ -14,12 +17,20 @@ export default function OfficialTab() {
   const [busy, setBusy] = useState(false);
   const [uname, setUname] = useState('');
   const [fname, setFname] = useState('');
-  const [text, setText] = useState<Record<string, string>>({});
   const [pinId, setPinId] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [interact, setInteract] = useState<string | null>(null);
+  const [unread, setUnread] = useState<Record<string, { replies: number; admin: number }>>({});
 
   const load = useCallback(async () => {
     const a = await supabase.rpc('admin_official_accounts');
     if (a.error) setError(a.error.message); else setAccs((a.data as Acc[]) || []);
+    const u = await supabase.rpc('admin_official_unread');
+    if (!u.error) {
+      const m: Record<string, { replies: number; admin: number }> = {};
+      ((u.data as any[]) || []).forEach((x) => { m[x.user_id] = { replies: Number(x.replies), admin: Number(x.admin) }; });
+      setUnread(m);
+    }
     const p = await supabase.rpc('admin_pins');
     if (!p.error) setPins((p.data as Pin[]) || []);
   }, []);
@@ -39,14 +50,6 @@ export default function OfficialTab() {
     if (!res.ok) { setBusy(false); setError(String(j.error || res.status)); return; }
     setUname(''); setFname('');
     done('تم إنشاء الحساب الرسمي.');
-  };
-
-  const postAs = async (id: string) => {
-    setBusy(true); setError(''); setMsg('');
-    const r = await supabase.rpc('admin_post_as', { p_user: id, p_content: text[id] || '' });
-    if (r.error) { setBusy(false); setError(r.error.message); return; }
-    setText((t) => ({ ...t, [id]: '' }));
-    done('تم النشر.');
   };
 
   const pin = async (id: string, on: boolean) => {
@@ -81,8 +84,21 @@ export default function OfficialTab() {
             <b>{a.full_name}</b> <span dir="ltr" className="text-gray-500">@{String(a.username).replace(/^@+/, '')}</span>
             <p className="text-xs text-gray-500">{a.posts} منشور · آخر نشر {fmtDate(a.last_post)}</p>
           </div>
-          <textarea className={inputCls} rows={3} value={text[a.id] || ''} onChange={(e) => setText((t) => ({ ...t, [a.id]: e.target.value }))} placeholder="نص المنشور (يدعم Kurmancî وسورانی)" />
-          <div className="mt-2"><Btn kind="primary" disabled={busy || !(text[a.id] || '').trim()} onClick={() => postAs(a.id)}>نشر من هذا الحساب</Btn></div>
+          <div className="mb-3">
+            <Btn onClick={() => setInteract(interact === a.id ? null : a.id)}>
+              {interact === a.id ? 'إخفاء الوارد والتفاعل' : `الوارد والتفاعل${(unread[a.id]?.replies || 0) + (unread[a.id]?.admin || 0) > 0 ? ` (${(unread[a.id]?.replies || 0) + (unread[a.id]?.admin || 0)})` : ''}`}
+            </Btn>
+          </div>
+          {interact === a.id && (
+            <div className="mb-4 p-3 bg-gray-50 rounded-xl">
+              <OfficialInteract acc={a} unread={unread[a.id] || { replies: 0, admin: 0 }} onChange={load} />
+            </div>
+          )}
+          <div className="mb-3">
+            <Btn onClick={() => setEditing(editing === a.id ? null : a.id)}>{editing === a.id ? 'إخفاء تعديل الملف' : 'تعديل الملف الشخصي'}</Btn>
+          </div>
+          {editing === a.id && <div className="mb-4 p-3 bg-gray-50 rounded-xl"><OfficialProfile id={a.id} onDone={(m) => done(m)} /></div>}
+          <OfficialComposer acc={a} otherIds={accs.filter((x) => x.id !== a.id).map((x) => x.id)} onDone={(m) => done(m)} />
         </Card>
       ))}
       {accs.length === 0 && !error && <p className="text-gray-500">لا توجد حسابات رسمية بعد.</p>}
