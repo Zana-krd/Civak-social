@@ -70,11 +70,6 @@ export default function UsersTab() {
               </Btn>
             )}
             {!u.official && (
-              <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_founder', { p_user: u.id, p_value: !u.founder }))}>
-                {u.founder ? 'إزالة وسم المؤسس' : 'وسم المؤسس'}
-              </Btn>
-            )}
-            {!u.official && (
               <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_no_tier', { p_user: u.id, p_value: !u.no_tier }))}>
                 {u.no_tier ? 'إظهار المستوى' : 'إخفاء المستوى'}
               </Btn>
