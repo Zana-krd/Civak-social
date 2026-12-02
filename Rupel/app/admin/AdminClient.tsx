@@ -27,6 +27,7 @@ function ReportsTab() {
   const [busy, setBusy] = useState<number | null>(null);
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [reason, setReason] = useState('');
 
   const load = useCallback(async (f: string) => {
     setError('');
@@ -40,10 +41,11 @@ function ReportsTab() {
     setBusy(r.id);
     setError('');
     const res = action === 'delete'
-      ? await supabase.rpc('admin_delete_content', { p_type: r.target_type, p_id: r.target_id })
+      ? await supabase.rpc('admin_delete_content', { p_type: r.target_type, p_id: r.target_id, p_reason: reason.trim() || null })
       : await supabase.rpc('admin_set_report_status', { p_id: r.id, p_status: action === 'dismiss' ? 'dismissed' : 'reviewing' });
     setBusy(null);
     setConfirmId(null);
+    setReason('');
     if (res.error) { setError(res.error.message); return; }
     load(filter);
   };
@@ -99,9 +101,14 @@ function ReportsTab() {
               )}
               {r.target_type !== 'account' && r.preview !== null && (
                 confirmId === r.id ? (
-                  <button type="button" disabled={busy === r.id} onClick={() => act(r, 'delete')} className="px-4 h-9 rounded-full bg-red-600 text-white text-sm font-bold">
-                    تأكيد الحذف النهائي
-                  </button>
+                  <div className="w-full space-y-2">
+                    <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200}
+                      placeholder="سبب الحذف (اختياري، يظهر لصاحب المحتوى)"
+                      className="w-full h-10 px-3 rounded-xl border border-gray-300 text-sm" />
+                    <button type="button" disabled={busy === r.id} onClick={() => act(r, 'delete')} className="px-4 h-9 rounded-full bg-red-600 text-white text-sm font-bold">
+                      تأكيد الحذف النهائي
+                    </button>
+                  </div>
                 ) : (
                   <button type="button" onClick={() => setConfirmId(r.id)} className="px-4 h-9 rounded-full bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
                     حذف المحتوى
@@ -124,6 +131,8 @@ const TABS: [string, string][] = [
 export default function AdminClient() {
   const [state, setState] = useState<'loading' | 'nosession' | 'denied' | 'ok'>('loading');
   const [tab, setTab] = useState('overview');
+  const [newReports, setNewReports] = useState(0);
+  const [contentKind, setContentKind] = useState<'post' | 'comment'>('post');
 
   useEffect(() => {
     (async () => {
@@ -134,6 +143,22 @@ export default function AdminClient() {
       setState('ok');
     })();
   }, []);
+
+  useEffect(() => {
+    if (state !== 'ok') return;
+    let stop = false;
+    const poll = async () => {
+      const r = await supabase.rpc('admin_stats');
+      if (!stop && !r.error && r.data) setNewReports(Number((r.data as any).reports_new) || 0);
+    };
+    poll();
+    const t = setInterval(poll, 60000);
+    return () => { stop = true; clearInterval(t); };
+  }, [state, tab]);
+
+  useEffect(() => {
+    document.title = (newReports > 0 ? `(${newReports}) ` : '') + 'Rûpel · لوحة التحكم';
+  }, [newReports]);
 
   const wrap = 'min-h-screen bg-gray-50 text-gray-900 p-4 sm:p-8';
   if (state === 'loading') return <div className={wrap} dir="rtl">...</div>;
@@ -167,14 +192,17 @@ export default function AdminClient() {
               className={`shrink-0 px-4 h-9 rounded-full text-sm font-semibold border ${tab === k ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-700'}`}
             >
               {label}
+              {k === 'reports' && newReports > 0 && (
+                <span className="ms-1.5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold">{newReports}</span>
+              )}
             </button>
           ))}
         </div>
 
-        {tab === 'overview' && <StatsTab />}
+        {tab === 'overview' && <StatsTab onOpen={(t, k) => { if (k) setContentKind(k); setTab(t); window.scrollTo(0, 0); }} />}
         {tab === 'reports' && <ReportsTab />}
         {tab === 'users' && <UsersTab />}
-        {tab === 'content' && <ContentTab />}
+        {tab === 'content' && <ContentTab key={contentKind} initialKind={contentKind} />}
         {tab === 'notices' && <AnnouncementsTab />}
         {tab === 'ads' && <AdsTab />}
         {tab === 'settings' && <SettingsTab />}

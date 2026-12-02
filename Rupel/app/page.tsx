@@ -560,6 +560,21 @@ const t = {
     banForever: 'Bi domdarî',
     adLabel: 'Sponsor',
     promoLabel: 'Pêşxistî',
+    modTitle: 'Peyama rêveberiyê',
+    modPostRemoved: 'Nivîsa te ji ber binpêkirina rêbazên civakê hat rakirin.',
+    modCommentRemoved: 'Şîroveya te ji ber binpêkirina rêbazên civakê hat rakirin.',
+    modReportedPost: 'Nivîsa te hat ragihandin. Ji kerema xwe rêbazên civakê bişopîne; ger binpêkirin hebe dê were rakirin.',
+    modReportedComment: 'Şîroveya te hat ragihandin. Ji kerema xwe rêbazên civakê bişopîne; ger binpêkirin hebe dê were rakirin.',
+    modReportedAccount: 'Ajimêra te hat ragihandin. Ji kerema xwe rêbazên civakê bişopîne.',
+    modReason: 'Sedem',
+    modR_abuse: 'heqaret',
+    modR_spam: 'spam',
+    modR_impersonation: 'xwe wekî kesekî din nîşandan',
+    modR_inappropriate: 'naveroka nguncav nîne',
+    modR_child_safety: 'ewlehiya zarokan',
+    modR_violence: 'tundî',
+    modR_other: 'sedemek din',
+    adminReportsChip: 'Ragihandinên nû: {n} — panelê veke',
     signupsClosed: 'Tomarkirina hesabên nû demkî girtî ye.',
     appBannerTitle: 'Rûpelê wekî Application li ser Android dakêşîne: zûtir e û bêyî geroker dixebite.',
     appBannerYes: 'Dakêşe',
@@ -898,6 +913,21 @@ const t = {
     banForever: 'بە هەمیشەیی',
     adLabel: 'پاڵپشتکراو',
     promoLabel: 'پێشخراو',
+    modTitle: 'پەیامی بەڕێوەبەرایەتی',
+    modPostRemoved: 'پۆستەکەت لەبەر پێشێلکردنی یاساکانی کۆمەڵگا لابرا.',
+    modCommentRemoved: 'کۆمێنتەکەت لەبەر پێشێلکردنی یاساکانی کۆمەڵگا لابرا.',
+    modReportedPost: 'پۆستەکەت ڕاپۆرت کرا. تکایە یاساکانی کۆمەڵگا ڕەچاو بکە؛ ئەگەر پێشێلکاری هەبێت لادەبرێت.',
+    modReportedComment: 'کۆمێنتەکەت ڕاپۆرت کرا. تکایە یاساکانی کۆمەڵگا ڕەچاو بکە؛ ئەگەر پێشێلکاری هەبێت لادەبرێت.',
+    modReportedAccount: 'هەژمارەکەت ڕاپۆرت کرا. تکایە یاساکانی کۆمەڵگا ڕەچاو بکە.',
+    modReason: 'هۆکار',
+    modR_abuse: 'جنێودان',
+    modR_spam: 'سپام',
+    modR_impersonation: 'خۆکردن بە کەسێکی دیکە',
+    modR_inappropriate: 'ناوەڕۆکی نەگونجاو',
+    modR_child_safety: 'پاراستنی منداڵان',
+    modR_violence: 'توندوتیژی',
+    modR_other: 'هۆکارێکی تر',
+    adminReportsChip: 'ڕاپۆرتی نوێ: {n} — پانێڵ بکەرەوە',
     signupsClosed: 'تۆمارکردنی هەژماری نوێ بە شێوەی کاتی داخراوە.',
     appBannerTitle: 'ڕووپەڵ وەک Application بۆ ئەندرۆید دابگرە: خێراترە و بەبێ وێبگەڕ کار دەکات.',
     appBannerYes: 'دایبگرە',
@@ -1893,6 +1923,9 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [siteCfg, setSiteCfg] = useState<{ maintenance?: any; signups_open?: boolean }>({});
   const [notices, setNotices] = useState<any[]>([]);
   const [ads, setAds] = useState<any[]>([]);
+  const [modNotices, setModNotices] = useState<any[]>([]);
+  const [modNewIds, setModNewIds] = useState<Set<number>>(new Set());
+  const [adminNew, setAdminNew] = useState(0);
   const [promos, setPromos] = useState<{ id: number; post_id: string }[]>([]);
   const [myBan, setMyBan] = useState<{ until: string | null; reason: string | null; permanent: boolean } | null>(null);
   const [noticeHidden, setNoticeHidden] = useState<number[]>([]);
@@ -1924,6 +1957,38 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setNoticeHidden(JSON.parse(localStorage.getItem('rupel_notice_hidden') || '[]'));
     } catch {}
   }, []);
+  useEffect(() => {
+    if (!user?.id) {
+      setModNotices([]);
+      setAdminNew(0);
+      return;
+    }
+    let stop = false;
+    const load = async () => {
+      try {
+        const r = await supabase
+          .from('mod_notices')
+          .select('id,kind,reason,preview,is_read,created_at')
+          .order('created_at', { ascending: false })
+          .limit(20);
+        if (!stop && !r.error && Array.isArray(r.data)) setModNotices(r.data);
+      } catch {}
+    };
+    load();
+    const t = setInterval(load, 60000);
+    (async () => {
+      try {
+        const a = await supabase.rpc('is_admin');
+        if (a.error || a.data !== true) return;
+        const st = await supabase.rpc('admin_stats');
+        if (!stop && !st.error && st.data) setAdminNew(Number((st.data as any).reports_new) || 0);
+      } catch {}
+    })();
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+  }, [user?.id]);
   useEffect(() => {
     if (!user?.id) {
       setMyBan(null);
@@ -4465,7 +4530,8 @@ const handleSaveEditedPost = async (id: number) => {
         return mine && !self;
       })
     : [];
-  const unreadNotifCount = myNotifications.filter((n) => !n.isRead && Date.parse(n.createdAt) > notifSeenAt).length;
+  const modUnread = modNotices.filter((m) => !m.is_read).length;
+  const unreadNotifCount = myNotifications.filter((n) => !n.isRead && Date.parse(n.createdAt) > notifSeenAt).length + modUnread;
   const openNotifications = () => {
     const unread = myNotifications.filter((n) => !n.isRead && Date.parse(n.createdAt) > notifSeenAt);
     setNotifNewIds(new Set(unread.map((n) => n.id)));
@@ -4486,6 +4552,13 @@ const handleSaveEditedPost = async (id: number) => {
         .eq('recipient_id', user.id)
         .eq('is_read', false)
         .then(() => {});
+    }
+    if (modUnread > 0 && user?.id) {
+      setModNewIds(new Set(modNotices.filter((m) => !m.is_read).map((m) => m.id)));
+      setModNotices((prev) => prev.map((m) => ({ ...m, is_read: true })));
+      supabase.from('mod_notices').update({ is_read: true }).eq('user_id', user.id).eq('is_read', false).then(() => {});
+    } else {
+      setModNewIds(new Set());
     }
     setShowNotificationsModal(true);
   };
@@ -5370,7 +5443,7 @@ aria-label={dict.searchPlaceholder}
         const maintText = maint?.on ? pick(maint.ku, maint.so) : '';
         const shown = notices.filter((n) => !noticeHidden.includes(n.id));
         const fmt = (v: string) => new Date(v).toLocaleDateString(lang === 'so' ? 'ckb' : 'ku');
-        if (!maintText && !myBan && shown.length === 0) return null;
+        if (!maintText && !myBan && shown.length === 0 && adminNew === 0) return null;
         const tone: Record<string, string> = {
           info: 'bg-sky-500/10 border-sky-500/40',
           warning: 'bg-amber-500/10 border-amber-500/50',
@@ -5378,6 +5451,11 @@ aria-label={dict.searchPlaceholder}
         };
         return (
           <div className="max-w-2xl mx-auto px-4 space-y-2 mb-4">
+            {adminNew > 0 && (
+              <a href="/admin" className="block rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-300" dir="auto">
+                🚩 {dict.adminReportsChip.replace('{n}', String(adminNew))}
+              </a>
+            )}
             {maintText && (
               <div className="rounded-2xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-gray-100" dir="auto">
                 {maintText}
@@ -5736,10 +5814,37 @@ aria-label={dict.searchPlaceholder}
               <Bell className="w-4 h-4" />
               <span>{dict.notificationsTitle}</span>
             </h2>
+            {modNotices.length > 0 && (
+              <div className="space-y-2 max-h-[30vh] overflow-y-auto">
+                {modNotices.map((m) => {
+                  const msg =
+                    m.kind === 'post_removed' ? dict.modPostRemoved
+                    : m.kind === 'comment_removed' ? dict.modCommentRemoved
+                    : m.kind === 'reported_comment' ? dict.modReportedComment
+                    : m.kind === 'reported_account' ? dict.modReportedAccount
+                    : dict.modReportedPost;
+                  const removed = m.kind === 'post_removed' || m.kind === 'comment_removed';
+                  const reasonText = removed ? m.reason : (dict as any)['modR_' + m.reason] || '';
+                  return (
+                    <div key={m.id} className={`rounded-xl border p-3 text-xs space-y-1 ${removed ? 'bg-red-500/10 border-red-500/40' : 'bg-amber-500/10 border-amber-500/40'} ${modNewIds.has(m.id) ? 'ring-1 ring-amber-400' : ''}`}>
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-gray-400">
+                        <span className="font-bold text-gray-300">{dict.modTitle}</span>
+                        <span>{pcFormatTimeAgo(m.created_at, dict)}</span>
+                      </div>
+                      <p className="text-gray-100" dir="auto">{msg}</p>
+                      {reasonText && <p className="text-gray-300" dir="auto">{dict.modReason}: {reasonText}</p>}
+                      {m.preview && <p className="text-gray-500 line-clamp-2 break-words" dir="auto">« {m.preview} »</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             {myNotifications.length === 0 ? (
-              <p className="text-xs text-gray-400 py-4 text-center">
-                {dict.noNotifications}
-              </p>
+              modNotices.length === 0 && (
+                <p className="text-xs text-gray-400 py-4 text-center">
+                  {dict.noNotifications}
+                </p>
+              )
             ) : (
               <div className="space-y-2 max-h-[60vh] overflow-y-auto">
                 {myNotifications.slice(0, notifVisible).map((n) => {

@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 
 type Day = { day: string; users: number; posts: number; comments: number };
 
-export default function StatsTab() {
+export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'post' | 'comment') => void }) {
   const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [days, setDays] = useState<Day[]>([]);
   const [error, setError] = useState('');
@@ -22,12 +22,21 @@ export default function StatsTab() {
     })();
   }, [range]);
 
-  const card = (label: string, v?: number) => (
-    <div className="bg-white border border-gray-200 rounded-2xl p-4 text-center">
-      <div className="text-2xl font-extrabold text-amber-600">{v ?? '—'}</div>
-      <div className="text-xs text-gray-500 mt-1">{label}</div>
-    </div>
-  );
+  const card = (label: string, v?: number, go?: [string, ('post' | 'comment')?]) => {
+    const body = (
+      <>
+        <div className="text-2xl font-extrabold text-amber-600">{v ?? '—'}</div>
+        <div className="text-xs text-gray-500 mt-1">{label}{go ? ' ›' : ''}</div>
+      </>
+    );
+    return go && onOpen ? (
+      <button type="button" onClick={() => onOpen(go[0], go[1])} className="bg-white border border-gray-200 rounded-2xl p-4 text-center hover:border-amber-400 active:scale-95 transition">
+        {body}
+      </button>
+    ) : (
+      <div className="bg-white border border-gray-200 rounded-2xl p-4 text-center">{body}</div>
+    );
+  };
   const series: [keyof Omit<Day, 'day'>, string, string][] = [
     ['users', 'مستخدمون جدد', '#F59E0B'],
     ['posts', 'منشورات جديدة', '#6366F1'],
@@ -82,13 +91,13 @@ export default function StatsTab() {
     <div>
       {error && <p className="mb-3 text-sm text-red-600" dir="ltr">{error}</p>}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        {card('المستخدمون', stats?.users)}
-        {card('جدد (7 أيام)', stats?.users_7d)}
-        {card('المنشورات', stats?.posts)}
-        {card('منشورات (7 أيام)', stats?.posts_7d)}
-        {card('التعليقات', stats?.comments)}
-        {card('بلاغات مفتوحة', stats?.reports_open)}
-        {card('بلاغات جديدة', stats?.reports_new)}
+        {card('المستخدمون', stats?.users, ['users'])}
+        {card('جدد (7 أيام)', stats?.users_7d, ['users'])}
+        {card('المنشورات', stats?.posts, ['content', 'post'])}
+        {card('منشورات (7 أيام)', stats?.posts_7d, ['content', 'post'])}
+        {card('التعليقات', stats?.comments, ['content', 'comment'])}
+        {card('بلاغات مفتوحة', stats?.reports_open, ['reports'])}
+        {card('بلاغات جديدة', stats?.reports_new, ['reports'])}
       </div>
 
       <div className="flex items-center justify-between mb-3">
