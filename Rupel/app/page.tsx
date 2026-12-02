@@ -560,6 +560,7 @@ const t = {
     banForever: 'Bi domdarî',
     adLabel: 'Sponsor',
     promoLabel: 'Pêşxistî',
+    reportFailed: 'Ragihandin neçû. Ji kerema xwe dûbare biceribîne.',
     modTitle: 'Peyama rêveberiyê',
     modPostRemoved: 'Nivîsa te ji ber binpêkirina rêbazên civakê hat rakirin.',
     modCommentRemoved: 'Şîroveya te ji ber binpêkirina rêbazên civakê hat rakirin.',
@@ -913,6 +914,7 @@ const t = {
     banForever: 'بە هەمیشەیی',
     adLabel: 'پاڵپشتکراو',
     promoLabel: 'پێشخراو',
+    reportFailed: 'ڕاپۆرتەکە نەنێردرا. تکایە دووبارە هەوڵ بدەرەوە.',
     modTitle: 'پەیامی بەڕێوەبەرایەتی',
     modPostRemoved: 'پۆستەکەت لەبەر پێشێلکردنی یاساکانی کۆمەڵگا لابرا.',
     modCommentRemoved: 'کۆمێنتەکەت لەبەر پێشێلکردنی یاساکانی کۆمەڵگا لابرا.',
@@ -3011,6 +3013,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setReportBusy(false);
     if (error && error.code !== '23505') {
       console.error('Report failed:', error.message);
+      setToastMsg(dict.reportFailed);
       return;
     }
     setMyReports((p) => [...p, `${reportTarget.type}:${reportTarget.id}`]);
