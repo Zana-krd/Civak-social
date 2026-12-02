@@ -30,6 +30,7 @@ import {
   Sun,
   Moon,
   Settings,
+  Smartphone,
   User,
   ChevronDown,
   Ban,
@@ -5393,15 +5394,19 @@ aria-label={dict.searchPlaceholder}
 
                   <div className="my-3 border-t border-gray-800" />
 
-                  {/* Design only for now */}
+                  <a href="/app" className={sbRow}>
+                    <Smartphone className="w-5 h-5" style={{ color: '#f59e0b' }} />
+                    <span className="flex-1 truncate">{dict.stApp}</span>
+                  </a>
+                  {/* Privacy page is design only for now */}
                   <button type="button" className={sbRow}>
                     <ShieldCheck className="w-5 h-5" style={{ color: '#14b8a6' }} />
                     <span className="flex-1 truncate">{dict.sbPrivacy}</span>
                   </button>
-                  <button type="button" className={sbRow}>
+                  <a href="/help" className={sbRow}>
                     <SbHelpIcon className="w-5 h-5" />
                     <span className="flex-1 truncate">{dict.sbHelp}</span>
-                  </button>
+                  </a>
 
                   <div className="flex items-center gap-2 px-3.5 pt-2 text-xs text-gray-500">
                     <button type="button" className="hover:underline">
