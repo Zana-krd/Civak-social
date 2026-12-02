@@ -177,6 +177,38 @@ const PcToggle = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean)
     <span className={`inline-block h-5 w-5 rounded-full bg-amber-500 shadow transition-all ${on ? 'ms-[22px]' : 'ms-0.5'}`} />
   </button>
 );
+const PromoWrap = ({ promoId, label, children }: { promoId: number; label: string; children: any }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        try {
+          const k = 'rupel_promo_v_' + promoId;
+          if (!sessionStorage.getItem(k)) {
+            sessionStorage.setItem(k, '1');
+            supabase.rpc('promo_view', { p_id: promoId }).then(() => {});
+          }
+        } catch {}
+      },
+      { threshold: 0.5 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [promoId]);
+  return (
+    <div ref={ref}>
+      <div className="px-1 pt-3">
+        <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-400">{label}</span>
+      </div>
+      {children}
+    </div>
+  );
+};
+
 const AdCard = ({ ad, label }: { ad: any; label: string }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -527,6 +559,7 @@ const t = {
     banUntil: 'Heta {date}',
     banForever: 'Bi domdarî',
     adLabel: 'Sponsor',
+    promoLabel: 'Pêşxistî',
     signupsClosed: 'Tomarkirina hesabên nû demkî girtî ye.',
     appBannerTitle: 'Rûpelê wekî Application li ser Android dakêşîne: zûtir e û bêyî geroker dixebite.',
     appBannerYes: 'Dakêşe',
@@ -864,6 +897,7 @@ const t = {
     banUntil: 'تا {date}',
     banForever: 'بە هەمیشەیی',
     adLabel: 'پاڵپشتکراو',
+    promoLabel: 'پێشخراو',
     signupsClosed: 'تۆمارکردنی هەژماری نوێ بە شێوەی کاتی داخراوە.',
     appBannerTitle: 'ڕووپەڵ وەک Application بۆ ئەندرۆید دابگرە: خێراترە و بەبێ وێبگەڕ کار دەکات.',
     appBannerYes: 'دایبگرە',
@@ -1859,6 +1893,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [siteCfg, setSiteCfg] = useState<{ maintenance?: any; signups_open?: boolean }>({});
   const [notices, setNotices] = useState<any[]>([]);
   const [ads, setAds] = useState<any[]>([]);
+  const [promos, setPromos] = useState<{ id: number; post_id: string }[]>([]);
   const [myBan, setMyBan] = useState<{ until: string | null; reason: string | null; permanent: boolean } | null>(null);
   const [noticeHidden, setNoticeHidden] = useState<number[]>([]);
   const [appBanner, setAppBanner] = useState(false);
@@ -1879,6 +1914,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       try {
         const r = await supabase.rpc('active_ads');
         if (!r.error && Array.isArray(r.data)) setAds(r.data);
+      } catch {}
+      try {
+        const r = await supabase.rpc('active_promotions');
+        if (!r.error && Array.isArray(r.data)) setPromos(r.data as any);
       } catch {}
     })();
     try {
@@ -6930,6 +6969,18 @@ aria-label={dict.searchPlaceholder}
                 {filteredPosts.map((post, index) => (
                   <Fragment key={post.id}>
                     {renderPostCard(post)}
+                    {index % 8 === 1 && (() => {
+                      const live = promos
+                        .map((pr) => ({ pr, pp: posts.find((x: any) => String(x.id) === String(pr.post_id)) }))
+                        .filter((x) => x.pp && String(x.pp.id) !== String(post.id));
+                      if (!live.length) return null;
+                      const pick = live[Math.floor(index / 8) % live.length];
+                      return (
+                        <PromoWrap key={'promo' + pick.pr.id} promoId={pick.pr.id} label={dict.promoLabel}>
+                          {renderPostCard(pick.pp)}
+                        </PromoWrap>
+                      );
+                    })()}
                     {ads.length > 0 && index % 8 === 4 && (
                       <AdCard ad={ads[Math.floor(index / 8) % ads.length]} label={dict.adLabel} />
                     )}
