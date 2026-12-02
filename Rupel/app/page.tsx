@@ -451,14 +451,18 @@ const t = {
     modReportWhy: 'Sedem çi ye?',
     modReportPlaceholder: 'Hûrgulî (ne mecbûrî)...',
     modReportSend: 'Bişîne',
-    modReportSent: 'Spas. Gilîya te hat standin û ya wê were nirxandin.',
-    modRsAbuse: 'Heqaret an tacîz',
-    modRsSpam: 'Spam an reklam',
-    modRsImpersonation: 'Xwe wekî kesekî din nîşan dan',
-    modRsInappropriate: 'Naveroka nguncav nîne',
-    modRsChild: 'Ewlehiya zarokan',
-    modRsViolence: 'Tundî an gef',
-    modRsOther: 'Yên din',
+    modReportSent: 'Spas. Giliyê te hat standin û wê were nirxandin.',
+    modRsAbuse: 'Zordarî an bêrêzî',
+    modRsSpam: 'Spam, xapandin an agahiya şaş',
+    modRsImpersonation: 'Xwe wekî kesekî din nîşan dan, an hejmara (Hesab) sexte',
+    modRsInappropriate: 'Naveroka ne guncav',
+    modRsChild: 'Pirsgirêk bi kesekî bin 18 salî ve',
+    modRsViolence: 'Tundî, naveroka tirsnak an gef',
+    modRsOther: 'Sedemek din',
+    modRsHate: 'Gotara kîn û cudakarî',
+    modRsSelfHarm: 'Xwekujî an xwe birîndarkirin',
+    modRsIllegal: 'Firotin an reklamkirina tiştên qedexe, an çalakiya ne yasayî',
+    modReportDanger: 'Ger kesek di xetereyeke zû de be, bangî alîkariya acîl bike û li benda ragihandinê nemîne.',
     modReadMore: 'Bêtir bixwîne...',
     modShowLess: 'Kêmtir',
     cmSortNew: 'Nûtirîn',
@@ -568,13 +572,16 @@ const t = {
     modReportedComment: 'Şîroveya te hat ragihandin. Ji kerema xwe rêbazên civakê bişopîne; ger binpêkirin hebe dê were rakirin.',
     modReportedAccount: 'Ajimêra te hat ragihandin. Ji kerema xwe rêbazên civakê bişopîne.',
     modReason: 'Sedem',
-    modR_abuse: 'heqaret',
-    modR_spam: 'spam',
-    modR_impersonation: 'xwe wekî kesekî din nîşandan',
-    modR_inappropriate: 'naveroka nguncav nîne',
-    modR_child_safety: 'ewlehiya zarokan',
-    modR_violence: 'tundî',
-    modR_other: 'sedemek din',
+    modR_abuse: 'Zordarî an bêrêzî',
+    modR_spam: 'Spam, xapandin an agahiya şaş',
+    modR_impersonation: 'Xwe wekî kesekî din nîşan dan, an hejmara sexte',
+    modR_inappropriate: 'Naveroka ne guncav',
+    modR_child_safety: 'Pirsgirêk bi kesekî bin 18 salî ve',
+    modR_violence: 'Tundî, naveroka tirsnak an gef',
+    modR_other: 'Sedemek din',
+    modR_hate: 'Gotara kîn û cudakarî',
+    modR_self_harm: 'Xwekujî an xwe birîndarkirin',
+    modR_illegal: 'Firotin an reklamkirina tiştên qedexe, an çalakiya ne yasayî',
     adminReportsChip: 'Ragihandinên nû: {n} — panelê veke',
     signupsClosed: 'Tomarkirina hesabên nû demkî girtî ye.',
     appBannerTitle: 'Rûpelê wekî Application li ser Android dakêşîne: zûtir e û bêyî geroker dixebite.',
@@ -806,13 +813,17 @@ const t = {
     modReportPlaceholder: 'وردەکاری (ئارەزوومەندانە)...',
     modReportSend: 'ناردن',
     modReportSent: 'سوپاس. ڕاپۆرتەکەت وەرگیرا و پێداچوونەوەی بۆ دەکرێت.',
-    modRsAbuse: 'جنێودان یان ئازاردان',
-    modRsSpam: 'سپام یان ڕیکلام',
-    modRsImpersonation: 'خۆ وەک کەسێکی تر نیشاندان',
+    modRsAbuse: 'ئازاردان، جنێودان یان سووکایەتیکردن',
+    modRsSpam: 'سپام، فێڵ یان زانیاری هەڵە',
+    modRsImpersonation: 'خۆکردن بە کەسێکی تر، یان هەژماری ساختە',
     modRsInappropriate: 'ناوەڕۆکی نەگونجاو',
-    modRsChild: 'پاراستنی منداڵان',
-    modRsViolence: 'توندوتیژی یان هەڕەشە',
-    modRsOther: 'هۆکاری تر',
+    modRsChild: 'کێشە لەگەڵ کەسێکی خوار ١٨ ساڵ',
+    modRsViolence: 'توندوتیژی، ناوەڕۆکی ترسناک یان هەڕەشە',
+    modRsOther: 'هۆکارێکی تر',
+    modRsHate: 'قسەی ڕق و جیاکاری',
+    modRsSelfHarm: 'خۆکوشتن یان زیانگەیاندن بە خۆ',
+    modRsIllegal: 'فرۆشتن یان ڕیکلامی شتی ڕێگەپێنەدراو، یان چالاکی نایاسایی',
+    modReportDanger: 'ئەگەر کەسێک لە مەترسی یەکسەردایە، پەیوەندی بە فریاکەوتنی لەپێشەوە بکە و چاوەڕێی ڕاپۆرتەکە مەکە.',
     modReadMore: 'زیاتر بخوێنەوە...',
     modShowLess: 'کەمتر',
     cmSortNew: 'نوێترین',
@@ -922,13 +933,16 @@ const t = {
     modReportedComment: 'کۆمێنتەکەت ڕاپۆرت کرا. تکایە یاساکانی کۆمەڵگا ڕەچاو بکە؛ ئەگەر پێشێلکاری هەبێت لادەبرێت.',
     modReportedAccount: 'هەژمارەکەت ڕاپۆرت کرا. تکایە یاساکانی کۆمەڵگا ڕەچاو بکە.',
     modReason: 'هۆکار',
-    modR_abuse: 'جنێودان',
-    modR_spam: 'سپام',
-    modR_impersonation: 'خۆکردن بە کەسێکی دیکە',
+    modR_abuse: 'ئازاردان، جنێودان یان سووکایەتیکردن',
+    modR_spam: 'سپام، فێڵ یان زانیاری هەڵە',
+    modR_impersonation: 'خۆکردن بە کەسێکی تر، یان هەژماری ساختە',
     modR_inappropriate: 'ناوەڕۆکی نەگونجاو',
-    modR_child_safety: 'پاراستنی منداڵان',
-    modR_violence: 'توندوتیژی',
+    modR_child_safety: 'کێشە لەگەڵ کەسێکی خوار ١٨ ساڵ',
+    modR_violence: 'توندوتیژی، ناوەڕۆکی ترسناک یان هەڕەشە',
     modR_other: 'هۆکارێکی تر',
+    modR_hate: 'قسەی ڕق و جیاکاری',
+    modR_self_harm: 'خۆکوشتن یان زیانگەیاندن بە خۆ',
+    modR_illegal: 'فرۆشتن یان ڕیکلامی شتی ڕێگەپێنەدراو، یان چالاکی نایاسایی',
     adminReportsChip: 'ڕاپۆرتی نوێ: {n} — پانێڵ بکەرەوە',
     signupsClosed: 'تۆمارکردنی هەژماری نوێ بە شێوەی کاتی داخراوە.',
     appBannerTitle: 'ڕووپەڵ وەک Application بۆ ئەندرۆید دابگرە: خێراترە و بەبێ وێبگەڕ کار دەکات.',
@@ -8392,14 +8406,18 @@ aria-label={dict.searchPlaceholder}
             ) : (
               <>
                 <p className="text-sm text-gray-300">{dict.modReportWhy}</p>
+                <p className="text-xs text-gray-400">{dict.modReportDanger}</p>
                 <div className="space-y-1">
                   {[
                     ['abuse', dict.modRsAbuse],
-                    ['spam', dict.modRsSpam],
-                    ['impersonation', dict.modRsImpersonation],
+                    ['hate', dict.modRsHate],
+                    ['violence', dict.modRsViolence],
                     ['inappropriate', dict.modRsInappropriate],
                     ['child_safety', dict.modRsChild],
-                    ['violence', dict.modRsViolence],
+                    ['self_harm', dict.modRsSelfHarm],
+                    ['spam', dict.modRsSpam],
+                    ['illegal', dict.modRsIllegal],
+                    ['impersonation', dict.modRsImpersonation],
                     ['other', dict.modRsOther],
                   ].map(([val, label]) => (
                     <label key={val} className="flex items-center gap-2.5 py-1.5 text-sm text-gray-100 cursor-pointer">
@@ -8410,7 +8428,15 @@ aria-label={dict.searchPlaceholder}
                         onChange={() => setReportReason(val)}
                         className="accent-amber-500"
                       />
-                      <span>{label}</span>
+                      <span>
+                        {String(label).split(/(\([^)]*\))/).map((part, pi) =>
+                          part.startsWith('(') ? (
+                            <span key={pi} className="text-xs text-gray-400">{part}</span>
+                          ) : (
+                            part
+                          )
+                        )}
+                      </span>
                     </label>
                   ))}
                 </div>
