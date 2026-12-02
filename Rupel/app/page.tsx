@@ -217,7 +217,7 @@ const t = {
     savedPostsTitle: 'Postên Tomarkirî',
     backToFeed: 'Vegere Rûpela Sereke',
     settingsTitle: 'Mîheng',
-    interfaceLangLabel: 'Zimanê Rûpelê',
+    interfaceLangLabel: 'Zaravayê Rûpelê',
     interfaceLangDesc: 'Kurmancî (Sereke) / Soranî (Tê tomarkirin)',
     themeLabel: 'Dîmen',
     themeDesc: 'Moda tarî / ronî',
@@ -250,7 +250,7 @@ const t = {
     sbBadgeNew: 'Nûhatî',
     sbProfile: 'Rûpela min',
     sbAccount: 'Hesab',
-    sbLangTranslate: 'Ziman û Werger',
+    sbLangTranslate: 'Zarave û Werger',
     sbFeedPrefs: 'Tercîhên Feedê',
     sbBlocked: 'Lîsteya Astengkirinê',
     sbLightMode: 'Moda Ronî',
@@ -517,7 +517,7 @@ const t = {
     savedPostsTitle: 'بابەتە پاشەکەوتکراوەکان',
     backToFeed: 'گەڕانەوە بۆ پەڕەی سەرەکی',
     settingsTitle: 'ڕێکخستنەکان',
-    interfaceLangLabel: 'زمانی ڕووکار',
+    interfaceLangLabel: 'شێوەزاری ڕووکار',
     interfaceLangDesc: 'کورمانجی (سەرەکی) / سۆرانی (پاشەکەوت دەکرێت)',
     themeLabel: 'ڕەنگی ڕووکار',
     themeDesc: 'تاریک / ڕووناک',
@@ -550,7 +550,7 @@ const t = {
     sbBadgeNew: 'نوێ',
     sbProfile: 'ڕووپەلی من',
     sbAccount: 'هەژمار',
-    sbLangTranslate: 'زمان و وەرگێڕان',
+    sbLangTranslate: 'شێوەزار و وەرگێڕان',
     sbFeedPrefs: 'ڕێکخستنی فید',
     sbBlocked: 'لیستی بلۆککراوەکان',
     sbLightMode: 'دۆخی ڕووناک',
@@ -5522,7 +5522,7 @@ aria-label={dict.searchPlaceholder}
             <form onSubmit={handleAuth} className="space-y-4">
               {!(isRegisterMode && regStep === 2) && (
                 <div className="space-y-1.5">
-                  <p className="text-xs text-gray-400">Ziman · زمان</p>
+                  <p className="text-xs text-gray-400">Zarave · شێوەزار</p>
                   <div className="grid grid-cols-2 gap-2">
                     {([['ku', 'Kurmancî'], ['so', 'سۆرانی']] as const).map(([code, label]) => (
                       <button
