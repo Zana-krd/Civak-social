@@ -1,0 +1,26 @@
+-- Undo admin_v2.sql (removes bans, announcements, ads and settings data too).
+drop policy if exists rupel_ban_posts on public.posts;
+drop policy if exists rupel_ban_comments on public.comments;
+drop policy if exists rupel_ban_follows on public.follows;
+drop function if exists public.admin_delete_ad(bigint);
+drop function if exists public.admin_save_ad(bigint, text, text, text, text, text, timestamptz, boolean, bigint);
+drop function if exists public.admin_ads();
+drop function if exists public.ad_event(bigint, text);
+drop function if exists public.active_ads();
+drop function if exists public.admin_delete_announcement(bigint);
+drop function if exists public.admin_save_announcement(bigint, text, text, text, text, text, text, timestamptz, boolean);
+drop function if exists public.admin_announcements();
+drop function if exists public.admin_set_setting(text, jsonb);
+drop function if exists public.site_settings_public();
+drop function if exists public.admin_daily(int);
+drop function if exists public.admin_content(text, text, int);
+drop function if exists public.admin_delete_user(uuid);
+drop function if exists public.admin_unban(uuid);
+drop function if exists public.admin_ban(uuid, int, text);
+drop function if exists public.admin_users(text, int);
+drop function if exists public.my_ban();
+drop function if exists public.is_banned(uuid);
+drop table if exists public.ads;
+drop table if exists public.announcements;
+drop table if exists public.site_settings;
+drop table if exists public.user_bans;
