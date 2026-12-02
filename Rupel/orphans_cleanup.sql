@@ -14,8 +14,8 @@ where p.user_id is not null
 
 insert into public._orphan_backup_comments
 select c.* from public.comments c
-where (c.user_id is not null and not exists (select 1 from auth.users u where u.id::text = c.user_id::text))
-   or c.post_id::text in (select id::text from public._orphan_backup_posts)
+where ((c.user_id is not null and not exists (select 1 from auth.users u where u.id::text = c.user_id::text))
+   or c.post_id::text in (select id::text from public._orphan_backup_posts))
   and not exists (select 1 from public._orphan_backup_comments b where b.id::text = c.id::text);
 
 do $$
