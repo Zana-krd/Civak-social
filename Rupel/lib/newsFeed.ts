@@ -2,7 +2,7 @@
 import { decodeEntities, fetchText, getPreview, parseTarget } from './linkPreview';
 
 export type NewsItem = { title: string; link: string; date: string | null; image: string; description: string };
-export type FeedResult = { feedUrl: string; kind: 'rss' | 'atom' | 'sitemap'; items: NewsItem[]; tried: string[] };
+export type FeedResult = { feedUrl: string; kind: 'rss' | 'atom' | 'sitemap' | 'page'; items: NewsItem[]; tried: string[] };
 
 const clean = (s: string | undefined, max: number): string =>
   decodeEntities(String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' '))
@@ -109,6 +109,31 @@ export function scriptOf(text: string): 'ar' | 'lat' | null {
   return null;
 }
 
+// Last resort for a section address with no feed: read the article links straight from the section's page.
+function pageLinks(html: string, base: string, prefix: string): NewsItem[] {
+  const pre = prefix.toLowerCase() + '/';
+  const need = prefix.split('/').filter(Boolean).length + 2;
+  const seen = new Set<string>();
+  const out: NewsItem[] = [];
+  for (const m of html.slice(0, 600_000).matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"'#]+)["']/gi)) {
+    const link = abs(m[1], base);
+    if (!link) continue;
+    try {
+      const u = new URL(link);
+      if (u.origin !== new URL(base).origin) continue;
+      const path = u.pathname.toLowerCase();
+      if (!(path + '/').startsWith(pre) || path.split('/').filter(Boolean).length < need) continue;
+      u.search = ''; u.hash = '';
+      const clean1 = u.toString();
+      if (seen.has(clean1)) continue;
+      seen.add(clean1);
+      out.push({ title: '', link: clean1, date: null, image: '', description: '' });
+    } catch { /* skip */ }
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
 const COMMON = ['/rss.xml', '/feed', '/feed.xml', '/rss', '/sitemap-news.xml', '/news-sitemap.xml', '/sitemap_news.xml', '/sitemap.xml'];
 
 // Take any address (a feed, a sitemap, or just the site's home page) and return recent articles.
@@ -130,8 +155,12 @@ export async function loadFeed(input: string): Promise<FeedResult> {
   const scope = (kind: string, items: NewsItem[]): NewsItem[] => {
     if (kind !== 'sitemap' || prefix.length < 2) return items;
     const pre = prefix.toLowerCase() + '/';
+    const need = prefix.split('/').filter(Boolean).length + 2; // section pages (/kurmanci/radio) are not articles
     return items.filter((i) => {
-      try { return (new URL(i.link).pathname.toLowerCase() + '/').startsWith(pre); } catch { return false; }
+      try {
+        const path = new URL(i.link).pathname.toLowerCase();
+        return (path + '/').startsWith(pre) && path.split('/').filter(Boolean).length >= need;
+      } catch { return false; }
     });
   };
 
@@ -178,9 +207,13 @@ export async function loadFeed(input: string): Promise<FeedResult> {
     if (!sc.length) continue;
     return await finish(c, p.kind, sc);
   }
+  if (prefix.length >= 2 && first) {
+    const links = pageLinks(first.text, first.finalUrl, prefix);
+    if (links.length) return await finish(start.toString(), 'page', links);
+  }
   throw Object.assign(new Error('no_feed'), { tried });
 
-  async function finish(feedUrl: string, kind: 'rss' | 'atom' | 'sitemap', all: NewsItem[]): Promise<FeedResult> {
+  async function finish(feedUrl: string, kind: 'rss' | 'atom' | 'sitemap' | 'page', all: NewsItem[]): Promise<FeedResult> {
     const items = [...all]
       .sort((a, b) => (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0))
       .slice(0, 20);
