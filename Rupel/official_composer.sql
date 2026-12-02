@@ -1,4 +1,5 @@
--- Rich posting from official accounts: images, place, poll, thread (Rêz). Quotes are plain text inside the post, as in the app.
+-- Rich posting from official accounts (images, place, poll, thread/Rêz; quotes are plain text inside the post, as in the app)
+-- and profile editing for official accounts (name, bio, place, avatar, cover).
 -- Run once (after verified_official.sql). Undo: official_composer_undo.sql
 begin;
 
@@ -28,5 +29,26 @@ begin
 end $$;
 revoke all on function public.admin_post_as(uuid, text, text[], text, jsonb, uuid, int) from public;
 grant execute on function public.admin_post_as(uuid, text, text[], text, jsonb, uuid, int) to authenticated;
+
+-- edit an official account's profile (null = keep the current value; empty text clears it)
+create or replace function public.admin_update_official(
+  p_user uuid, p_full_name text default null, p_bio text default null, p_location text default null,
+  p_avatar text default null, p_cover text default null
+) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not_admin'; end if;
+  if not exists (select 1 from public.profiles where id::text = p_user::text and coalesce(official, false)) then
+    raise exception 'not_official';
+  end if;
+  update public.profiles set
+    full_name  = case when p_full_name is null then full_name else left(trim(p_full_name), 60) end,
+    bio        = case when p_bio is null then bio else left(trim(p_bio), 300) end,
+    location   = case when p_location is null then location else left(trim(p_location), 60) end,
+    avatar_url = case when p_avatar is null then avatar_url else nullif(trim(p_avatar), '') end,
+    cover_url  = case when p_cover is null then cover_url else nullif(trim(p_cover), '') end
+  where id::text = p_user::text;
+end $$;
+revoke all on function public.admin_update_official(uuid, text, text, text, text, text) from public;
+grant execute on function public.admin_update_official(uuid, text, text, text, text, text) to authenticated;
 
 commit;

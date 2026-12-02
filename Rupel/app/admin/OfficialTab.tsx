@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Btn, Card, Field, fmtDate, inputCls } from './ui';
 import OfficialComposer from './OfficialComposer';
+import OfficialProfile from './OfficialProfile';
 
 type Acc = { id: string; username: string; full_name: string; posts: number; last_post: string | null };
 type Pin = { post_id: string; preview: string | null; author: string | null; created_at: string };
@@ -16,6 +17,7 @@ export default function OfficialTab() {
   const [uname, setUname] = useState('');
   const [fname, setFname] = useState('');
   const [pinId, setPinId] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const a = await supabase.rpc('admin_official_accounts');
@@ -73,6 +75,10 @@ export default function OfficialTab() {
             <b>{a.full_name}</b> <span dir="ltr" className="text-gray-500">@{String(a.username).replace(/^@+/, '')}</span>
             <p className="text-xs text-gray-500">{a.posts} منشور · آخر نشر {fmtDate(a.last_post)}</p>
           </div>
+          <div className="mb-3">
+            <Btn onClick={() => setEditing(editing === a.id ? null : a.id)}>{editing === a.id ? 'إخفاء تعديل الملف' : 'تعديل الملف الشخصي'}</Btn>
+          </div>
+          {editing === a.id && <div className="mb-4 p-3 bg-gray-50 rounded-xl"><OfficialProfile id={a.id} onDone={(m) => done(m)} /></div>}
           <OfficialComposer acc={a} otherIds={accs.filter((x) => x.id !== a.id).map((x) => x.id)} onDone={(m) => done(m)} />
         </Card>
       ))}

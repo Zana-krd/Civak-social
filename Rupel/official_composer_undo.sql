@@ -1,4 +1,5 @@
 begin;
+drop function if exists public.admin_update_official(uuid, text, text, text, text, text);
 drop function if exists public.admin_post_as(uuid, text, text[], text, jsonb, uuid, int);
 create or replace function public.admin_post_as(p_user uuid, p_content text)
 returns void language plpgsql security definer set search_path = public as $$
