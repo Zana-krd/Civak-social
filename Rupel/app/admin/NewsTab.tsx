@@ -10,6 +10,7 @@ type Item = { title: string; link: string; date: string | null; image: string; d
 const PRESETS: [string, string][] = [
   ['VOA كورمانجي', 'https://www.dengeamerika.com'],
   ['VOA سوراني', 'https://www.dengiamerika.com'],
+  ['ANHA كورمانجي', 'https://hawarnews.com/kr/rss/latest-posts'],
 ];
 
 async function call(body: any) {
