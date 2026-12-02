@@ -95,6 +95,75 @@ const DEFAULT_PREFS: Prefs = {
   nFollow: true,
   nMention: true,
 };
+const MENTION_TAIL = /(^|\s)@([A-Za-z0-9_.-]{0,30})$/;
+// "@..." autocomplete: people you follow come first
+const MentionList = ({
+  text,
+  profiles,
+  follows,
+  myHandle,
+  onPick,
+}: {
+  text: string;
+  profiles: any[];
+  follows: any[];
+  myHandle: string;
+  onPick: (username: string) => void;
+}) => {
+  const m = MENTION_TAIL.exec(text || '');
+  if (!m) return null;
+  const q = m[2].toLowerCase();
+  const me = String(myHandle || '').replace(/^@/, '').toLowerCase();
+  const followed = new Set<string>();
+  (follows || []).forEach((f: any) => {
+    if (String(f.follower_handle || '').replace(/^@/, '').toLowerCase() === me) {
+      followed.add(String(f.following_handle || '').replace(/^@/, '').toLowerCase());
+    }
+  });
+  const list = (profiles || [])
+    .filter((p: any) => p?.username && String(p.username).toLowerCase() !== me)
+    .map((p: any) => {
+      const u = String(p.username).toLowerCase();
+      const n = String(p.full_name || '').toLowerCase();
+      const hit = q === '' ? (followed.has(u) ? 1 : 0) : u.startsWith(q) ? 2 : u.includes(q) || n.includes(q) ? 1 : 0;
+      return { p, hit, score: hit + (followed.has(u) ? 3 : 0) };
+    })
+    .filter((x) => x.hit > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+  if (list.length === 0) return null;
+  return (
+    <ul className="mt-2 w-full bg-gray-900 border border-gray-800 rounded-xl overflow-hidden divide-y divide-gray-800 shadow-lg">
+      {list.map(({ p }) => {
+        const u = String(p.username).toLowerCase();
+        const nm = p.full_name || u;
+        return (
+          <li key={p.id}>
+            <button
+              type="button"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => onPick(u)}
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-start hover:bg-gray-800 transition"
+            >
+              <span className="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/40 overflow-hidden flex items-center justify-center text-xs font-bold text-amber-400 shrink-0">
+                {p.avatar_url ? (
+                  <img src={p.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                ) : (
+                  String(nm).charAt(0).toUpperCase()
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span dir="auto" className="block text-sm font-semibold text-white truncate">{nm}</span>
+                <span dir="ltr" className="block text-xs text-gray-400 truncate">@{u}</span>
+              </span>
+              {followed.has(u) && <span className="text-[10px] text-amber-400 shrink-0">✓</span>}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
 const PcToggle = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) => (
   <button
     type="button"
@@ -4880,6 +4949,18 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 {dict.commentSend}
               </button>
             </form>
+            <MentionList
+              text={commentInputs[post.id] || ''}
+              profiles={visibleProfiles}
+              follows={follows}
+              myHandle={myHandle}
+              onPick={(u) =>
+                setCommentInputs((prev) => ({
+                  ...prev,
+                  [post.id]: String(prev[post.id] || '').replace(MENTION_TAIL, `$1@${u} `),
+                }))
+              }
+            />
           </div>
         )}
         </div>
@@ -5924,6 +6005,16 @@ aria-label={dict.searchPlaceholder}
                       }
                       className={`w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none mt-1 text-base leading-relaxed ${composerOpen ? 'max-h-none' : 'min-h-[56px] max-h-56'}`}
                       dir="auto"
+                    />
+                    <MentionList
+                      text={content}
+                      profiles={visibleProfiles}
+                      follows={follows}
+                      myHandle={myHandle}
+                      onPick={(u) => {
+                        setContent(content.replace(MENTION_TAIL, `$1@${u} `));
+                        setTimeout(() => postTextareaRef.current?.focus(), 0);
+                      }}
                     />
                     {composerPlace && (
                       <div className="mt-2 inline-flex items-center gap-1.5 px-3 h-7 rounded-full bg-amber-500/15 border border-amber-500/40 text-xs font-semibold text-amber-400">
