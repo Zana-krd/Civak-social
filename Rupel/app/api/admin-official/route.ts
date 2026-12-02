@@ -32,12 +32,20 @@ export async function POST(req: Request) {
   const { data: taken } = await admin.from('profiles').select('id').ilike('username', username).limit(1);
   if (taken && taken.length) return Response.json({ error: 'username_taken' }, { status: 409 });
 
+  // When signups are closed the DB gate only lets in invite holders: give this account a one-off internal invite.
+  const inviteCode = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
+  const inv = await admin.from('signup_invites').insert({ code: inviteCode, label: `official @${username}`, batch: 'official' });
+  const hasGate = !inv.error;
+  if (inv.error && !/does not exist|schema cache/i.test(inv.error.message)) {
+    return Response.json({ error: inv.error.message }, { status: 500 });
+  }
   const created = await admin.auth.admin.createUser({
     email: `official-${randomUUID()}@official.invalid`,
     password: randomUUID() + randomUUID(),
     email_confirm: true,
-    user_metadata: { fullname: fullName, username, official: true },
+    user_metadata: { fullname: fullName, username, official: true, ...(hasGate ? { invite: inviteCode } : {}) },
   });
+  if (hasGate) await admin.from('signup_invites').delete().eq('code', inviteCode).is('used_by', null);
   if (created.error || !created.data.user) return Response.json({ error: created.error?.message || 'create_failed' }, { status: 500 });
 
   const id = created.data.user.id;

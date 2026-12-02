@@ -4,6 +4,7 @@ import { Fragment, useState, useEffect, useRef, useMemo } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
+import ComingSoon from './ComingSoon';
 import {
   Heart,
   Send,
@@ -1992,12 +1993,15 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [myBan, setMyBan] = useState<{ until: string | null; reason: string | null; permanent: boolean } | null>(null);
   const [noticeHidden, setNoticeHidden] = useState<number[]>([]);
   const [appBanner, setAppBanner] = useState(false);
+  const [siteCfgLoaded, setSiteCfgLoaded] = useState(false);
+  const [inviteCode, setInviteCode] = useState('');
   useEffect(() => {
     (async () => {
       try {
         const r = await supabase.rpc('site_settings_public');
         if (!r.error && r.data) setSiteCfg(r.data as any);
       } catch {}
+      setSiteCfgLoaded(true);
       try {
         const r = await supabase
           .from('announcements')
@@ -2281,6 +2285,28 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const id = setTimeout(() => setToastMsg(''), 2400);
     return () => clearTimeout(id);
   }, [toastMsg]);
+
+  // Invite link: /join/CODE -> /?invite=CODE (opens registration when the code is valid and unused)
+  useEffect(() => {
+    (async () => {
+      let code = '';
+      try {
+        code = (new URLSearchParams(window.location.search).get('invite') || window.localStorage.getItem('rupel_invite') || '')
+          .replace(/[^A-Za-z0-9]/g, '')
+          .toUpperCase();
+      } catch {}
+      if (!code) return;
+      const r = await supabase.rpc('invite_valid', { p_code: code });
+      if (r.error || r.data !== true) {
+        try { window.localStorage.removeItem('rupel_invite'); } catch {}
+        return;
+      }
+      try { window.localStorage.setItem('rupel_invite', code); } catch {}
+      setInviteCode(code);
+      setIsRegisterMode(true);
+      setShowAuthModal(true);
+    })();
+  }, []);
 
   // Deep link: ?u=handle opens that profile
   useEffect(() => {
@@ -3483,12 +3509,14 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
             fullname: fullName.trim(),
             username: cleanUsername,
             interests: pickedInterests,
+            ...(inviteCode ? { invite: inviteCode } : {}),
           },
         },
       });
       if (error) {
-        alert(dict.error + error.message);
+        alert(/database error|signup_closed/i.test(error.message) ? dict.signupsClosed : dict.error + error.message);
       } else {
+        try { window.localStorage.removeItem('rupel_invite'); } catch {}
         if (data.user) {
           await supabase.from('profiles').upsert(
             {
@@ -5482,6 +5510,30 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       className="min-h-screen bg-gray-950 text-gray-100"
       dir={lang === 'so' ? 'rtl' : 'ltr'}
     >
+      {/* Site closed to the public: "coming soon" + waitlist (signed-in users and valid invites pass) */}
+      {(!authReady || !siteCfgLoaded) && !user ? (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 45, background: '#F3F4F6' }} />
+      ) : (
+        authReady && !user && siteCfg.signups_open === false && !inviteCode && (
+          <ComingSoon
+            lang={lang}
+            setLang={(l) => {
+              setLang(l);
+              try { window.localStorage.setItem(LANG_STORAGE_KEY, l); } catch {}
+            }}
+            onLogin={() => {
+              setIsRegisterMode(false);
+              setShowAuthModal(true);
+            }}
+            onRegister={(em) => {
+              setEmail(em);
+              setIsRegisterMode(true);
+              setRegStep(1);
+              setShowAuthModal(true);
+            }}
+          />
+        )
+      )}
       {/* Şerîta Jorîn (Top Bar): Sidebar button on one side, Rûpel centered, Notifications on the other side */}
       <header className="sticky top-0 z-30 bg-gray-950/90 backdrop-blur-md border-b border-gray-800 px-4 py-3 mb-6">
         <div className="max-w-2xl mx-auto grid grid-cols-3 items-center gap-2">
