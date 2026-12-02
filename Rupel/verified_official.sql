@@ -143,7 +143,7 @@ grant execute on function public.admin_pins() to authenticated;
 create or replace function public.feed_priority()
 returns table (post_id text, kind text)
 language sql stable security definer set search_path = public as $$
-  select * from (
+  select t.post_id, t.kind from (
     select f.post_id, 'pin'::text as kind, 0 as grp, f.created_at as ts
       from public.feed_pins f join public.posts p on p.id::text = f.post_id
     union all
