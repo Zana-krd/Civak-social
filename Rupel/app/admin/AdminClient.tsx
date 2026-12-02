@@ -1,12 +1,17 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import StatsTab from './StatsTab';
+import UsersTab from './UsersTab';
+import ContentTab from './ContentTab';
+import AnnouncementsTab from './AnnouncementsTab';
+import AdsTab from './AdsTab';
+import SettingsTab from './SettingsTab';
 
 type Report = {
   id: number; target_type: string; target_id: string; reason: string; details: string | null; status: string;
   created_at: string; reporter: string; target_user: string; preview: string | null; image_url: string | null; report_count: number;
 };
-type Stats = Record<string, number>;
 
 const REASONS: Record<string, string> = {
   abuse: 'إساءة', spam: 'سبام', impersonation: 'انتحال', inappropriate: 'غير لائق',
@@ -16,9 +21,7 @@ const STATUS: Record<string, string> = { new: 'جديد', reviewing: 'قيد ا�
 const TYPES: Record<string, string> = { post: 'منشور', comment: 'تعليق', account: 'حساب' };
 const FILTERS: [string, string][] = [['open', 'المفتوحة'], ['new', 'الجديدة'], ['dismissed', 'المرفوضة'], ['actioned', 'المنفّذة'], ['all', 'الكل']];
 
-export default function AdminClient() {
-  const [state, setState] = useState<'loading' | 'nosession' | 'denied' | 'ok'>('loading');
-  const [stats, setStats] = useState<Stats | null>(null);
+function ReportsTab() {
   const [reports, setReports] = useState<Report[]>([]);
   const [filter, setFilter] = useState('open');
   const [busy, setBusy] = useState<number | null>(null);
@@ -27,28 +30,11 @@ export default function AdminClient() {
 
   const load = useCallback(async (f: string) => {
     setError('');
-    const [s, r] = await Promise.all([
-      supabase.rpc('admin_stats'),
-      supabase.rpc('admin_reports', { p_status: f, p_limit: 100 }),
-    ]);
-    if (s.error || r.error) {
-      setError((s.error || r.error)!.message);
-      return;
-    }
-    setStats(s.data as Stats);
+    const r = await supabase.rpc('admin_reports', { p_status: f, p_limit: 100 });
+    if (r.error) { setError(r.error.message); return; }
     setReports((r.data as Report[]) || []);
   }, []);
-
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) { setState('nosession'); return; }
-      const a = await supabase.rpc('is_admin');
-      if (a.error || a.data !== true) { setState('denied'); return; }
-      setState('ok');
-      load('open');
-    })();
-  }, [load]);
+  useEffect(() => { load('open'); }, [load]);
 
   const act = async (r: Report, action: 'dismiss' | 'review' | 'delete') => {
     setBusy(r.id);
@@ -61,6 +47,93 @@ export default function AdminClient() {
     if (res.error) { setError(res.error.message); return; }
     load(filter);
   };
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2 mb-4">
+        {FILTERS.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => { setFilter(k); load(k); }}
+            className={`px-4 h-9 rounded-full text-sm font-semibold border ${filter === k ? 'bg-amber-400 border-amber-400 text-gray-900' : 'bg-white border-gray-200 text-gray-700'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {error && <p className="mb-3 text-sm text-red-600" dir="ltr">{error}</p>}
+      {reports.length === 0 && !error && <p className="text-gray-500">لا توجد بلاغات.</p>}
+
+      <div className="space-y-3">
+        {reports.map((r) => (
+          <div key={r.id} className="bg-white border border-gray-200 rounded-2xl p-4">
+            <div className="flex flex-wrap items-center gap-2 text-xs mb-2">
+              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">{TYPES[r.target_type] || r.target_type}</span>
+              <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-bold">{REASONS[r.reason] || r.reason}</span>
+              <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{STATUS[r.status] || r.status}</span>
+              {r.report_count > 1 && <span className="px-2 py-0.5 rounded-full bg-gray-900 text-white">{r.report_count} بلاغات</span>}
+              <span className="text-gray-400 ms-auto" dir="ltr">{new Date(r.created_at).toLocaleString()}</span>
+            </div>
+            <p className="text-sm text-gray-600 mb-1">
+              الكاتب: <b dir="ltr">@{String(r.target_user).replace(/^@+/, '')}</b> · المُبلِّغ: <b dir="ltr">@{String(r.reporter).replace(/^@+/, '')}</b>
+            </p>
+            {r.preview ? (
+              <p className="bg-gray-50 border border-gray-100 rounded-xl p-3 text-sm whitespace-pre-wrap break-words mb-2">{r.preview}</p>
+            ) : r.target_type !== 'account' ? (
+              <p className="text-sm text-gray-400 mb-2">(المحتوى محذوف أو غير موجود)</p>
+            ) : null}
+            {r.image_url && <img src={r.image_url} alt="" className="max-h-48 rounded-xl border border-gray-100 mb-2" />}
+            {r.details && <p className="text-sm text-gray-700 mb-2">«{r.details}»</p>}
+            <div className="flex flex-wrap gap-2">
+              {r.status !== 'dismissed' && (
+                <button type="button" disabled={busy === r.id} onClick={() => act(r, 'dismiss')} className="px-4 h-9 rounded-full bg-white border border-gray-300 text-sm font-semibold">
+                  رفض البلاغ
+                </button>
+              )}
+              {r.status === 'new' && (
+                <button type="button" disabled={busy === r.id} onClick={() => act(r, 'review')} className="px-4 h-9 rounded-full bg-white border border-gray-300 text-sm font-semibold">
+                  قيد المراجعة
+                </button>
+              )}
+              {r.target_type !== 'account' && r.preview !== null && (
+                confirmId === r.id ? (
+                  <button type="button" disabled={busy === r.id} onClick={() => act(r, 'delete')} className="px-4 h-9 rounded-full bg-red-600 text-white text-sm font-bold">
+                    تأكيد الحذف النهائي
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setConfirmId(r.id)} className="px-4 h-9 rounded-full bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
+                    حذف المحتوى
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const TABS: [string, string][] = [
+  ['overview', 'نظرة عامة'], ['reports', 'البلاغات'], ['users', 'المستخدمون'], ['content', 'المحتوى'],
+  ['notices', 'إعلانات رسمية'], ['ads', 'إعلانات تجارية'], ['settings', 'الإعدادات'],
+];
+
+export default function AdminClient() {
+  const [state, setState] = useState<'loading' | 'nosession' | 'denied' | 'ok'>('loading');
+  const [tab, setTab] = useState('overview');
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) { setState('nosession'); return; }
+      const a = await supabase.rpc('is_admin');
+      if (a.error || a.data !== true) { setState('denied'); return; }
+      setState('ok');
+    })();
+  }, []);
 
   const wrap = 'min-h-screen bg-gray-50 text-gray-900 p-4 sm:p-8';
   if (state === 'loading') return <div className={wrap} dir="rtl">...</div>;
@@ -77,13 +150,6 @@ export default function AdminClient() {
     </div>
   );
 
-  const card = (label: string, v?: number) => (
-    <div className="bg-white border border-gray-200 rounded-2xl p-4 text-center">
-      <div className="text-2xl font-extrabold text-amber-600">{v ?? '—'}</div>
-      <div className="text-xs text-gray-500 mt-1">{label}</div>
-    </div>
-  );
-
   return (
     <div className={wrap} dir="rtl">
       <div className="max-w-3xl mx-auto">
@@ -92,78 +158,26 @@ export default function AdminClient() {
           <a className="text-amber-700 font-semibold text-sm" href="/">← Rûpel</a>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-          {card('المستخدمون', stats?.users)}
-          {card('جدد (7 أيام)', stats?.users_7d)}
-          {card('المنشورات', stats?.posts)}
-          {card('منشورات (7 أيام)', stats?.posts_7d)}
-          {card('التعليقات', stats?.comments)}
-          {card('بلاغات مفتوحة', stats?.reports_open)}
-          {card('بلاغات جديدة', stats?.reports_new)}
-        </div>
-
-        <div className="flex flex-wrap gap-2 mb-4">
-          {FILTERS.map(([k, label]) => (
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
+          {TABS.map(([k, label]) => (
             <button
               key={k}
               type="button"
-              onClick={() => { setFilter(k); load(k); }}
-              className={`px-4 h-9 rounded-full text-sm font-semibold border ${filter === k ? 'bg-amber-400 border-amber-400 text-gray-900' : 'bg-white border-gray-200 text-gray-700'}`}
+              onClick={() => setTab(k)}
+              className={`shrink-0 px-4 h-9 rounded-full text-sm font-semibold border ${tab === k ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-700'}`}
             >
               {label}
             </button>
           ))}
         </div>
 
-        {error && <p className="mb-3 text-sm text-red-600" dir="ltr">{error}</p>}
-        {reports.length === 0 && !error && <p className="text-gray-500">لا توجد بلاغات.</p>}
-
-        <div className="space-y-3">
-          {reports.map((r) => (
-            <div key={r.id} className="bg-white border border-gray-200 rounded-2xl p-4">
-              <div className="flex flex-wrap items-center gap-2 text-xs mb-2">
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">{TYPES[r.target_type] || r.target_type}</span>
-                <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-bold">{REASONS[r.reason] || r.reason}</span>
-                <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{STATUS[r.status] || r.status}</span>
-                {r.report_count > 1 && <span className="px-2 py-0.5 rounded-full bg-gray-900 text-white">{r.report_count} بلاغات</span>}
-                <span className="text-gray-400 ms-auto" dir="ltr">{new Date(r.created_at).toLocaleString()}</span>
-              </div>
-              <p className="text-sm text-gray-600 mb-1">
-                الكاتب: <b dir="ltr">@{String(r.target_user).replace(/^@+/, '')}</b> · المُبلِّغ: <b dir="ltr">@{String(r.reporter).replace(/^@+/, '')}</b>
-              </p>
-              {r.preview ? (
-                <p className="bg-gray-50 border border-gray-100 rounded-xl p-3 text-sm whitespace-pre-wrap break-words mb-2">{r.preview}</p>
-              ) : r.target_type !== 'account' ? (
-                <p className="text-sm text-gray-400 mb-2">(المحتوى محذوف أو غير موجود)</p>
-              ) : null}
-              {r.image_url && <img src={r.image_url} alt="" className="max-h-48 rounded-xl border border-gray-100 mb-2" />}
-              {r.details && <p className="text-sm text-gray-700 mb-2">«{r.details}»</p>}
-              <div className="flex flex-wrap gap-2">
-                {r.status !== 'dismissed' && (
-                  <button type="button" disabled={busy === r.id} onClick={() => act(r, 'dismiss')} className="px-4 h-9 rounded-full bg-white border border-gray-300 text-sm font-semibold">
-                    رفض البلاغ
-                  </button>
-                )}
-                {r.status === 'new' && (
-                  <button type="button" disabled={busy === r.id} onClick={() => act(r, 'review')} className="px-4 h-9 rounded-full bg-white border border-gray-300 text-sm font-semibold">
-                    قيد المراجعة
-                  </button>
-                )}
-                {r.target_type !== 'account' && r.preview !== null && (
-                  confirmId === r.id ? (
-                    <button type="button" disabled={busy === r.id} onClick={() => act(r, 'delete')} className="px-4 h-9 rounded-full bg-red-600 text-white text-sm font-bold">
-                      تأكيد الحذف النهائي
-                    </button>
-                  ) : (
-                    <button type="button" onClick={() => setConfirmId(r.id)} className="px-4 h-9 rounded-full bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
-                      حذف المحتوى
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+        {tab === 'overview' && <StatsTab />}
+        {tab === 'reports' && <ReportsTab />}
+        {tab === 'users' && <UsersTab />}
+        {tab === 'content' && <ContentTab />}
+        {tab === 'notices' && <AnnouncementsTab />}
+        {tab === 'ads' && <AdsTab />}
+        {tab === 'settings' && <SettingsTab />}
       </div>
     </div>
   );

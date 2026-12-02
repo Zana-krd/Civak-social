@@ -1,0 +1,70 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import { Badge, Btn, Card, fmtDate, inputCls } from './ui';
+
+type C = { id: string; post_id: string | null; author_handle: string; content: string; image_url: string | null; created_at: string; extra: number };
+
+export default function ContentTab() {
+  const [kind, setKind] = useState<'post' | 'comment'>('post');
+  const [q, setQ] = useState('');
+  const [rows, setRows] = useState<C[]>([]);
+  const [error, setError] = useState('');
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async (k: 'post' | 'comment', query: string) => {
+    setError('');
+    const r = await supabase.rpc('admin_content', { p_kind: k, p_query: query, p_limit: 50 });
+    if (r.error) { setError(r.error.message); return; }
+    setRows((r.data as C[]) || []);
+  }, []);
+  useEffect(() => { load('post', ''); }, [load]);
+
+  const del = async (c: C) => {
+    setBusy(true);
+    const r = await supabase.rpc('admin_delete_content', { p_type: kind, p_id: c.id });
+    setBusy(false);
+    setConfirm(null);
+    if (r.error) { setError(r.error.message); return; }
+    load(kind, q);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        {(['post', 'comment'] as const).map((k) => (
+          <button key={k} type="button" onClick={() => { setKind(k); load(k, q); }}
+            className={`px-4 h-9 rounded-full text-sm font-semibold border ${kind === k ? 'bg-amber-400 border-amber-400' : 'bg-white border-gray-200'}`}>
+            {k === 'post' ? 'المنشورات' : 'التعليقات'}
+          </button>
+        ))}
+      </div>
+      <form onSubmit={(e) => { e.preventDefault(); load(kind, q); }} className="flex gap-2">
+        <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في النص أو في الكاتب" />
+        <Btn kind="primary" onClick={() => load(kind, q)}>بحث</Btn>
+      </form>
+      {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
+      {rows.length === 0 && !error && <p className="text-gray-500">لا نتائج.</p>}
+      {rows.map((c) => (
+        <Card key={c.id}>
+          <div className="flex flex-wrap items-center gap-2 text-xs mb-2">
+            <b dir="ltr" className="text-sm">{c.author_handle}</b>
+            <span className="text-gray-400" dir="ltr">{fmtDate(c.created_at)}</span>
+            {kind === 'post' && <Badge>{c.extra} تعليق</Badge>}
+          </div>
+          <p className="bg-gray-50 border border-gray-100 rounded-xl p-3 text-sm whitespace-pre-wrap break-words mb-2">{c.content}</p>
+          {c.image_url && <img src={c.image_url} alt="" className="max-h-40 rounded-xl border border-gray-100 mb-2" />}
+          {confirm === c.id ? (
+            <div className="flex gap-2">
+              <Btn kind="dangerSolid" disabled={busy} onClick={() => del(c)}>تأكيد الحذف النهائي</Btn>
+              <Btn onClick={() => setConfirm(null)}>إلغاء</Btn>
+            </div>
+          ) : (
+            <Btn kind="danger" onClick={() => setConfirm(c.id)}>حذف</Btn>
+          )}
+        </Card>
+      ))}
+    </div>
+  );
+}
