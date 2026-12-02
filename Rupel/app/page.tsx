@@ -177,6 +177,55 @@ const PcToggle = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean)
     <span className={`inline-block h-5 w-5 rounded-full bg-amber-500 shadow transition-all ${on ? 'ms-[22px]' : 'ms-0.5'}`} />
   </button>
 );
+const AdCard = ({ ad, label }: { ad: any; label: string }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        try {
+          const k = 'rupel_ad_v_' + ad.id;
+          if (!sessionStorage.getItem(k)) {
+            sessionStorage.setItem(k, '1');
+            supabase.rpc('ad_event', { p_id: ad.id, p_kind: 'view' }).then(() => {});
+          }
+        } catch {}
+      },
+      { threshold: 0.5 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ad.id]);
+  return (
+    <div ref={ref} className="border-b border-gray-800 px-1 py-4">
+      <div className="flex items-center gap-2 mb-2">
+        <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-gray-800 text-gray-400">{label}</span>
+        <span className="text-xs text-gray-400" dir="auto">{ad.advertiser}</span>
+      </div>
+      <a
+        href={ad.link_url}
+        target="_blank"
+        rel="noopener noreferrer sponsored"
+        onClick={() => {
+          try {
+            supabase.rpc('ad_event', { p_id: ad.id, p_kind: 'click' }).then(() => {});
+          } catch {}
+        }}
+        className="block rounded-2xl overflow-hidden border border-gray-800 bg-gray-900 hover:border-amber-500/50 transition"
+      >
+        {ad.image_url && <img src={ad.image_url} alt="" className="w-full max-h-64 object-cover" />}
+        <div className="p-3">
+          <p className="font-semibold text-white" dir="auto">{ad.title}</p>
+          {ad.body && <p className="text-sm text-gray-400 mt-1" dir="auto">{ad.body}</p>}
+        </div>
+      </a>
+    </div>
+  );
+};
+
 const PcSeg = ({
   value,
   options,
@@ -473,6 +522,14 @@ const t = {
     stSoon: 'Zû tê',
     pushBannerTitle: 'Dixwazî dema kesek hez dike, bersiv dide an te dişopîne agahdarî were?',
     pushBannerYes: 'Çalak bike',
+    noticeMore: 'Zêdetir',
+    banMsg: 'Hesabê te hatiye sekinandin; tu tenê dikarî bixwînî.',
+    banUntil: 'Heta {date}',
+    banForever: 'Bi domdarî',
+    adLabel: 'Sponsor',
+    signupsClosed: 'Tomarkirina hesabên nû demkî girtî ye.',
+    appBannerTitle: 'Rûpelê wekî Application li ser Android dakêşîne: zûtir e û bêyî geroker dixebite.',
+    appBannerYes: 'Dakêşe',
     pushBannerLater: 'Ne niha',
     iosHintTitle: 'Ji bo agahdariyan, Rûpelê wekî Application saz bike: Safari → Share ⎙ → Add to Home Screen',
     iosHintSteps: '',
@@ -802,6 +859,14 @@ const t = {
     stSoon: 'بەم زووانە',
     pushBannerTitle: 'دەتەوێت کاتێک کەسێک بەدڵی بوو، وەڵامی دایتەوە یان شوێنت کەوت ئاگادارت بکەینەوە؟',
     pushBannerYes: 'چالاک بکە',
+    noticeMore: 'زیاتر',
+    banMsg: 'هەژمارەکەت ڕاگیراوە؛ تەنها دەتوانیت بخوێنیتەوە.',
+    banUntil: 'تا {date}',
+    banForever: 'بە هەمیشەیی',
+    adLabel: 'پاڵپشتکراو',
+    signupsClosed: 'تۆمارکردنی هەژماری نوێ بە شێوەی کاتی داخراوە.',
+    appBannerTitle: 'ڕووپەڵ وەک Application بۆ ئەندرۆید دابگرە: خێراترە و بەبێ وێبگەڕ کار دەکات.',
+    appBannerYes: 'دایبگرە',
     pushBannerLater: 'ئێستا نا',
     iosHintTitle: 'بۆ ئاگادارکردنەوە، ڕووپەڵ وەک Application دابمەزرێنە: Safari ← Share ⎙ ← Add to Home Screen',
     iosHintSteps: '',
@@ -1791,6 +1856,71 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const timer = setTimeout(() => setPushBanner(k), 10000);
     return () => clearTimeout(timer);
   }, [user?.id, pushState]);
+  const [siteCfg, setSiteCfg] = useState<{ maintenance?: any; signups_open?: boolean }>({});
+  const [notices, setNotices] = useState<any[]>([]);
+  const [ads, setAds] = useState<any[]>([]);
+  const [myBan, setMyBan] = useState<{ until: string | null; reason: string | null; permanent: boolean } | null>(null);
+  const [noticeHidden, setNoticeHidden] = useState<number[]>([]);
+  const [appBanner, setAppBanner] = useState(false);
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await supabase.rpc('site_settings_public');
+        if (!r.error && r.data) setSiteCfg(r.data as any);
+      } catch {}
+      try {
+        const r = await supabase
+          .from('announcements')
+          .select('id,title_ku,title_so,body_ku,body_so,level,link_url')
+          .order('created_at', { ascending: false })
+          .limit(3);
+        if (!r.error && Array.isArray(r.data)) setNotices(r.data);
+      } catch {}
+      try {
+        const r = await supabase.rpc('active_ads');
+        if (!r.error && Array.isArray(r.data)) setAds(r.data);
+      } catch {}
+    })();
+    try {
+      setNoticeHidden(JSON.parse(localStorage.getItem('rupel_notice_hidden') || '[]'));
+    } catch {}
+  }, []);
+  useEffect(() => {
+    if (!user?.id) {
+      setMyBan(null);
+      return;
+    }
+    supabase.rpc('my_ban').then(({ data, error }) => {
+      setMyBan(!error && Array.isArray(data) && data[0] ? (data[0] as any) : null);
+    });
+  }, [user?.id]);
+  const hideNotice = (id: number) => {
+    const next = [...noticeHidden, id];
+    setNoticeHidden(next);
+    try {
+      localStorage.setItem('rupel_notice_hidden', JSON.stringify(next));
+    } catch {}
+  };
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!/Android/i.test(navigator.userAgent || '')) return;
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || (document.referrer || '').startsWith('android-app://');
+    if (standalone) return;
+    try {
+      const n = Number(localStorage.getItem('rupel_appbanner_n') || '0');
+      const t = Number(localStorage.getItem('rupel_appbanner_t') || '0');
+      if (n >= 2 || (n >= 1 && Date.now() - t < 7 * 24 * 3600 * 1000)) return;
+    } catch {}
+    const timer = setTimeout(() => setAppBanner(true), 6000);
+    return () => clearTimeout(timer);
+  }, []);
+  const dismissAppBanner = () => {
+    setAppBanner(false);
+    try {
+      localStorage.setItem('rupel_appbanner_n', String(Number(localStorage.getItem('rupel_appbanner_n') || '0') + 1));
+      localStorage.setItem('rupel_appbanner_t', String(Date.now()));
+    } catch {}
+  };
   const togglePush = async (want: boolean) => {
     if (!user?.id || pushState === 'busy') return;
     setPushState('busy');
@@ -5195,6 +5325,54 @@ aria-label={dict.searchPlaceholder}
         </div>
       </header>
 
+      {(() => {
+        const pick = (ku?: string | null, so?: string | null) => (lang === 'so' ? so || ku : ku || so) || '';
+        const maint = siteCfg.maintenance;
+        const maintText = maint?.on ? pick(maint.ku, maint.so) : '';
+        const shown = notices.filter((n) => !noticeHidden.includes(n.id));
+        const fmt = (v: string) => new Date(v).toLocaleDateString(lang === 'so' ? 'ckb' : 'ku');
+        if (!maintText && !myBan && shown.length === 0) return null;
+        const tone: Record<string, string> = {
+          info: 'bg-sky-500/10 border-sky-500/40',
+          warning: 'bg-amber-500/10 border-amber-500/50',
+          success: 'bg-emerald-500/10 border-emerald-500/40',
+        };
+        return (
+          <div className="max-w-2xl mx-auto px-4 space-y-2 mb-4">
+            {maintText && (
+              <div className="rounded-2xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-gray-100" dir="auto">
+                {maintText}
+              </div>
+            )}
+            {myBan && (
+              <div className="rounded-2xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-gray-100" dir="auto">
+                <p className="font-semibold">{dict.banMsg}</p>
+                <p className="text-xs text-gray-300 mt-1">
+                  {myBan.until ? dict.banUntil.replace('{date}', fmt(myBan.until)) : dict.banForever}
+                  {myBan.reason ? ' · ' + myBan.reason : ''}
+                </p>
+              </div>
+            )}
+            {shown.map((n) => (
+              <div key={n.id} className={`rounded-2xl border px-4 py-3 text-sm text-gray-100 flex gap-3 ${tone[n.level] || tone.info}`}>
+                <div className="flex-1 min-w-0" dir="auto">
+                  {pick(n.title_ku, n.title_so) && <p className="font-semibold">{pick(n.title_ku, n.title_so)}</p>}
+                  {pick(n.body_ku, n.body_so) && <p className="text-gray-300 mt-0.5 whitespace-pre-wrap break-words">{pick(n.body_ku, n.body_so)}</p>}
+                  {n.link_url && (
+                    <a href={n.link_url} target="_blank" rel="noopener noreferrer" className="inline-block mt-1 text-xs font-semibold text-amber-400 hover:underline">
+                      {dict.noticeMore}
+                    </a>
+                  )}
+                </div>
+                <button type="button" onClick={() => hideNotice(n.id)} aria-label="close" className="shrink-0 text-gray-400 hover:text-white self-start">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
       {/* Lîsteya Alî (Sidebar Drawer) */}
       {isSidebarOpen &&
         (() => {
@@ -5727,7 +5905,34 @@ aria-label={dict.searchPlaceholder}
         </div>
       )}
 
-      {pushBanner !== 'none' && (
+      {appBanner && (
+        <div className="fixed bottom-20 inset-x-3 sm:left-auto sm:right-4 sm:max-w-sm z-50 bg-gray-900 border border-amber-500/40 rounded-2xl p-4 shadow-2xl">
+          <div className="flex items-start gap-3">
+            <span className="shrink-0 w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center">
+              <Smartphone className="w-5 h-5 text-amber-400" />
+            </span>
+            <p className="text-sm text-white leading-relaxed" dir="auto">{dict.appBannerTitle}</p>
+          </div>
+          <div className="flex gap-2 justify-end mt-3">
+            <button
+              type="button"
+              onClick={dismissAppBanner}
+              className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-gray-300 hover:bg-gray-700 transition"
+            >
+              {dict.pushBannerLater}
+            </button>
+            <a
+              href="/app"
+              onClick={dismissAppBanner}
+              className="px-4 h-9 inline-flex items-center rounded-full bg-amber-400 text-gray-900 text-xs font-bold hover:bg-amber-300 transition"
+            >
+              {dict.appBannerYes}
+            </a>
+          </div>
+        </div>
+      )}
+
+      {pushBanner !== 'none' && !appBanner && (
         <div className="fixed bottom-20 inset-x-3 sm:left-auto sm:right-4 sm:max-w-sm z-50 bg-gray-900 border border-amber-500/40 rounded-2xl p-4 shadow-2xl space-y-3">
           <p className="text-sm text-white leading-relaxed">
             {pushBanner === 'ios' ? dict.iosHintTitle : dict.pushBannerTitle}
@@ -6115,16 +6320,20 @@ aria-label={dict.searchPlaceholder}
               )}
             </form>
 
-            <button
-              type="button"
-              onClick={() => {
-                setIsRegisterMode(!isRegisterMode);
-                setRegStep(1);
-              }}
-              className="w-full mt-4 text-xs text-gray-400 hover:text-amber-400 text-center transition"
-            >
-              {isRegisterMode ? dict.hasAccount : dict.noAccount}
-            </button>
+            {siteCfg.signups_open === false && !isRegisterMode ? (
+              <p className="w-full mt-4 text-xs text-gray-500 text-center">{dict.signupsClosed}</p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRegisterMode(!isRegisterMode);
+                  setRegStep(1);
+                }}
+                className="w-full mt-4 text-xs text-gray-400 hover:text-amber-400 text-center transition"
+              >
+                {isRegisterMode ? dict.hasAccount : dict.noAccount}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -6669,7 +6878,7 @@ aria-label={dict.searchPlaceholder}
                     type="button"
                     onClick={() => {
                       if (!user) {
-                        setIsRegisterMode(true);
+                        setIsRegisterMode(siteCfg.signups_open !== false);
                         setShowAuthModal(true);
                       } else {
                         handleToggleFollow(rh, rp.id);
@@ -6721,6 +6930,9 @@ aria-label={dict.searchPlaceholder}
                 {filteredPosts.map((post, index) => (
                   <Fragment key={post.id}>
                     {renderPostCard(post)}
+                    {ads.length > 0 && index % 8 === 4 && (
+                      <AdCard ad={ads[Math.floor(index / 8) % ads.length]} label={dict.adLabel} />
+                    )}
                     {user && index === Math.min(9, filteredPosts.length - 1) && (
                       <SuggestedUsersCard
                 getTier={(id: string, h: string) => getTierInfo(id, h).tier}
