@@ -465,8 +465,8 @@ const t = {
     pushBannerTitle: 'Dixwazî dema kesek hez dike, bersiv dide an te dişopîne agahdarî were?',
     pushBannerYes: 'Çalak bike',
     pushBannerLater: 'Ne niha',
-    iosHintTitle: 'Ji bo wergirtina agahdariyan, Rûpelê li Dîmena Serekî zêde bike.',
-    iosHintSteps: 'Share ⎙ → Add to Home Screen',
+    iosHintTitle: 'Ji bo agahdariyan, Rûpelê wekî Application saz bike: Safari → Share ⎙ → Add to Home Screen',
+    iosHintSteps: '',
     stPushBlocked: 'Hatiye astengkirin',
     stPushDenied: 'Di mîhengên geroka xwe de destûra agahdariyan veke.',
     stNWhat: 'Kîjan agahdarî',
@@ -786,8 +786,8 @@ const t = {
     pushBannerTitle: 'دەتەوێت کاتێک کەسێک بەدڵی بوو، وەڵامی دایتەوە یان شوێنت کەوت ئاگادارت بکەینەوە؟',
     pushBannerYes: 'چالاک بکە',
     pushBannerLater: 'ئێستا نا',
-    iosHintTitle: 'بۆ وەرگرتنی ئاگادارکردنەوە، ڕووپەڵ بخەرە سەر شاشەی سەرەکی.',
-    iosHintSteps: 'Share ⎙ → Add to Home Screen',
+    iosHintTitle: 'بۆ ئاگادارکردنەوە، ڕووپەڵ وەک Application دابمەزرێنە: Safari ← Share ⎙ ← Add to Home Screen',
+    iosHintSteps: '',
     stPushBlocked: 'ڕێگەپێنەدراوە',
     stPushDenied: 'لە ڕێکخستنی وێبگەڕەکەت مۆڵەتی ئاگادارکردنەوە بدە.',
     stNWhat: 'کام ئاگادارکردنەوە',
@@ -5673,9 +5673,6 @@ aria-label={dict.searchPlaceholder}
           <p className="text-sm text-white leading-relaxed">
             {pushBanner === 'ios' ? dict.iosHintTitle : dict.pushBannerTitle}
           </p>
-          {pushBanner === 'ios' && (
-            <p className="text-xs text-gray-400" dir="ltr">{dict.iosHintSteps}</p>
-          )}
           <div className="flex gap-2 justify-end">
             <button
               type="button"
