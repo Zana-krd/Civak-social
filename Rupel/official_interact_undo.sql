@@ -1,0 +1,10 @@
+begin;
+drop function if exists public.admin_follow_as(uuid, uuid, boolean);
+drop function if exists public.admin_repost_as(uuid, bigint);
+drop function if exists public.admin_like_as(uuid, bigint);
+drop function if exists public.admin_comment_as(uuid, bigint, text);
+drop function if exists public.admin_official_mark_read(uuid, text);
+drop function if exists public.admin_official_unread();
+drop function if exists public.admin_official_inbox(uuid);
+drop function if exists public._assert_official(uuid);
+commit;
