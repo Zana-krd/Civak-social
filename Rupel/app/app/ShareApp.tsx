@@ -19,9 +19,16 @@ export default function ShareApp() {
     <button
       type="button"
       onClick={share}
-      style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb', fontWeight: 700, padding: '12px 24px', borderRadius: 999, cursor: 'pointer', fontSize: 15 }}
+      style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb', fontWeight: 700, padding: '10px 28px', borderRadius: 999, textAlign: 'center', cursor: 'pointer', fontSize: 15 }}
     >
-      {copied ? '✓ Copied' : 'Share · Parve bike · هاوبەشی بکە'}
+      {copied ? (
+        '✓ Copied'
+      ) : (
+        <>
+          <span style={{ display: 'block' }} dir="ltr">Parve bike</span>
+          <span style={{ display: 'block', fontWeight: 600, fontSize: 13, color: '#6b7280' }} dir="rtl">هاوبەشی بکە</span>
+        </>
+      )}
     </button>
   );
 }

@@ -49,18 +49,29 @@ export default function AppPage() {
           </div>
         </div>
 
-        <section style={box}>
-          <h2 style={h2}>Without Application · Bê Application · بەبێ Application</h2>
-          <p style={{ marginBottom: 6 }}><span style={tag}>Kurmancî</span></p>
-          <p style={{ marginBottom: 6 }} dir="ltr">Android / Windows: Chrome → Menu (⋮) → <b>Install app</b></p>
-          <p style={{ marginBottom: 16 }} dir="ltr">iPhone / iPad: Safari → Share (⎙) → <b>Add to Home Screen</b></p>
-          <p style={{ marginBottom: 6 }}><span style={tag}>سۆرانی</span></p>
-          <p style={{ marginBottom: 6 }} dir="rtl">
-            Android / Windows: Chrome ← <bdi>(⋮)</bdi> مینیو ← <bdi><b>Install app</b></bdi>
-          </p>
-          <p dir="rtl">
-            iPhone / iPad: Safari ← <bdi>Share (⎙)</bdi> ← <bdi><b>Add to Home Screen</b></bdi>
-          </p>
+        <section style={{ ...box, padding: '20px 16px' }}>
+          <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }} dir="ltr">Install from your browser</h2>
+          <p style={{ color: '#6b7280', fontSize: 14, margin: 0 }} dir="ltr">Rûpelê ji geroka xwe saz bike</p>
+          <p style={{ color: '#6b7280', fontSize: 14, margin: '0 0 16px' }} dir="rtl">ڕووپەڵ لە وێبگەڕەکەتەوە دابمەزرێنە</p>
+
+          {[
+            { title: 'Android · Windows', steps: ['Chrome', '⋮', 'Install app'] },
+            { title: 'iPhone · iPad', steps: ['Safari', 'Share ⎙', 'Add to Home Screen'] },
+          ].map((g) => (
+            <div key={g.title} style={{ background: '#F9FAFB', border: '1px solid #f3f4f6', borderRadius: 12, padding: 14, marginTop: 10 }} dir="ltr">
+              <p style={{ fontWeight: 700, fontSize: 14, margin: '0 0 10px' }}>{g.title}</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                {g.steps.map((x, i) => (
+                  <span key={x} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {i > 0 && <span style={{ color: '#9ca3af' }}>›</span>}
+                    <span style={{ background: i === g.steps.length - 1 ? '#FEF3C7' : '#fff', color: i === g.steps.length - 1 ? '#92400E' : '#111827', border: '1px solid #e5e7eb', borderRadius: 999, padding: '6px 12px', fontSize: 13, fontWeight: 600 }}>
+                      {x}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
         </section>
 
         <div style={{ marginBottom: 20 }}>
