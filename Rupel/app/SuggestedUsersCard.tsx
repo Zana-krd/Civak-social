@@ -39,6 +39,8 @@ type Props = {
   limit?: number;
   onFollow: (handle: string, userId: string) => void;
   onOpenProfile: (handle: string, name: string) => void;
+  onInvite?: () => void;
+  inviteLabel?: string;
   getTier?: (userId: string, handle: string) => string;
 };
 
@@ -55,6 +57,8 @@ export default function SuggestedUsersCard({
   limit = 5,
   onFollow,
   onOpenProfile,
+  onInvite,
+  inviteLabel,
   getTier,
 }: Props) {
   const myKey = norm(myHandle);
@@ -282,6 +286,17 @@ export default function SuggestedUsersCard({
           );
         })}
       </div>
+      {onInvite && inviteLabel && (
+        <div className="px-4 pb-3 pt-1">
+          <button
+            type="button"
+            onClick={onInvite}
+            className="w-full py-2 rounded-full border border-amber-500/40 text-sm font-semibold text-amber-400 hover:bg-gray-800 transition"
+          >
+            {inviteLabel}
+          </button>
+        </div>
+      )}
     </section>
   );
 }
