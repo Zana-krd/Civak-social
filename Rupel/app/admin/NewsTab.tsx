@@ -101,10 +101,10 @@ export default function NewsTab() {
   const accName = (id: string) => accs.find((a) => a.id === id)?.full_name || id.slice(0, 8);
   const saveSource = async () => {
     setBusy(true); flash('');
-    const j = await call({ action: 'source_save', url: src, accountId: accId });
+    const j = await call({ action: 'source_save', url: src, accountId: accId, max: 1 });
     setBusy(false);
     if (!j.ok) return flash('', String(j.error || 'تعذّر الحفظ'));
-    flash('حُفظ المصدر. سيُنشر منه تلقائياً كل يوم.'); loadSources();
+    flash('حُفظ المصدر. سيُنشر منه خبر جديد كل ساعتين.'); loadSources();
   };
   const srcAct = async (action: string, id: string, extra: any = {}) => {
     setBusy(true); flash('');
@@ -163,8 +163,8 @@ export default function NewsTab() {
 
       <Card>
         <div className="space-y-3">
-          <b>النشر التلقائي اليومي</b>
-          <p className="text-xs text-gray-500">اختر الحساب في الأعلى، والصق عنوان المصدر في خانة «مصدر أخبار»، ثم احفظه هنا. يُنشر منه كل يوم حتى 5 أخبار جديدة (لا أقدم من يومين، ولا تكرار).</p>
+          <b>النشر التلقائي (خبر كل ساعتين)</b>
+          <p className="text-xs text-gray-500">اختر الحساب في الأعلى، والصق عنوان المصدر في خانة «مصدر أخبار»، ثم احفظه هنا. يُنشر منه خبر جديد كل ساعتين (لا أقدم من يومين، ولا تكرار).</p>
           <Btn kind="primary" disabled={busy || !src.trim() || !accId} onClick={saveSource}>حفظ كمصدر تلقائي لهذا الحساب</Btn>
           {autoNote && <p className="text-sm text-red-600">{autoNote}</p>}
           {sources.map((s) => (

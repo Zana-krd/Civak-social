@@ -8,7 +8,7 @@ create table if not exists public.news_sources (
   label text,
   account_id uuid not null,
   active boolean not null default true,
-  max_per_run int not null default 5 check (max_per_run between 1 and 10),
+  max_per_run int not null default 1 check (max_per_run between 1 and 10),
   last_run timestamptz,
   last_status text,
   created_at timestamptz not null default now()

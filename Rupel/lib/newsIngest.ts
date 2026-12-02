@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadFeed } from './newsFeed';
 
 const MAX_AGE_MS = 48 * 3600 * 1000; // never post old news
-const FIRST_RUN_MAX = 3; // the very first run of a source posts only a few, so the feed is not flooded
+const FIRST_RUN_MAX = 2; // the very first run of a source posts only a few, so the feed is not flooded
 
 export type RunReport = { sourceId: string; label: string; published: number; skipped: number; status: string };
 
@@ -24,7 +24,7 @@ export async function runSources(admin: SupabaseClient, onlyId?: string): Promis
       const name = (prof.data as any).full_name || (prof.data as any).username;
 
       const feed = await loadFeed(s.url);
-      const limit = s.last_run ? Number(s.max_per_run) || 5 : Math.min(FIRST_RUN_MAX, Number(s.max_per_run) || 5);
+      const limit = s.last_run ? Number(s.max_per_run) || 1 : Math.min(FIRST_RUN_MAX, Number(s.max_per_run) || 1);
       const fresh = feed.items.filter((i) => {
         const t = Date.parse(i.date || '');
         return !Number.isFinite(t) || Date.now() - t < MAX_AGE_MS;

@@ -1,4 +1,4 @@
-// GET /api/cron-news  — called once a day by Vercel Cron. Needs env CRON_SECRET (Vercel sends it as a Bearer token).
+// GET /api/cron-news  — called every 2 hours by a GitHub Actions schedule (.github/workflows/news.yml). Needs env CRON_SECRET, sent as a Bearer token.
 import { createClient } from '@supabase/supabase-js';
 import { runSources } from '../../../lib/newsIngest';
 
