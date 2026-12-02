@@ -1247,6 +1247,7 @@ const PcDotsIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
 );
 
 const PcTierBadge = ({ tier, d, className = '' }: { tier: string; d: any; className?: string }) => {
+  if (tier === 'none') return null;
   if (tier === 'influencer') {
     return (
       <span
@@ -4634,6 +4635,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         (p: any) => (uid && String(p.id) === uid) || sameHandle(p.username)
       ) ||
       (profile && ((uid && String(profile.id) === uid) || sameHandle(profile.username)) ? profile : null);
+    if (prof && (prof.official === true || prof.no_tier === true)) return { tier: 'none', postsCount: 0, followers: 0 };
     const created = Date.parse(String(prof?.created_at || ''));
     const DAY = 24 * 60 * 60 * 1000;
     const now = Date.now();

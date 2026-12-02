@@ -145,6 +145,7 @@ export default function SuggestedUsersCard({
     getTier ? getTier(p.id, `@${norm(p.username)}`) : 'active';
 
   const TierPill = ({ tier }: { tier: string }) => {
+    if (tier === 'none') return null;
     if (tier === 'influencer') {
       return (
         <span
