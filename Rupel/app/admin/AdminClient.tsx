@@ -8,6 +8,7 @@ import AnnouncementsTab from './AnnouncementsTab';
 import AdsTab from './AdsTab';
 import SettingsTab from './SettingsTab';
 import OfficialTab from './OfficialTab';
+import WaitlistTab from './WaitlistTab';
 
 type Report = {
   id: number; target_type: string; target_id: string; reason: string; details: string | null; status: string;
@@ -127,7 +128,7 @@ function ReportsTab() {
 }
 
 const TABS: [string, string][] = [
-  ['overview', 'نظرة عامة'], ['reports', 'البلاغات'], ['users', 'المستخدمون'], ['official', 'حسابات رسمية'], ['content', 'المحتوى'],
+  ['overview', 'نظرة عامة'], ['reports', 'البلاغات'], ['users', 'المستخدمون'], ['official', 'حسابات رسمية'], ['waitlist', 'الانتظار والدعوات'], ['content', 'المحتوى'],
   ['notices', 'إعلانات رسمية'], ['ads', 'إعلانات تجارية'], ['settings', 'الإعدادات'],
 ];
 
@@ -206,6 +207,7 @@ export default function AdminClient() {
         {tab === 'reports' && <ReportsTab />}
         {tab === 'users' && <UsersTab />}
         {tab === 'official' && <OfficialTab />}
+        {tab === 'waitlist' && <WaitlistTab />}
         {tab === 'content' && <ContentTab key={contentKind} initialKind={contentKind} />}
         {tab === 'notices' && <AnnouncementsTab />}
         {tab === 'ads' && <AdsTab />}

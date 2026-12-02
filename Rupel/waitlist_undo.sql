@@ -1,0 +1,15 @@
+begin;
+drop trigger if exists signup_gate_trg on auth.users;
+drop function if exists public.signup_gate();
+drop function if exists public.waitlist_join(text, text);
+drop function if exists public.waitlist_status(text);
+drop function if exists public.invite_valid(text);
+drop function if exists public.admin_waitlist_list();
+drop function if exists public.admin_waitlist_accept(uuid[], text);
+drop function if exists public.admin_waitlist_delete(uuid);
+drop function if exists public.admin_invite_create(text, text);
+drop function if exists public.admin_invite_list();
+drop function if exists public.admin_invite_revoke(text);
+drop table if exists public.signup_invites;
+drop table if exists public.signup_waitlist;
+commit;
