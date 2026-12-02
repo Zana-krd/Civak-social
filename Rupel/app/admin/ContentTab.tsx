@@ -16,6 +16,7 @@ export default function ContentTab() {
   const [promos, setPromos] = useState<P[]>([]);
   const [promoFor, setPromoFor] = useState<string | null>(null);
   const [days, setDays] = useState(3);
+  const [reason, setReason] = useState('');
 
   const load = useCallback(async (k: 'post' | 'comment', query: string) => {
     setError('');
@@ -49,9 +50,10 @@ export default function ContentTab() {
 
   const del = async (c: C) => {
     setBusy(true);
-    const r = await supabase.rpc('admin_delete_content', { p_type: kind, p_id: c.id });
+    const r = await supabase.rpc('admin_delete_content', { p_type: kind, p_id: c.id, p_reason: reason.trim() || null });
     setBusy(false);
     setConfirm(null);
+    setReason('');
     if (r.error) { setError(r.error.message); return; }
     load(kind, q);
   };
@@ -99,9 +101,13 @@ export default function ContentTab() {
           <p className="bg-gray-50 border border-gray-100 rounded-xl p-3 text-sm whitespace-pre-wrap break-words mb-2">{c.content}</p>
           {c.image_url && <img src={c.image_url} alt="" className="max-h-40 rounded-xl border border-gray-100 mb-2" />}
           {confirm === c.id ? (
-            <div className="flex gap-2">
-              <Btn kind="dangerSolid" disabled={busy} onClick={() => del(c)}>تأكيد الحذف النهائي</Btn>
-              <Btn onClick={() => setConfirm(null)}>إلغاء</Btn>
+            <div className="space-y-2">
+              <input className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200}
+                placeholder="سبب الحذف (اختياري، يظهر لصاحب المحتوى)" />
+              <div className="flex gap-2">
+                <Btn kind="dangerSolid" disabled={busy} onClick={() => del(c)}>تأكيد الحذف النهائي</Btn>
+                <Btn onClick={() => { setConfirm(null); setReason(''); }}>إلغاء</Btn>
+              </div>
             </div>
           ) : promoFor === c.id ? (
             <div className="flex flex-wrap items-center gap-2">
