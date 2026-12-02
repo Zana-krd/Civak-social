@@ -37,6 +37,7 @@ export async function POST(req: Request) {
   const items: { email: string; lang: string }[] = Array.isArray(body?.items) ? body.items.slice(0, 200) : [];
   let sent = 0;
   const failed: string[] = [];
+  let reason = '';
   for (const it of items) {
     const email = String(it?.email || '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { failed.push(email); continue; }
@@ -51,7 +52,11 @@ export async function POST(req: Request) {
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from, to: [email], subject: t.subject, html }),
     });
-    if (r.ok) sent++; else failed.push(email);
+    if (r.ok) sent++;
+    else {
+      failed.push(email);
+      if (!reason) { try { const j = await r.json(); reason = String(j?.message || j?.name || r.status); } catch { reason = String(r.status); } }
+    }
   }
-  return Response.json({ ok: true, sent, failed });
+  return Response.json({ ok: true, sent, failed, reason });
 }
