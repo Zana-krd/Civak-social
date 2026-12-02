@@ -1,0 +1,56 @@
+// Automatic news posting (server side only). Reads every active source, and posts the newest unseen articles
+// from its official account. Needs a Supabase client made with the service role key.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { loadFeed } from './newsFeed';
+
+const MAX_AGE_MS = 48 * 3600 * 1000; // never post old news
+const FIRST_RUN_MAX = 3; // the very first run of a source posts only a few, so the feed is not flooded
+
+export type RunReport = { sourceId: string; label: string; published: number; skipped: number; status: string };
+
+export async function runSources(admin: SupabaseClient, onlyId?: string): Promise<RunReport[]> {
+  let q = admin.from('news_sources').select('*').eq('active', true);
+  if (onlyId) q = admin.from('news_sources').select('*').eq('id', onlyId);
+  const { data: sources, error } = await q;
+  if (error) throw new Error(error.message);
+  const reports: RunReport[] = [];
+
+  for (const s of (sources as any[]) || []) {
+    const rep: RunReport = { sourceId: s.id, label: s.label || s.url, published: 0, skipped: 0, status: 'ok' };
+    try {
+      const prof = await admin.from('profiles').select('username, full_name, official').eq('id', s.account_id).maybeSingle();
+      if (!prof.data || !(prof.data as any).official) throw new Error('الحساب غير رسمي أو محذوف');
+      const handle = '@' + String((prof.data as any).username).replace(/^@+/, '');
+      const name = (prof.data as any).full_name || (prof.data as any).username;
+
+      const feed = await loadFeed(s.url);
+      const limit = s.last_run ? Number(s.max_per_run) || 5 : Math.min(FIRST_RUN_MAX, Number(s.max_per_run) || 5);
+      const fresh = feed.items.filter((i) => {
+        const t = Date.parse(i.date || '');
+        return !Number.isFinite(t) || Date.now() - t < MAX_AGE_MS;
+      });
+      const toPost: typeof fresh = [];
+      for (const it of fresh) {
+        if (toPost.length >= limit) break;
+        const dup = await admin.from('posts').select('id').ilike('content_ku', `%${it.link}%`).limit(1);
+        if (dup.data && dup.data.length) { rep.skipped++; continue; }
+        toPost.push(it);
+      }
+      for (const it of toPost.reverse()) { // oldest first, so the newest ends on top
+        const title = it.title.replace(/\s+/g, ' ').trim().slice(0, 300);
+        const ins = await admin.from('posts').insert({
+          user_id: s.account_id, author_name: name, author_handle: handle,
+          content_ku: `${title}\n\n${it.link}`, category: 'Giştî', likes: 0,
+        });
+        if (ins.error) throw new Error(ins.error.message);
+        rep.published++;
+      }
+      rep.status = `ok — ${feed.kind}، ${feed.items.length} خبراً في الموجز`;
+    } catch (e: any) {
+      rep.status = e?.message === 'no_feed' ? 'لم يُعثر على موجز أخبار' : `خطأ: ${String(e?.message || e)}`.slice(0, 200);
+    }
+    await admin.from('news_sources').update({ last_run: new Date().toISOString(), last_status: rep.status }).eq('id', s.id);
+    reports.push(rep);
+  }
+  return reports;
+}
