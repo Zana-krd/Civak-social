@@ -46,6 +46,12 @@ export default function ContentTab({ initialKind = 'post' }: { initialKind?: 'po
     if (r.error) { setError(r.error.message); return; }
     loadPromos();
   };
+  const pinPost = async (c: C) => {
+    setBusy(true);
+    const r = await supabase.rpc('admin_pin_post', { p_post: c.id, p_pinned: true });
+    setBusy(false);
+    setError(r.error ? (r.error.message === 'max_3_pins' ? 'الحد الأقصى 3 منشورات مثبتة (ألغِ تثبيت أحدها من تبويب الحسابات الرسمية).' : r.error.message) : '');
+  };
   const isLive = (p: P) => p.active && new Date(p.ends_at).getTime() > Date.now();
 
   const del = async (c: C) => {
@@ -121,6 +127,7 @@ export default function ContentTab({ initialKind = 'post' }: { initialKind?: 'po
           ) : (
             <div className="flex gap-2">
               {kind === 'post' && <Btn kind="primary" onClick={() => setPromoFor(c.id)}>ترويج</Btn>}
+              {kind === 'post' && <Btn disabled={busy} onClick={() => pinPost(c)}>تثبيت في الخلاصة</Btn>}
               <Btn kind="danger" onClick={() => setConfirm(c.id)}>حذف</Btn>
             </div>
           )}

@@ -5,7 +5,7 @@ import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
 
 type U = {
   id: string; username: string; email: string; created_at: string; last_sign_in_at: string | null;
-  posts: number; comments: number; is_admin: boolean; banned: boolean; ban_until: string | null; ban_reason: string | null; hidden: boolean;
+  posts: number; comments: number; is_admin: boolean; banned: boolean; ban_until: string | null; ban_reason: string | null; hidden: boolean; verified: boolean; official: boolean;
 };
 
 export default function UsersTab() {
@@ -51,6 +51,8 @@ export default function UsersTab() {
             <b dir="ltr">@{String(u.username).replace(/^@+/, '') || '—'}</b>
             {u.is_admin && <Badge tone="dark">مشرف</Badge>}
             {u.hidden && <Badge>مخفي من الاكتشاف</Badge>}
+            {u.official && <Badge tone="amber">حساب رسمي</Badge>}
+            {u.verified && !u.official && <Badge tone="amber">موثّق</Badge>}
             {u.banned && <Badge tone="red">{u.ban_until ? `موقوف حتى ${fmtDate(u.ban_until)}` : 'موقوف نهائياً'}</Badge>}
           </div>
           <p className="text-sm text-gray-600" dir="ltr">{u.email}</p>
@@ -59,7 +61,12 @@ export default function UsersTab() {
           </p>
           {u.ban_reason && <p className="text-xs text-red-700 mt-1">السبب: {u.ban_reason}</p>}
 
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!u.official && (
+              <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_verified', { p_user: u.id, p_verified: !u.verified }))}>
+                {u.verified ? 'سحب التوثيق' : 'منح التوثيق'}
+              </Btn>
+            )}
             <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_hidden', { p_user: u.id, p_hidden: !u.hidden }))}>
               {u.hidden ? 'إظهار في الاقتراحات والبحث' : 'إخفاء من الاقتراحات والبحث'}
             </Btn>

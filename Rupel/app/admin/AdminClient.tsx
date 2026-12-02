@@ -7,6 +7,7 @@ import ContentTab from './ContentTab';
 import AnnouncementsTab from './AnnouncementsTab';
 import AdsTab from './AdsTab';
 import SettingsTab from './SettingsTab';
+import OfficialTab from './OfficialTab';
 
 type Report = {
   id: number; target_type: string; target_id: string; reason: string; details: string | null; status: string;
@@ -126,7 +127,7 @@ function ReportsTab() {
 }
 
 const TABS: [string, string][] = [
-  ['overview', 'نظرة عامة'], ['reports', 'البلاغات'], ['users', 'المستخدمون'], ['content', 'المحتوى'],
+  ['overview', 'نظرة عامة'], ['reports', 'البلاغات'], ['users', 'المستخدمون'], ['official', 'حسابات رسمية'], ['content', 'المحتوى'],
   ['notices', 'إعلانات رسمية'], ['ads', 'إعلانات تجارية'], ['settings', 'الإعدادات'],
 ];
 
@@ -204,6 +205,7 @@ export default function AdminClient() {
         {tab === 'overview' && <StatsTab onOpen={(t, k) => { if (k) setContentKind(k); setTab(t); window.scrollTo(0, 0); }} />}
         {tab === 'reports' && <ReportsTab />}
         {tab === 'users' && <UsersTab />}
+        {tab === 'official' && <OfficialTab />}
         {tab === 'content' && <ContentTab key={contentKind} initialKind={contentKind} />}
         {tab === 'notices' && <AnnouncementsTab />}
         {tab === 'ads' && <AdsTab />}
