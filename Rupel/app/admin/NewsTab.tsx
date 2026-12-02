@@ -38,6 +38,7 @@ export default function NewsTab() {
   const [error, setError] = useState('');
   const [sources, setSources] = useState<Source[]>([]);
   const [autoNote, setAutoNote] = useState('');
+  const [edit, setEdit] = useState<{ id: string; label: string; url: string; accountId: string; max: number } | null>(null);
 
   const loadSources = async () => {
     const j = await call({ action: 'sources' });
@@ -116,6 +117,15 @@ export default function NewsTab() {
     loadSources();
   };
 
+  const saveEdit = async () => {
+    if (!edit) return;
+    setBusy(true); flash('');
+    const j = await call({ action: 'source_update', id: edit.id, label: edit.label, url: edit.url, accountId: edit.accountId, max: edit.max });
+    setBusy(false);
+    if (!j.ok) return flash('', String(j.error === 'bad_url' ? 'عنوان المصدر غير صالح' : j.error || 'تعذّر التعديل'));
+    setEdit(null); flash('تم تعديل المصدر.'); loadSources();
+  };
+
   const n = items.filter((i) => sel[i.link]).length;
 
   return (
@@ -176,8 +186,25 @@ export default function NewsTab() {
               <div className="flex flex-wrap gap-2 pt-1">
                 <Btn disabled={busy} onClick={() => srcAct('source_run', s.id)}>تشغيل الآن</Btn>
                 <Btn disabled={busy} onClick={() => srcAct('source_toggle', s.id, { active: !s.active })}>{s.active ? 'إيقاف' : 'تفعيل'}</Btn>
+                <Btn disabled={busy} onClick={() => setEdit({ id: s.id, label: s.label || '', url: s.url, accountId: s.account_id, max: s.max_per_run || 1 })}>تعديل</Btn>
                 <Btn kind="danger" disabled={busy} onClick={() => srcAct('source_delete', s.id)}>حذف</Btn>
               </div>
+              {edit && edit.id === s.id && (
+                <div className="pt-2 space-y-2 border-t border-gray-200">
+                  <input className={inputCls} value={edit.label} onChange={(e) => setEdit({ ...edit, label: e.target.value })} placeholder="اسم المصدر" />
+                  <input className={inputCls} dir="ltr" value={edit.url} onChange={(e) => setEdit({ ...edit, url: e.target.value })} placeholder="https://…" />
+                  <select className={inputCls} value={edit.accountId} onChange={(e) => setEdit({ ...edit, accountId: e.target.value })}>
+                    {accs.map((a) => <option key={a.id} value={a.id}>{a.full_name} (@{a.username})</option>)}
+                  </select>
+                  <label className="block text-xs text-gray-500">عدد الأخبار في كل تشغيل
+                    <input className={inputCls} type="number" min={1} max={10} value={edit.max} onChange={(e) => setEdit({ ...edit, max: Number(e.target.value) || 1 })} />
+                  </label>
+                  <div className="flex gap-2">
+                    <Btn kind="primary" disabled={busy || !edit.url.trim()} onClick={saveEdit}>حفظ التعديل</Btn>
+                    <Btn disabled={busy} onClick={() => setEdit(null)}>إلغاء</Btn>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>

@@ -2,7 +2,7 @@
 //   { action: 'load', url }                         -> recent articles of a news source (RSS / Atom / sitemap / home page)
 //   { action: 'preview', url }                      -> title / image / description of one article link
 //   { action: 'publish', accountId, items: [{title, link}] } -> posts them from an official account (skips links already posted)
-//   { action: 'sources' | 'source_save' | 'source_toggle' | 'source_delete' | 'source_run' } -> automatic daily sources (needs the service role key)
+//   { action: 'sources' | 'source_save' | 'source_update' | 'source_toggle' | 'source_delete' | 'source_run' } -> automatic daily sources (needs the service role key)
 // Only an admin may call it. Posting goes through the admin_post_as function with the caller's own token.
 import { createClient } from '@supabase/supabase-js';
 import { loadFeed } from '../../../lib/newsFeed';
@@ -92,6 +92,23 @@ export async function POST(req: Request) {
       return Response.json({ ok: true });
     }
     if (!uuid.test(id)) return Response.json({ error: 'bad_request' }, { status: 400 });
+    if (action === 'source_update') {
+      const patch: Record<string, any> = {};
+      if (body?.url !== undefined) {
+        const t = parseTarget(String(body.url).trim());
+        if (!t) return Response.json({ error: 'bad_url' }, { status: 400 });
+        patch.url = t.toString();
+      }
+      if (body?.accountId !== undefined) {
+        if (!uuid.test(String(body.accountId))) return Response.json({ error: 'bad_request' }, { status: 400 });
+        patch.account_id = String(body.accountId);
+      }
+      if (body?.label !== undefined) patch.label = String(body.label).trim().slice(0, 60) || null;
+      if (body?.max !== undefined) patch.max_per_run = Math.min(10, Math.max(1, Number(body.max) || 1));
+      if (!Object.keys(patch).length) return Response.json({ error: 'bad_request' }, { status: 400 });
+      const r = await admin.from('news_sources').update(patch).eq('id', id);
+      return Response.json(r.error ? { error: r.error.message } : { ok: true });
+    }
     if (action === 'source_toggle') {
       const r = await admin.from('news_sources').update({ active: body?.active === true }).eq('id', id);
       return Response.json(r.error ? { error: r.error.message } : { ok: true });
