@@ -11,7 +11,7 @@ const T: Record<Lang, Record<string, string>> = {
     ph: 'E-Mail',
     join: 'Têkevim rêzê',
     check: 'Kontrol bike',
-    ok: 'Te hat tomarkirin. Gava rê li ber te vebe, em ê ji te re bêjin.',
+    ok: 'Tu hatî tomarkirin! Gava dora te were, em ê ji te re E-Mail bişînin.',
     already: 'Ev E-Mail berê hatiye tomarkirin.',
     bad: 'E-Mailek derbasdar binivîse.',
     accepted: 'Hatî qebûlkirin! Niha dikarî tomar bibî.',
