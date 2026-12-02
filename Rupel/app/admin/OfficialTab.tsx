@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Btn, Card, Field, fmtDate, inputCls } from './ui';
+import OfficialComposer from './OfficialComposer';
 
 type Acc = { id: string; username: string; full_name: string; posts: number; last_post: string | null };
 type Pin = { post_id: string; preview: string | null; author: string | null; created_at: string };
@@ -14,7 +15,6 @@ export default function OfficialTab() {
   const [busy, setBusy] = useState(false);
   const [uname, setUname] = useState('');
   const [fname, setFname] = useState('');
-  const [text, setText] = useState<Record<string, string>>({});
   const [pinId, setPinId] = useState('');
 
   const load = useCallback(async () => {
@@ -39,14 +39,6 @@ export default function OfficialTab() {
     if (!res.ok) { setBusy(false); setError(String(j.error || res.status)); return; }
     setUname(''); setFname('');
     done('تم إنشاء الحساب الرسمي.');
-  };
-
-  const postAs = async (id: string) => {
-    setBusy(true); setError(''); setMsg('');
-    const r = await supabase.rpc('admin_post_as', { p_user: id, p_content: text[id] || '' });
-    if (r.error) { setBusy(false); setError(r.error.message); return; }
-    setText((t) => ({ ...t, [id]: '' }));
-    done('تم النشر.');
   };
 
   const pin = async (id: string, on: boolean) => {
@@ -81,8 +73,7 @@ export default function OfficialTab() {
             <b>{a.full_name}</b> <span dir="ltr" className="text-gray-500">@{String(a.username).replace(/^@+/, '')}</span>
             <p className="text-xs text-gray-500">{a.posts} منشور · آخر نشر {fmtDate(a.last_post)}</p>
           </div>
-          <textarea className={inputCls} rows={3} value={text[a.id] || ''} onChange={(e) => setText((t) => ({ ...t, [a.id]: e.target.value }))} placeholder="نص المنشور (يدعم Kurmancî وسورانی)" />
-          <div className="mt-2"><Btn kind="primary" disabled={busy || !(text[a.id] || '').trim()} onClick={() => postAs(a.id)}>نشر من هذا الحساب</Btn></div>
+          <OfficialComposer acc={a} otherIds={accs.filter((x) => x.id !== a.id).map((x) => x.id)} onDone={(m) => done(m)} />
         </Card>
       ))}
       {accs.length === 0 && !error && <p className="text-gray-500">لا توجد حسابات رسمية بعد.</p>}
