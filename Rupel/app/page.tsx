@@ -576,6 +576,8 @@ const t = {
     officialChip: 'Fermî',
     verInfoVerified: 'Ev hejmar ji aliyê Rûpelê ve hatiye piştrastkirin.',
     verInfoOfficial: 'Ev hejmara fermî ya Rûpelê ye.',
+    verInfoFounder: 'Ev hejmara damezrînerê Rûpelê ye.',
+    founderTag: 'Damezrîner',
     verInfoClose: 'Baş e',
     modReason: 'Sedem',
     modR_abuse: 'Zordarî an bêrêzî',
@@ -943,6 +945,8 @@ const t = {
     officialChip: 'فەرمی',
     verInfoVerified: 'ئەم هەژمارە لەلایەن Rûpel ەوە پشتڕاستکراوەتەوە.',
     verInfoOfficial: 'ئەمە هەژماری فەرمیی Rûpel ە.',
+    verInfoFounder: 'ئەمە هەژماری دامەزرێنەری Rûpel ە.',
+    founderTag: 'دامەزرێنەر',
     verInfoClose: 'باشە',
     modReason: 'هۆکار',
     modR_abuse: 'ئازاردان، جنێودان یان سووکایەتیکردن',
@@ -1226,7 +1230,7 @@ const pcFormatTimeAgo = (iso: any, d: any): string => {
 };
 
 const PcVerifiedIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
+  <svg viewBox="0 0 24 24" className={`${className} shrink-0 relative z-10`} aria-hidden="true">
     <defs>
       <linearGradient id="pcSeal" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#FCD34D" />
@@ -2144,17 +2148,18 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     [allProfiles, blockedIds, blockedMeIds]
   );
   const verifiedMap = useMemo(() => {
-    const m = new Map<string, 'official' | 'verified'>();
+    const m = new Map<string, 'official' | 'founder' | 'verified'>();
     allProfiles.forEach((p: any) => {
       const h = String(p?.username || '').replace(/^@+/, '').toLowerCase();
       if (!h) return;
       if (p.official === true) m.set(h, 'official');
+      else if (p.founder === true) m.set(h, 'founder');
       else if (p.verified === true) m.set(h, 'verified');
     });
     return m;
   }, [allProfiles]);
   const badgeOf = (handle: string) => verifiedMap.get(String(handle || '').replace(/^@+/, '').toLowerCase()) || null;
-  const [verInfo, setVerInfo] = useState<'official' | 'verified' | null>(null);
+  const [verInfo, setVerInfo] = useState<'official' | 'founder' | 'verified' | null>(null);
   const [feedPrio, setFeedPrio] = useState<{ post_id: string; kind: string }[]>([]);
   const discoverProfiles = useMemo(() => visibleProfiles.filter((p: any) => p?.hidden !== true), [visibleProfiles]);
   const [tierStats, setTierStats] = useState<Record<string, { posts: number; recent: number; followers: number }> | null>(null);
@@ -4781,6 +4786,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setVerInfo(authorBadge); }} className="inline-flex items-center gap-1 cursor-pointer">
                       <PcVerifiedIcon className="w-4 h-4" />
                       {authorBadge === 'official' && <span className="text-[10px] font-bold text-amber-400 border border-amber-400/50 rounded-full px-1.5 leading-4">{dict.officialChip}</span>}
+                      {authorBadge === 'founder' && <span className="relative -ms-2 ps-3 pe-2 h-[18px] inline-flex items-center rounded-full bg-stone-900 text-amber-300 border border-amber-700 text-[10px] font-medium">{dict.founderTag}</span>}
                     </span>
                   )}
                   {favoriteIds.length > 0 && favoriteIds.includes(modAuthorId(post)) && (
@@ -7493,6 +7499,7 @@ aria-label={dict.searchPlaceholder}
                         <button type="button" onClick={() => setVerInfo(profileBadge)} className="inline-flex items-center gap-1.5" aria-label="verified">
                           <PcVerifiedIcon className="w-6 h-6" />
                           {profileBadge === 'official' && <span className="text-xs font-bold text-amber-400 border border-amber-400/50 rounded-full px-2 leading-5">{dict.officialChip}</span>}
+                          {profileBadge === 'founder' && <span className="relative -ms-3 ps-4 pe-3 h-6 inline-flex items-center rounded-full bg-stone-900 text-amber-300 border border-amber-700 text-xs font-medium">{dict.founderTag}</span>}
                         </button>
                       )}
                       <PcTierBadge tier={tierInfo.tier} d={dict} />
@@ -8440,7 +8447,7 @@ aria-label={dict.searchPlaceholder}
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setVerInfo(null)}>
           <div className="w-full max-w-xs rounded-2xl bg-gray-900 border border-gray-700 p-5 text-center space-y-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-center"><PcVerifiedIcon className="w-10 h-10" /></div>
-            <p className="text-sm text-gray-100" dir="auto">{verInfo === 'official' ? dict.verInfoOfficial : dict.verInfoVerified}</p>
+            <p className="text-sm text-gray-100" dir="auto">{verInfo === 'official' ? dict.verInfoOfficial : verInfo === 'founder' ? dict.verInfoFounder : dict.verInfoVerified}</p>
             <button type="button" onClick={() => setVerInfo(null)} className="px-5 h-9 rounded-full bg-amber-400 text-gray-900 text-sm font-bold">{dict.verInfoClose}</button>
           </div>
         </div>
