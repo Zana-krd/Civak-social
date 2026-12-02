@@ -2121,6 +2121,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     () => allProfiles.filter((p: any) => !blockedIds.includes(String(p.id)) && !blockedMeIds.includes(String(p.id))),
     [allProfiles, blockedIds, blockedMeIds]
   );
+  const discoverProfiles = useMemo(() => visibleProfiles.filter((p: any) => p?.hidden !== true), [visibleProfiles]);
   const [tierStats, setTierStats] = useState<Record<string, { posts: number; recent: number; followers: number }> | null>(null);
   const [viewedAuthor, setViewedAuthorState] = useState<{
     name: string;
@@ -4408,6 +4409,7 @@ const handleSaveEditedPost = async (id: number) => {
     rsQn && !rsIsTag
       ? ((allProfiles || []) as any[])
           .filter((pr: any) => {
+            if (pr?.hidden === true) return false;
             const un = rsNorm(rsHandle(pr?.username));
             if (!un) return false;
             return un.includes(rsQn) || rsNorm(pr?.full_name).includes(rsQn);
@@ -5380,7 +5382,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
             </form>
             <MentionList
               text={commentInputs[post.id] || ''}
-              profiles={visibleProfiles}
+              profiles={discoverProfiles}
               follows={follows}
               myHandle={myHandle}
               onPick={(u) =>
@@ -6581,7 +6583,7 @@ aria-label={dict.searchPlaceholder}
                     />
                     <MentionList
                       text={content}
-                      profiles={visibleProfiles}
+                      profiles={discoverProfiles}
                       follows={follows}
                       myHandle={myHandle}
                       onPick={(u) => {
@@ -7110,7 +7112,7 @@ aria-label={dict.searchPlaceholder}
                       <SuggestedUsersCard
                 getTier={(id: string, h: string) => getTierInfo(id, h).tier}
                         dict={dict}
-                        profiles={visibleProfiles}
+                        profiles={discoverProfiles}
                         follows={follows}
                         currentUserId={user.id}
                         myHandle={myHandle}
@@ -7480,7 +7482,7 @@ aria-label={dict.searchPlaceholder}
                 getTier={(id: string, h: string) => getTierInfo(id, h).tier}
                             key={vaId || 'me'}
                             dict={dict}
-                            profiles={visibleProfiles}
+                            profiles={discoverProfiles}
                             follows={follows}
                             currentUserId={user.id}
                             myHandle={myHandle}
@@ -8918,7 +8920,7 @@ aria-label={dict.searchPlaceholder}
             <SuggestedUsersCard
                 getTier={(id: string, h: string) => getTierInfo(id, h).tier}
               dict={dict}
-              profiles={visibleProfiles}
+              profiles={discoverProfiles}
               follows={follows}
               currentUserId={user.id}
               myHandle={myHandle}
