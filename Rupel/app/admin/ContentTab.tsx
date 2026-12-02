@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Badge, Btn, Card, fmtDate, inputCls } from './ui';
 
+type P = { id: number; post_id: string; author_handle: string | null; content: string | null; ends_at: string; active: boolean; impressions: number };
 type C = { id: string; post_id: string | null; author_handle: string; content: string; image_url: string | null; created_at: string; extra: number };
 
 export default function ContentTab() {
@@ -12,6 +13,9 @@ export default function ContentTab() {
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [promos, setPromos] = useState<P[]>([]);
+  const [promoFor, setPromoFor] = useState<string | null>(null);
+  const [days, setDays] = useState(3);
 
   const load = useCallback(async (k: 'post' | 'comment', query: string) => {
     setError('');
@@ -19,7 +23,29 @@ export default function ContentTab() {
     if (r.error) { setError(r.error.message); return; }
     setRows((r.data as C[]) || []);
   }, []);
-  useEffect(() => { load('post', ''); }, [load]);
+  const loadPromos = useCallback(async () => {
+    const r = await supabase.rpc('admin_promotions');
+    if (r.error) { setError(r.error.message); return; }
+    setPromos((r.data as P[]) || []);
+  }, []);
+  useEffect(() => { load('post', ''); loadPromos(); }, [load, loadPromos]);
+
+  const promote = async (c: C) => {
+    setBusy(true);
+    const r = await supabase.rpc('admin_promote_post', { p_post: c.id, p_days: days });
+    setBusy(false);
+    setPromoFor(null);
+    if (r.error) { setError(r.error.message); return; }
+    loadPromos();
+  };
+  const stopPromo = async (id: number) => {
+    setBusy(true);
+    const r = await supabase.rpc('admin_stop_promotion', { p_id: id });
+    setBusy(false);
+    if (r.error) { setError(r.error.message); return; }
+    loadPromos();
+  };
+  const isLive = (p: P) => p.active && new Date(p.ends_at).getTime() > Date.now();
 
   const del = async (c: C) => {
     setBusy(true);
@@ -45,6 +71,23 @@ export default function ContentTab() {
         <Btn kind="primary" onClick={() => load(kind, q)}>بحث</Btn>
       </form>
       {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
+      {kind === 'post' && promos.length > 0 && (
+        <Card>
+          <h3 className="font-bold text-sm mb-2">المنشورات المروَّجة</h3>
+          <div className="space-y-2">
+            {promos.map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center gap-2 text-xs border-b border-gray-100 pb-2">
+                <b dir="ltr">{p.author_handle || '—'}</b>
+                <span className="text-gray-500 truncate max-w-[14rem]" dir="auto">{p.content}</span>
+                <Badge>{isLive(p) ? 'فعّال' : 'منتهٍ'}</Badge>
+                <span className="text-gray-400" dir="ltr">→ {fmtDate(p.ends_at)}</span>
+                <span className="text-gray-500">{p.impressions} ظهور</span>
+                {isLive(p) && <Btn kind="danger" disabled={busy} onClick={() => stopPromo(p.id)}>إيقاف</Btn>}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
       {rows.length === 0 && !error && <p className="text-gray-500">لا نتائج.</p>}
       {rows.map((c) => (
         <Card key={c.id}>
@@ -60,8 +103,20 @@ export default function ContentTab() {
               <Btn kind="dangerSolid" disabled={busy} onClick={() => del(c)}>تأكيد الحذف النهائي</Btn>
               <Btn onClick={() => setConfirm(null)}>إلغاء</Btn>
             </div>
+          ) : promoFor === c.id ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm">مدة الترويج:</span>
+              <select className={inputCls + ' !w-auto'} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                {[1, 3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} يوم</option>)}
+              </select>
+              <Btn kind="primary" disabled={busy} onClick={() => promote(c)}>تأكيد الترويج</Btn>
+              <Btn onClick={() => setPromoFor(null)}>إلغاء</Btn>
+            </div>
           ) : (
-            <Btn kind="danger" onClick={() => setConfirm(c.id)}>حذف</Btn>
+            <div className="flex gap-2">
+              {kind === 'post' && <Btn kind="primary" onClick={() => setPromoFor(c.id)}>ترويج</Btn>}
+              <Btn kind="danger" onClick={() => setConfirm(c.id)}>حذف</Btn>
+            </div>
           )}
         </Card>
       ))}
