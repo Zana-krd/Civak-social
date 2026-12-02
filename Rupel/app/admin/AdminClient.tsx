@@ -14,8 +14,10 @@ type Report = {
 };
 
 const REASONS: Record<string, string> = {
-  abuse: 'إساءة', spam: 'سبام', impersonation: 'انتحال', inappropriate: 'غير لائق',
-  child_safety: 'سلامة الأطفال', violence: 'عنف', other: 'أخرى',
+  abuse: 'تنمّر أو تحرش أو إساءة', hate: 'خطاب كراهية أو تمييز', violence: 'عنف أو محتوى صادم أو تهديد',
+  inappropriate: 'محتوى غير لائق', child_safety: 'مشكلة تخص شخصاً دون 18 سنة', self_harm: 'انتحار أو إيذاء النفس',
+  spam: 'سبام أو احتيال أو معلومات مضللة', illegal: 'أشياء ممنوعة أو نشاط غير قانوني',
+  impersonation: 'انتحال هوية أو حساب مزيف', other: 'أخرى',
 };
 const STATUS: Record<string, string> = { new: 'جديد', reviewing: 'قيد المراجعة', dismissed: 'مرفوض', actioned: 'تم الإجراء' };
 const TYPES: Record<string, string> = { post: 'منشور', comment: 'تعليق', account: 'حساب' };
