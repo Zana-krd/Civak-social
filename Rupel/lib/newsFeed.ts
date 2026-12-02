@@ -109,6 +109,12 @@ export function scriptOf(text: string): 'ar' | 'lat' | null {
   return null;
 }
 
+// Does this address look like an article (a numeric id or a long slug) rather than a category / menu page?
+const looksLikeArticle = (path: string): boolean => {
+  const last = decodeURIComponent(path.replace(/\/+$/, '').split('/').pop() || '');
+  return (last.match(/\d/g) || []).length >= 5 || last.length >= 25;
+};
+
 // Last resort for a section address with no feed: read the article links straight from the section's page.
 function pageLinks(html: string, base: string, prefix: string): NewsItem[] {
   const pre = prefix.toLowerCase() + '/';
@@ -122,7 +128,7 @@ function pageLinks(html: string, base: string, prefix: string): NewsItem[] {
       const u = new URL(link);
       if (u.origin !== new URL(base).origin) continue;
       const path = u.pathname.toLowerCase();
-      if (!(path + '/').startsWith(pre) || path.split('/').filter(Boolean).length < need) continue;
+      if (!(path + '/').startsWith(pre) || path.split('/').filter(Boolean).length < need || !looksLikeArticle(path)) continue;
       u.search = ''; u.hash = '';
       const clean1 = u.toString();
       if (seen.has(clean1)) continue;
@@ -159,7 +165,7 @@ export async function loadFeed(input: string): Promise<FeedResult> {
     return items.filter((i) => {
       try {
         const path = new URL(i.link).pathname.toLowerCase();
-        return (path + '/').startsWith(pre) && path.split('/').filter(Boolean).length >= need;
+        return (path + '/').startsWith(pre) && path.split('/').filter(Boolean).length >= need && looksLikeArticle(path);
       } catch { return false; }
     });
   };
