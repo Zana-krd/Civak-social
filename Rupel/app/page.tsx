@@ -4571,8 +4571,18 @@ const handleSaveEditedPost = async (id: number) => {
     let list = filteredPostsBase.filter((p) => {
       const body = String(p.content_ku || p.content || '');
       if (prefs.dialect !== 'all') {
-        const isSo = /[؀-ۿ]/.test(body);
-        if (prefs.dialect === 'so' ? !isSo : isSo) return false;
+        // Language = the script of the post's own text (links and image tags do not count).
+        const text = body.replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/\[\[img:[^\]]*\]\]/g, ' ');
+        const ar = (text.match(/[\u0600-\u06FF\u0750-\u077F]/g) || []).length;
+        const lat = (text.match(/[A-Za-z\u00C0-\u024F]/g) || []).length;
+        let lang: 'so' | 'ku' | null = ar + lat > 0 ? (ar > lat ? 'so' : 'ku') : null;
+        // A link-only post (typical for the news accounts) takes the language of its author's name: "Rûpel هەواڵ" is Soranî, "Rûpel Nûçe" is Kurmancî.
+        if (!lang && hasUrl.test(body)) {
+          const nm = String(p.author_name || '');
+          if (/[\u0600-\u06FF]/.test(nm)) lang = 'so';
+          else if (/[A-Za-z]/.test(nm)) lang = 'ku';
+        }
+        if (lang && lang !== prefs.dialect) return false; // posts with no letters at all (image / emoji only) stay visible
       }
       if (prefs.hideLinks && hasUrl.test(body)) return false;
       if (words.length) {
