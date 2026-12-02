@@ -430,6 +430,13 @@ const t = {
     stPassShort: 'Şîfre herî kêm 8 tîp be.',
     stPassMismatch: 'Şîfre li hev nakin.',
     stPassDone: 'Şîfre hate guhertin.',
+    stEmailChange: 'Biguherîne',
+    stEmailNew: 'E-Maila nû',
+    stEmailHint: 'Girêdanek ji bo pejirandinê tê şandin. Heta tu pê nekî, E-Mail nayê guhertin.',
+    stEmailSent: 'Girêdana pejirandinê hat şandin. E-Mailên xwe kontrol bike.',
+    stEmailInvalid: 'E-Mail nederbasdar e.',
+    stEmailSame: 'Ev E-Mail ya te ya heyî ye.',
+    stEmailTaken: 'Ev E-Mail jixwe tê bikaranîn.',
     stSignOutAll: 'Ji hemû amûran derkeve',
     stSignOutAllHint: 'Heke te amûrek winda kir.',
     stSignOutAllConfirm: 'Tu dixwazî ji hemû amûran derkevî?',
@@ -752,6 +759,13 @@ const t = {
     stPassShort: 'وشەی نهێنی دەبێت لانیکەم ٨ پیت بێت.',
     stPassMismatch: 'وشە نهێنییەکان یەک ناگرنەوە.',
     stPassDone: 'وشەی نهێنی گۆڕدرا.',
+    stEmailChange: 'بیگۆڕە',
+    stEmailNew: 'ئیمەیڵی نوێ',
+    stEmailHint: 'بەستەرێک بۆ دووپاتکردنەوە دەنێردرێت. تا دایبگریت، ئیمەیڵەکە ناگۆڕدرێت.',
+    stEmailSent: 'بەستەری دووپاتکردنەوە نێردرا. ئیمەیڵەکانت بپشکنە.',
+    stEmailInvalid: 'ئیمەیڵەکە دروست نییە.',
+    stEmailSame: 'ئەمە ئیمەیڵی ئێستای خۆتە.',
+    stEmailTaken: 'ئەم ئیمەیڵە پێشتر بەکارهاتووە.',
     stSignOutAll: 'دەرچوون لە هەموو ئامێرەکان',
     stSignOutAllHint: 'ئەگەر ئامێرێکت ونکرد.',
     stSignOutAllConfirm: 'دەتەوێت لە هەموو ئامێرەکان بچیتە دەرەوە؟',
@@ -1821,6 +1835,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [pwNew, setPwNew] = useState('');
   const [pwNew2, setPwNew2] = useState('');
   const [pwBusy, setPwBusy] = useState(false);
+  const [emOpen, setEmOpen] = useState(false);
+  const [emNew, setEmNew] = useState('');
+  const [emPass, setEmPass] = useState('');
+  const [emBusy, setEmBusy] = useState(false);
   const [mutedInput, setMutedInput] = useState('');
   const [favQuery, setFavQuery] = useState('');
   const [rawNotifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -3209,6 +3227,39 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
     const { error } = await supabase.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
     setToastMsg(error ? dict.error + error.message : dict.stResetSent);
+  };
+  const changeEmail = async () => {
+    const next = emNew.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(next)) {
+      setToastMsg(dict.stEmailInvalid);
+      return;
+    }
+    if (next === String(user?.email || '').toLowerCase()) {
+      setToastMsg(dict.stEmailSame);
+      return;
+    }
+    if (!emPass) {
+      setToastMsg(dict.stPassCur);
+      return;
+    }
+    setEmBusy(true);
+    // re-check the current password first, like for the password change
+    const check = await supabase.auth.signInWithPassword({ email: String(user?.email || ''), password: emPass });
+    if (check.error) {
+      setEmBusy(false);
+      setToastMsg(dict.stPassWrong);
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ email: next }, { emailRedirectTo: 'https://rupel.app' });
+    setEmBusy(false);
+    if (error) {
+      setToastMsg(/already|registered|exists/i.test(error.message) ? dict.stEmailTaken : dict.error + error.message);
+      return;
+    }
+    setEmPass('');
+    setEmNew('');
+    setEmOpen(false);
+    setToastMsg(dict.stEmailSent);
   };
   const changePassword = async () => {
     if (!pwCur) {
@@ -7489,7 +7540,45 @@ aria-label={dict.searchPlaceholder}
                         {dict.stUsernameChange}
                       </button>
                     ))}
-                    {row('email', dict.stEmail, String(user?.email || ''), null)}
+                    {row('email', dict.stEmail, String(user?.email || ''), canPassword ? (
+                      <button
+                        type="button"
+                        onClick={() => setEmOpen((v) => !v)}
+                        className="px-3.5 h-9 rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-amber-400 hover:bg-gray-700 transition"
+                      >
+                        {dict.stEmailChange}
+                      </button>
+                    ) : null)}
+                    {canPassword && emOpen && (
+                      <div className="py-3 border-t border-gray-800 space-y-2">
+                        <input
+                          type="email"
+                          value={emNew}
+                          onChange={(e) => setEmNew(e.target.value)}
+                          placeholder={dict.stEmailNew}
+                          autoComplete="email"
+                          dir="ltr"
+                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                        />
+                        <input
+                          type="password"
+                          value={emPass}
+                          onChange={(e) => setEmPass(e.target.value)}
+                          placeholder={dict.stPassCur}
+                          autoComplete="current-password"
+                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                        />
+                        <p className="text-xs text-gray-400">{dict.stEmailHint}</p>
+                        <button
+                          type="button"
+                          disabled={emBusy || !emNew || !emPass}
+                          onClick={changeEmail}
+                          className="px-4 h-9 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-xs font-semibold transition"
+                        >
+                          {emBusy ? '...' : dict.save}
+                        </button>
+                      </div>
+                    )}
                     {row('prov', dict.stProvider, null, (
                       <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-800 text-gray-300 capitalize">{provider}</span>
                     ))}
