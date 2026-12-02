@@ -3005,7 +3005,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         reporter_id: user.id,
         target_type: reportTarget.type,
         target_id: reportTarget.id,
-        target_user_id: reportTarget.userId || null,
+        target_user_id: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reportTarget.userId || '') ? reportTarget.userId : null,
         reason: reportReason,
         details: reportDetails.trim() || null,
       },
@@ -3013,7 +3013,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setReportBusy(false);
     if (error && error.code !== '23505') {
       console.error('Report failed:', error.message);
-      setToastMsg(dict.reportFailed);
+      setToastMsg(dict.reportFailed + ' (' + String(error.message || error.code || '').slice(0, 80) + ')');
       return;
     }
     setMyReports((p) => [...p, `${reportTarget.type}:${reportTarget.id}`]);
