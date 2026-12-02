@@ -114,8 +114,15 @@ export default function WaitlistTab() {
 
   return (
     <div className="space-y-4">
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {msg && <p className="text-sm text-green-700 break-all">{msg}</p>}
+      {(error || msg) && (
+        <div
+          className={`fixed bottom-4 inset-x-4 z-50 mx-auto max-w-xl rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg flex items-start gap-3 ${error ? 'bg-red-600 text-white' : 'bg-green-700 text-white'}`}
+          dir="rtl"
+        >
+          <span className="flex-1 break-all">{error || msg}</span>
+          <button type="button" className="shrink-0 font-bold" onClick={() => { setError(''); setMsg(''); }}>✕</button>
+        </div>
+      )}
       {copyBox && <textarea readOnly value={copyBox} rows={4} className={inputCls} onFocus={(e) => e.currentTarget.select()} />}
 
       <Card>
