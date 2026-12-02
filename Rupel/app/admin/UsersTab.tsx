@@ -17,6 +17,8 @@ export default function UsersTab() {
   const [reason, setReason] = useState('');
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
+  const [founderId, setFounderId] = useState<string | null>(null);
+  useEffect(() => { supabase.rpc('admin_founder_id').then((r) => { if (!r.error && r.data) setFounderId(String(r.data)); }); }, []);
 
   const load = useCallback(async (query: string) => {
     setError('');
@@ -69,7 +71,7 @@ export default function UsersTab() {
                 {u.verified ? 'سحب التوثيق' : 'منح التوثيق'}
               </Btn>
             )}
-            {!u.official && (
+            {founderId === u.id && (
               <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_founder', { p_user: u.id, p_value: !u.founder }))}>
                 {u.founder ? 'إزالة وسم المؤسس' : 'وسم المؤسس'}
               </Btn>

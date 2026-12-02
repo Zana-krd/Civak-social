@@ -1242,6 +1242,30 @@ const PcVerifiedIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   </svg>
 );
 
+const PcFounderTag = ({ label, size = 'md' }: { label: string; size?: 'sm' | 'md' }) => {
+  const sm = size === 'sm';
+  return (
+    <span
+      className="relative inline-flex items-center rounded-full select-none"
+      style={{
+        height: sm ? 17 : 22,
+        marginInlineStart: sm ? -9 : -12,
+        paddingInlineStart: sm ? 12 : 17,
+        paddingInlineEnd: sm ? 8 : 11,
+        fontSize: sm ? 10 : 11.5,
+        fontWeight: 600,
+        letterSpacing: '0.3px',
+        lineHeight: 1,
+        background: '#17130f',
+        color: '#F5C451',
+        border: '1px solid rgba(245,196,81,0.38)',
+      }}
+    >
+      {label}
+    </span>
+  );
+};
+
 const PcDotsIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
     <circle cx="12" cy="5" r="1.8" />
@@ -4786,7 +4810,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setVerInfo(authorBadge); }} className="inline-flex items-center gap-1 cursor-pointer">
                       <PcVerifiedIcon className="w-4 h-4" />
                       {authorBadge === 'official' && <span className="text-[10px] font-bold text-amber-400 border border-amber-400/50 rounded-full px-1.5 leading-4">{dict.officialChip}</span>}
-                      {authorBadge === 'founder' && <span className="relative -ms-2 ps-3 pe-2 h-[18px] inline-flex items-center rounded-full bg-stone-900 text-amber-300 border border-amber-700 text-[10px] font-medium">{dict.founderTag}</span>}
+                      {authorBadge === 'founder' && <PcFounderTag label={dict.founderTag} size="sm" />}
                     </span>
                   )}
                   {favoriteIds.length > 0 && favoriteIds.includes(modAuthorId(post)) && (
@@ -7499,7 +7523,7 @@ aria-label={dict.searchPlaceholder}
                         <button type="button" onClick={() => setVerInfo(profileBadge)} className="inline-flex items-center gap-1.5" aria-label="verified">
                           <PcVerifiedIcon className="w-6 h-6" />
                           {profileBadge === 'official' && <span className="text-xs font-bold text-amber-400 border border-amber-400/50 rounded-full px-2 leading-5">{dict.officialChip}</span>}
-                          {profileBadge === 'founder' && <span className="relative -ms-3 ps-4 pe-3 h-6 inline-flex items-center rounded-full bg-stone-900 text-amber-300 border border-amber-700 text-xs font-medium">{dict.founderTag}</span>}
+                          {profileBadge === 'founder' && <PcFounderTag label={dict.founderTag} />}
                         </button>
                       )}
                       <PcTierBadge tier={tierInfo.tier} d={dict} />
