@@ -19,9 +19,10 @@ const TEXT = {
 export async function POST(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM;
-  if (!url || !anon || !key || !from) return Response.json({ error: 'not_configured' }, { status: 500 });
+  const key = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.RESEND_FROM?.trim();
+  const missing = [!url && 'NEXT_PUBLIC_SUPABASE_URL', !anon && 'NEXT_PUBLIC_SUPABASE_ANON_KEY', !key && 'RESEND_API_KEY', !from && 'RESEND_FROM'].filter(Boolean);
+  if (missing.length || !url || !anon || !key || !from) return Response.json({ error: 'not_configured', missing }, { status: 500 });
 
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return Response.json({ error: 'unauthorized' }, { status: 401 });
