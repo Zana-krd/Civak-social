@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Btn, Card, Field, inputCls } from './ui';
 import TierExemptCard from './TierExemptCard';
+import InactiveVerifiedCard from './InactiveVerifiedCard';
 
 export default function SettingsTab() {
   const [maint, setMaint] = useState({ on: false, ku: '', so: '' });
@@ -29,6 +30,7 @@ export default function SettingsTab() {
   return (
     <div className="space-y-4">
       <TierExemptCard />
+      <InactiveVerifiedCard />
       <Card>
         <h2 className="font-bold mb-1">وضع الصيانة</h2>
         <p className="text-xs text-gray-500 mb-3">عند التفعيل يظهر شريط تنبيه أحمر أعلى الموقع برسالتك. لا يوقف الموقع تقنياً، ولا يمنع المشرفين.</p>
