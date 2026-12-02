@@ -4,11 +4,13 @@ import { supabase } from '../../lib/supabase';
 import { Btn, Card, Field, inputCls } from './ui';
 
 type Acc = { id: string; username: string; full_name: string };
+type Source = { id: string; url: string; label: string | null; account_id: string; active: boolean; max_per_run: number; last_run: string | null; last_status: string | null };
 type Item = { title: string; link: string; date: string | null; image: string; description: string };
 
 const PRESETS: [string, string][] = [
   ['VOA كورمانجي', 'https://www.dengeamerika.com'],
   ['VOA سوراني', 'https://www.dengiamerika.com'],
+  ['ANHA كورمانجي', 'https://hawarnews.com/kr/rss/latest-posts'],
 ];
 
 async function call(body: any) {
@@ -34,6 +36,15 @@ export default function NewsTab() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+  const [sources, setSources] = useState<Source[]>([]);
+  const [autoNote, setAutoNote] = useState('');
+
+  const loadSources = async () => {
+    const j = await call({ action: 'sources' });
+    if (j.ok) { setSources(j.sources as Source[]); setAutoNote(''); }
+    else setAutoNote(/does not exist|schema cache/i.test(String(j.error)) ? 'جدول المصادر غير موجود بعد: شغّل ملف news_sources.sql في Supabase.' : String(j.error || ''));
+  };
+  useEffect(() => { loadSources(); }, []);
 
   useEffect(() => {
     supabase.rpc('admin_official_accounts').then((r) => {
@@ -88,6 +99,23 @@ export default function NewsTab() {
     else flash('', j.skipped ? 'هذا الرابط منشور سابقاً.' : `لم يُنشر: ${j.failed?.[0] || ''}`);
   };
 
+  const accName = (id: string) => accs.find((a) => a.id === id)?.full_name || id.slice(0, 8);
+  const saveSource = async () => {
+    setBusy(true); flash('');
+    const j = await call({ action: 'source_save', url: src, accountId: accId, max: 1 });
+    setBusy(false);
+    if (!j.ok) return flash('', String(j.error || 'تعذّر الحفظ'));
+    flash('حُفظ المصدر. سيُنشر منه خبر جديد كل ساعتين.'); loadSources();
+  };
+  const srcAct = async (action: string, id: string, extra: any = {}) => {
+    setBusy(true); flash('');
+    const j = await call({ action, id, ...extra });
+    setBusy(false);
+    if (!j.ok) return flash('', String(j.error || 'فشل'));
+    if (action === 'source_run') { const r = j.reports?.[0]; flash(r ? `نُشر ${r.published}، تُجوهل ${r.skipped} — ${r.status}` : 'تم.'); }
+    loadSources();
+  };
+
   const n = items.filter((i) => sel[i.link]).length;
 
   return (
@@ -131,6 +159,27 @@ export default function NewsTab() {
               <p className="text-xs text-gray-500">حتى 10 أخبار في المرة الواحدة. يُنشر عنوان الخبر مع رابطه، وتظهر بطاقة المعاينة تلقائياً.</p>
             </div>
           )}
+        </div>
+      </Card>
+
+      <Card>
+        <div className="space-y-3">
+          <b>النشر التلقائي (خبر كل ساعتين)</b>
+          <p className="text-xs text-gray-500">اختر الحساب في الأعلى، والصق عنوان المصدر في خانة «مصدر أخبار»، ثم احفظه هنا. يُنشر منه خبر جديد كل ساعتين (لا أقدم من يومين، ولا تكرار).</p>
+          <Btn kind="primary" disabled={busy || !src.trim() || !accId} onClick={saveSource}>حفظ كمصدر تلقائي لهذا الحساب</Btn>
+          {autoNote && <p className="text-sm text-red-600">{autoNote}</p>}
+          {sources.map((s) => (
+            <div key={s.id} className="p-3 bg-gray-50 rounded-xl space-y-1">
+              <div className="text-sm font-semibold">{s.label} ← {accName(s.account_id)} {s.active ? '' : '(متوقف)'}</div>
+              <div className="text-xs text-gray-500 break-all" dir="ltr">{s.url}</div>
+              {s.last_run && <div className="text-xs text-gray-500">آخر تشغيل: {new Date(s.last_run).toLocaleString()} — {s.last_status}</div>}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Btn disabled={busy} onClick={() => srcAct('source_run', s.id)}>تشغيل الآن</Btn>
+                <Btn disabled={busy} onClick={() => srcAct('source_toggle', s.id, { active: !s.active })}>{s.active ? 'إيقاف' : 'تفعيل'}</Btn>
+                <Btn kind="danger" disabled={busy} onClick={() => srcAct('source_delete', s.id)}>حذف</Btn>
+              </div>
+            </div>
+          ))}
         </div>
       </Card>
 
