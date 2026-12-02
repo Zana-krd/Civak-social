@@ -571,6 +571,12 @@ const t = {
     modReportedPost: 'Nivîsa te hat ragihandin. Ji kerema xwe rêbazên civakê bişopîne; ger binpêkirin hebe dê were rakirin.',
     modReportedComment: 'Şîroveya te hat ragihandin. Ji kerema xwe rêbazên civakê bişopîne; ger binpêkirin hebe dê were rakirin.',
     modReportedAccount: 'Ajimêra te hat ragihandin. Ji kerema xwe rêbazên civakê bişopîne.',
+    modVerifiedGranted: 'Pîroz be! Ajimêra te hat pejirandin û nîşana zêrîn wergirt.',
+    modVerifiedRevoked: 'Nîşana pejirandinê ji ajimêra te hat standin.',
+    officialChip: 'Fermî',
+    verInfoVerified: 'Ev ajimar ji aliyê Rûpelê ve hatiye pejirandin.',
+    verInfoOfficial: 'Ev ajimêra fermî ya Rûpelê ye.',
+    verInfoClose: 'Baş e',
     modReason: 'Sedem',
     modR_abuse: 'Zordarî an bêrêzî',
     modR_spam: 'Spam, xapandin an agahiya şaş',
@@ -932,6 +938,12 @@ const t = {
     modReportedPost: 'پۆستەکەت ڕاپۆرت کرا. تکایە یاساکانی کۆمەڵگا ڕەچاو بکە؛ ئەگەر پێشێلکاری هەبێت لادەبرێت.',
     modReportedComment: 'کۆمێنتەکەت ڕاپۆرت کرا. تکایە یاساکانی کۆمەڵگا ڕەچاو بکە؛ ئەگەر پێشێلکاری هەبێت لادەبرێت.',
     modReportedAccount: 'هەژمارەکەت ڕاپۆرت کرا. تکایە یاساکانی کۆمەڵگا ڕەچاو بکە.',
+    modVerifiedGranted: 'پیرۆز بێت! هەژمارەکەت پشتڕاستکرایەوە و نیشانەی زێڕینی وەرگرت.',
+    modVerifiedRevoked: 'نیشانەی پشتڕاستکردنەوە لە هەژمارەکەت لابرا.',
+    officialChip: 'فەرمی',
+    verInfoVerified: 'ئەم هەژمارە لەلایەن Rûpel ەوە پشتڕاستکراوەتەوە.',
+    verInfoOfficial: 'ئەمە هەژماری فەرمیی Rûpel ە.',
+    verInfoClose: 'باشە',
     modReason: 'هۆکار',
     modR_abuse: 'ئازاردان، جنێودان یان سووکایەتیکردن',
     modR_spam: 'سپام، فێڵ یان زانیاری هەڵە',
@@ -1075,8 +1087,7 @@ const SbHelpIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
 );
 
 // ---- Rupel post/profile design helpers --------------------------------------------------
-// Handles (without @) that show the verified check. Empty for now: nobody is verified yet.
-const VERIFIED_HANDLES: string[] = [];
+// The verified check now comes from the database (profiles.verified / profiles.official), set by admins.
 
 // Kurdish place names (local Kurdish names): [Kurmancî, Soranî]
 const PC_PLACES: [string, string][] = [
@@ -1965,6 +1976,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         if (!r.error && Array.isArray(r.data)) setAds(r.data);
       } catch {}
       try {
+        const r = await supabase.rpc('feed_priority');
+        if (!r.error && Array.isArray(r.data)) setFeedPrio(r.data as any);
+      } catch {}
+      try {
         const r = await supabase.rpc('active_promotions');
         if (!r.error && Array.isArray(r.data)) setPromos(r.data as any);
       } catch {}
@@ -2121,6 +2136,19 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     () => allProfiles.filter((p: any) => !blockedIds.includes(String(p.id)) && !blockedMeIds.includes(String(p.id))),
     [allProfiles, blockedIds, blockedMeIds]
   );
+  const verifiedMap = useMemo(() => {
+    const m = new Map<string, 'official' | 'verified'>();
+    allProfiles.forEach((p: any) => {
+      const h = String(p?.username || '').replace(/^@+/, '').toLowerCase();
+      if (!h) return;
+      if (p.official === true) m.set(h, 'official');
+      else if (p.verified === true) m.set(h, 'verified');
+    });
+    return m;
+  }, [allProfiles]);
+  const badgeOf = (handle: string) => verifiedMap.get(String(handle || '').replace(/^@+/, '').toLowerCase()) || null;
+  const [verInfo, setVerInfo] = useState<'official' | 'verified' | null>(null);
+  const [feedPrio, setFeedPrio] = useState<{ post_id: string; kind: string }[]>([]);
   const discoverProfiles = useMemo(() => visibleProfiles.filter((p: any) => p?.hidden !== true), [visibleProfiles]);
   const [tierStats, setTierStats] = useState<Record<string, { posts: number; recent: number; followers: number }> | null>(null);
   const [viewedAuthor, setViewedAuthorState] = useState<{
@@ -4495,6 +4523,13 @@ const handleSaveEditedPost = async (id: number) => {
         favoriteIds.includes(modAuthorId(p)) && (Date.parse(String(p.created_at || '')) || 0) >= cutoff;
       list = [...list.filter(isFavRecent), ...list.filter((p) => !isFavRecent(p))];
     }
+    if (feedPrio.length && feedMode !== 'following' && !selectedTag && !searchQuery.trim()) {
+      const order = new Map(feedPrio.map((x, i) => [x.post_id, i] as [string, number]));
+      const pri = list
+        .filter((p) => order.has(String(p.id)))
+        .sort((a, b) => (order.get(String(a.id)) as number) - (order.get(String(b.id)) as number));
+      list = [...pri, ...list.filter((p) => !order.has(String(p.id)))];
+    }
     return list;
   })();
 
@@ -4721,7 +4756,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           const isSoranPost = /[؀-ۿ]/.test(plainBody);
           const isQuotePost = Boolean(renderEmbeddedPostCard(String(cleanPostBody || '').trim()));
           const handleNoAt = String(displayHandle || '').replace(/^@+/, '').toLowerCase();
-          const isVerifiedAuthor = VERIFIED_HANDLES.includes(handleNoAt);
+          const authorBadge = badgeOf(handleNoAt);
           const agoText = pcFormatTimeAgo(post.created_at, dict);
           return (
             <div className="flex items-start justify-between gap-2">
@@ -4734,7 +4769,12 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                   <span className="text-sm font-bold text-gray-100 group-hover:underline max-w-full truncate">
                     {displayName}
                   </span>
-                  {isVerifiedAuthor && <PcVerifiedIcon className="w-4 h-4" />}
+                  {authorBadge && (
+                    <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setVerInfo(authorBadge); }} className="inline-flex items-center gap-1 cursor-pointer">
+                      <PcVerifiedIcon className="w-4 h-4" />
+                      {authorBadge === 'official' && <span className="text-[10px] font-bold text-amber-400 border border-amber-400/50 rounded-full px-1.5 leading-4">{dict.officialChip}</span>}
+                    </span>
+                  )}
                   {favoriteIds.length > 0 && favoriteIds.includes(modAuthorId(post)) && (
                     <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" aria-hidden="true" />
                   )}
@@ -5841,11 +5881,14 @@ aria-label={dict.searchPlaceholder}
                     : m.kind === 'comment_removed' ? dict.modCommentRemoved
                     : m.kind === 'reported_comment' ? dict.modReportedComment
                     : m.kind === 'reported_account' ? dict.modReportedAccount
+                    : m.kind === 'verified_granted' ? dict.modVerifiedGranted
+                    : m.kind === 'verified_revoked' ? dict.modVerifiedRevoked
                     : dict.modReportedPost;
                   const removed = m.kind === 'post_removed' || m.kind === 'comment_removed';
+                  const good = m.kind === 'verified_granted';
                   const reasonText = removed ? m.reason : (dict as any)['modR_' + m.reason] || '';
                   return (
-                    <div key={m.id} className={`rounded-xl border p-3 text-xs space-y-1 ${removed ? 'bg-red-500/10 border-red-500/40' : 'bg-amber-500/10 border-amber-500/40'} ${modNewIds.has(m.id) ? 'ring-1 ring-amber-400' : ''}`}>
+                    <div key={m.id} className={`rounded-xl border p-3 text-xs space-y-1 ${removed ? 'bg-red-500/10 border-red-500/40' : good ? 'bg-yellow-400/10 border-yellow-400/60' : 'bg-amber-500/10 border-amber-500/40'} ${modNewIds.has(m.id) ? 'ring-1 ring-amber-400' : ''}`}>
                       <div className="flex items-center justify-between gap-2 text-[10px] text-gray-400">
                         <span className="font-bold text-gray-300">{dict.modTitle}</span>
                         <span>{pcFormatTimeAgo(m.created_at, dict)}</span>
@@ -7215,7 +7258,7 @@ aria-label={dict.searchPlaceholder}
                   : 0
                 : followingCount;
               const tierInfo = getTierInfo(pfUserId, pfHandle);
-              const isVerifiedProfile = VERIFIED_HANDLES.includes(pfHandle.replace(/^@+/, '').toLowerCase());
+              const profileBadge = badgeOf(pfHandle);
               const isFavViewed = Boolean(pfUserId) && favoriteIds.includes(pfUserId);
 
               const tab = !isOther || profileTab !== 'saved' ? profileTab : 'posts';
@@ -7250,7 +7293,7 @@ aria-label={dict.searchPlaceholder}
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span dir="auto" className="font-bold text-gray-100 truncate">{pfName}</span>
-                          {isVerifiedProfile && <PcVerifiedIcon className="w-4 h-4" />}
+                          {profileBadge && <PcVerifiedIcon className="w-4 h-4" />}
                         </div>
                         <p className="text-xs text-gray-400">
                           {profilePosts.length} {dict.postsCountLabel}
@@ -7436,7 +7479,12 @@ aria-label={dict.searchPlaceholder}
                   <div className="px-4 mt-3 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 dir="auto" className="text-2xl font-extrabold text-gray-100 break-words [overflow-wrap:anywhere]">{pfName}</h2>
-                      {isVerifiedProfile && <PcVerifiedIcon className="w-6 h-6" />}
+                      {profileBadge && (
+                        <button type="button" onClick={() => setVerInfo(profileBadge)} className="inline-flex items-center gap-1.5" aria-label="verified">
+                          <PcVerifiedIcon className="w-6 h-6" />
+                          {profileBadge === 'official' && <span className="text-xs font-bold text-amber-400 border border-amber-400/50 rounded-full px-2 leading-5">{dict.officialChip}</span>}
+                        </button>
+                      )}
                       <PcTierBadge tier={tierInfo.tier} d={dict} />
                     </div>
                     <p className="text-base font-semibold text-amber-500">{pfHandle}</p>
@@ -8378,6 +8426,16 @@ aria-label={dict.searchPlaceholder}
         )}
       </div>
     
+      {verInfo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setVerInfo(null)}>
+          <div className="w-full max-w-xs rounded-2xl bg-gray-900 border border-gray-700 p-5 text-center space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-center"><PcVerifiedIcon className="w-10 h-10" /></div>
+            <p className="text-sm text-gray-100" dir="auto">{verInfo === 'official' ? dict.verInfoOfficial : dict.verInfoVerified}</p>
+            <button type="button" onClick={() => setVerInfo(null)} className="px-5 h-9 rounded-full bg-amber-400 text-gray-900 text-sm font-bold">{dict.verInfoClose}</button>
+          </div>
+        </div>
+      )}
+
       {reportTarget && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
