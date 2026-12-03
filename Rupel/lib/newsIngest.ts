@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadFeed, scriptOf } from './newsFeed';
 
 const MAX_AGE_MS = 48 * 3600 * 1000; // never post old news
-const MAX_PER_SOURCE_PER_DAY = 2; // at most 2 posts per source in any 24 hours
+const MAX_PER_SOURCE_PER_DAY = 12; // at most 12 posts per source in any 24 hours (one per 2-hour run)
 const FIRST_RUN_MAX = 2; // the very first run of a source posts only a few, so the feed is not flooded
 
 export type RunReport = { sourceId: string; label: string; published: number; skipped: number; status: string };
