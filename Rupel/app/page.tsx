@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
 import ComingSoon from './ComingSoon';
+import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, songToken } from './SongParts';
 import {
   Heart,
   Send,
@@ -1827,6 +1828,11 @@ useEffect(() => {
   const [composerQuote, setComposerQuote] = useState<any | null>(null);
   const [showQuotePicker, setShowQuotePicker] = useState(false);
   const [composerPlace, setComposerPlace] = useState('');
+  const [composerSong, setComposerSong] = useState<{ id: number; title: string; artist: string; cover: string } | null>(null);
+  const [showSongPicker, setShowSongPicker] = useState(false);
+  const [profileSongId, setProfileSongId] = useState('');
+  const [profileSongDirty, setProfileSongDirty] = useState(false);
+  const [showProfileSongPicker, setShowProfileSongPicker] = useState(false);
   const [threadParts, setThreadParts] = useState<{ text: string; file: File | null }[]>([]);
   const [extraImages, setExtraImages] = useState<File[]>([]);
   const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number } | null>(null);
@@ -2678,6 +2684,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (data) {
       setProfile(data);
       setBio(data.bio || '');
+      setProfileSongId(/^\d{1,12}$/.test(String(data.profile_song || '')) ? String(data.profile_song) : '');
+      setProfileSongDirty(false);
       setLocation(data.location || '');
       setAvatarUrl(data.avatar_url || '');
       setEditFullName(data.full_name || '');
@@ -2710,6 +2718,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         bio,
         location,
         avatar_url: avatarUrl,
+        // only sent when changed, so saving a profile keeps working even before the profile_song column exists
+        ...(profileSongDirty ? { profile_song: profileSongId || null } : {}),
       },
       { onConflict: 'id' }
     );
@@ -3901,7 +3911,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
   // plain text + @handle of a post, used when quoting it from the composer
   const quotePartsOf = (post: any) => {
-    const raw = String(post?.content_ku || post?.content || '').trim();
+    const raw = stripSong(String(post?.content_ku || post?.content || '')).trim();
     const parsed = renderEmbeddedPostCard(raw);
     let body = (parsed ? parsed.quotedBody : raw)
       .split('\n')
@@ -3921,7 +3931,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
   const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!content.trim() || !user || content.length > MAX_POST_LENGTH) return;
+    if ((!content.trim() && !composerSong) || !user || content.length > MAX_POST_LENGTH) return;
 
     const authorName =
       profile?.full_name || user?.user_metadata?.fullname || getUsername(user);
@@ -3935,6 +3945,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         return;
       }
     }
+    if (composerSong) trimmedContent = (trimmedContent + '\n' + songToken(composerSong.id)).trim();
     let pollPayload: any = null;
     if (composerPoll) {
       const opts = composerPoll.options.map((o) => o.trim()).filter(Boolean);
@@ -4061,6 +4072,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setPostAspect(0);
       setComposerQuote(null);
       setComposerPlace('');
+      setComposerSong(null);
       setComposerPoll(null);
       fetchPosts();
     } else {
@@ -4094,7 +4106,7 @@ const handleRepost = async (post: any) => {
       return;
     }
 
-    const originalBody = post.content_ku || post.content || '';
+    const originalBody = stripSong(post.content_ku || post.content || '');
     const originalHandle =
       post.author_handle || (post.author ? `@${post.author}` : '');
     const repostedText = originalHandle ? `${originalBody}\n\n🔁 ${originalHandle}` : originalBody;
@@ -4138,7 +4150,7 @@ const handleRepost = async (post: any) => {
   const handleQuote = (targetPost: any) => {
   if (!targetPost) return;
   setRepostMenuPostId(null);
-  const raw = String(targetPost.content_ku || targetPost.content || "").trim();
+  const raw = stripSong(String(targetPost.content_ku || targetPost.content || "")).trim();
   const withoutQuote = raw.replace(/^[\s\S]*?\s*(?:@[A-Za-z0-9_.-]+)?\s*/, "").trim();
   const clean = (withoutQuote || raw)
     .split("\n")
@@ -4285,11 +4297,14 @@ const handleRepost = async (post: any) => {
 
 const handleSaveEditedPost = async (id: number) => {
       const targetPost = posts.find((item: any) => String(item.id) === String(id));
-      const rawOrig = String(targetPost?.content_ku || targetPost?.content || "");
+      const rawOrigFull = String(targetPost?.content_ku || targetPost?.content || "");
+      const origSongId = songIdOf(rawOrigFull);
+      const rawOrig = stripSong(rawOrigFull);
       const qInfo = splitEditableQuote(rawOrig);
-      const finalEditedContent = qInfo.isQuoted
+      let finalEditedContent = qInfo.isQuoted
         ? `${editingPostContent.trim()}❝${qInfo.quotedBody}${qInfo.quotedHandle ? ` @${qInfo.quotedHandle.replace(/^@/, "")}` : ""} ❞`.trim()
         : editingPostContent.trim();
+      if (origSongId) finalEditedContent = (finalEditedContent + '\n' + songToken(origSongId)).trim(); // editing the text keeps the song
       if (!finalEditedContent || finalEditedContent.length > MAX_POST_LENGTH) return;
       const { error } = await supabase
         .from('posts')
@@ -4358,7 +4373,7 @@ const handleSaveEditedPost = async (id: number) => {
           actorHandle: myHandle,
           targetHandle,
           postId: id,
-          preview: (post.content_ku || post.content || '').slice(0, 60),
+          preview: stripSong(post.content_ku || post.content || '').slice(0, 60),
         });
       }
     }
@@ -4730,7 +4745,9 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
   };
 
   const renderPostCard = (post: any) => {
-    const postBody = post.content_ku || post.content || '';
+    const rawPostBody = post.content_ku || post.content || '';
+    const postSongId = songIdOf(rawPostBody);
+    const postBody = stripSong(rawPostBody);
     const repostLines: string[] = [];
     const repostHandles: string[] = [];
     let trimmedBody = postBody;
@@ -4972,7 +4989,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
               className="w-full bg-gray-950 border border-gray-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
               dir="auto"
             />
-                      {(() => { const qInfo = splitEditableQuote(String(post?.content_ku || post?.content || "")); if (!qInfo.isQuoted) return null; return (<div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
+                      {(() => { const qInfo = splitEditableQuote(stripSong(String(post?.content_ku || post?.content || ""))); if (!qInfo.isQuoted) return null; return (<div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
                             <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">{qInfo.quotedBody}</div>
                             {qInfo.quotedHandle && (<div className="text-xs font-semibold text-amber-400">@{qInfo.quotedHandle}</div>)}
                           </div>); })()}
@@ -5093,45 +5110,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         const firstUrl = pcFirstUrl(String(cleanPostBody || ''));
         if (!firstUrl) return null;
         const ytId = pcYouTubeId(firstUrl);
-        if (ytId) {
-          return (
-            <a
-              href={firstUrl}
-              target="_blank"
-              rel="noopener noreferrer nofollow ugc"
-              onClick={(e) => e.stopPropagation()}
-              className="block relative overflow-hidden rounded-xl border border-gray-800 bg-gray-950"
-            >
-              <img
-                src={`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`}
-                alt="YouTube"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="w-full aspect-video object-cover"
-                onError={(e) => {
-                  const a = e.currentTarget.closest('a');
-                  if (a) (a as HTMLElement).style.display = 'none';
-                }}
-              />
-              <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <span
-                  className="w-14 h-14 rounded-full flex items-center justify-center"
-                  style={{ background: 'rgba(0,0,0,0.65)' }}
-                >
-                  <svg viewBox="0 0 24 24" className="w-7 h-7" fill="#ffffff" aria-hidden="true">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </span>
-              </span>
-              <span
-                className="absolute bottom-2 start-2 text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                style={{ background: 'rgba(0,0,0,0.65)', color: '#ffffff' }}
-              >
-                YouTube
-              </span>
-            </a>
-          );
-        }
+        if (ytId) return <YouTubeInline id={ytId} url={firstUrl} />;
         if (pcIsImageUrl(firstUrl)) {
           return (
             <a
@@ -5191,6 +5170,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 </div>
               )
             )}
+            {postSongId && <SongCard id={postSongId} lang={lang} />}
             {post.location_name && (
               <div className="flex items-center gap-1 text-xs text-gray-400">
                 <PcPinIcon className="w-3.5 h-3.5 text-amber-500" />
@@ -6034,7 +6014,7 @@ aria-label={dict.searchPlaceholder}
                     n.postId !== undefined && n.postId !== null
                       ? posts.find((x: any) => String(x.id) === String(n.postId))
                       : null;
-                  const pv = n.preview || (np ? rsSnippet(np.content_ku || np.content || '', '', 90) : '');
+                  const pv = n.preview || (np ? rsSnippet(stripSong(np.content_ku || np.content || ''), '', 90) : '');
                   return (
                     <div
                       key={n.id}
@@ -6745,6 +6725,22 @@ aria-label={dict.searchPlaceholder}
                         </button>
                       </div>
                     )}
+                    {composerSong && (
+                      <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-gray-950 p-2">
+                        {composerSong.cover ? (
+                          <img src={composerSong.cover} alt="" className="w-10 h-10 rounded-md object-cover shrink-0" />
+                        ) : (
+                          <div className="w-10 h-10 rounded-md shrink-0 bg-gray-900 flex items-center justify-center text-amber-400"><NoteIcon /></div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-gray-100 truncate" dir="auto">{composerSong.title}</div>
+                          <div className="text-xs text-gray-400 truncate" dir="auto">{composerSong.artist}</div>
+                        </div>
+                        <button type="button" onClick={() => setComposerSong(null)} aria-label="Remove" className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800">
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
                     {composerPoll && (
                       <div className="mt-2 rounded-xl border border-gray-800 bg-gray-950 p-3 space-y-2">
                         {composerPoll.options.map((o, i) => (
@@ -7022,6 +7018,15 @@ aria-label={dict.searchPlaceholder}
                     </button>
                     <button
                       type="button"
+                      onClick={() => setShowSongPicker(true)}
+                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerSong ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      aria-label="Song"
+                      title={lang === 'so' ? 'گۆرانی' : 'Stran'}
+                    >
+                      <NoteIcon className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setComposerPoll((p) => (p ? null : { options: ['', ''], days: 1 }))}
                       className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPoll ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Poll"
@@ -7064,7 +7069,7 @@ aria-label={dict.searchPlaceholder}
                     )}
                   <button
                     type="submit"
-                    disabled={!content.trim() || posting}
+                    disabled={(!content.trim() && !composerSong) || posting}
                     className="bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-xs font-semibold px-3 h-8 rounded-full flex items-center gap-1.5 shrink-0 transition"
                   >
                     <Send className="w-3 h-3" />
@@ -7596,6 +7601,10 @@ aria-label={dict.searchPlaceholder}
                         {pfBio}
                       </p>
                     )}
+                    {(() => {
+                      const sid = String((isOther ? matchedProfile?.profile_song : profile?.profile_song) || '');
+                      return /^\d{1,12}$/.test(sid) ? <SongCard id={sid} lang={lang} /> : null;
+                    })()}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-400">
                       {pfLocation && <span>📍 {pfLocation}</span>}
                       {pfJoined && <span>📅 {pfJoined}</span>}
@@ -7790,6 +7799,31 @@ aria-label={dict.searchPlaceholder}
                             rows={3}
                             className="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-gray-100 text-base focus:outline-none focus:border-amber-500"
                           />
+                        </div>
+
+                        <div>
+                          <label className="text-sm font-semibold text-gray-400 block mb-2">{lang === 'so' ? 'گۆرانی پڕۆفایل' : 'Stranê profîlê'}</label>
+                          {profileSongId ? (
+                            <div className="space-y-2">
+                              <SongCard id={profileSongId} lang={lang} />
+                              <button
+                                type="button"
+                                onClick={() => { setProfileSongId(''); setProfileSongDirty(true); }}
+                                className="text-xs font-semibold text-red-400 hover:underline"
+                              >
+                                {lang === 'so' ? 'لابردنی گۆرانی' : 'Stranê rake'}
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setShowProfileSongPicker(true)}
+                              className="w-full flex items-center justify-center gap-2 rounded-2xl border border-gray-800 bg-gray-950 px-4 py-3 text-sm font-semibold text-amber-400 hover:border-amber-400/40"
+                            >
+                              <NoteIcon className="w-4 h-4" />
+                              {lang === 'so' ? 'گۆرانییەک هەڵبژێرە' : 'Stranek hilbijêre'}
+                            </button>
+                          )}
                         </div>
 
                         <div>
@@ -8909,7 +8943,7 @@ aria-label={dict.searchPlaceholder}
                             {ph && <span className="text-amber-400 shrink-0">@{ph}</span>}
                           </div>
                           <p className="text-sm text-gray-200 line-clamp-3 break-words">
-                            {rsSnippet(post.content_ku || post.content || '', rsQn)}
+                            {rsSnippet(stripSong(post.content_ku || post.content || ''), rsQn)}
                           </p>
                         </div>
                       );
@@ -9152,6 +9186,20 @@ aria-label={dict.searchPlaceholder}
   </div>
 )}
 
+{showProfileSongPicker && (
+  <SongPicker
+    lang={lang}
+    onClose={() => setShowProfileSongPicker(false)}
+    onPick={(sg) => { setProfileSongId(String(sg.id)); setProfileSongDirty(true); setShowProfileSongPicker(false); }}
+  />
+)}
+{showSongPicker && (
+  <SongPicker
+    lang={lang}
+    onClose={() => setShowSongPicker(false)}
+    onPick={(sg) => { setComposerSong(sg); setShowSongPicker(false); }}
+  />
+)}
 {showPlacePicker && (
   <div
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
@@ -9322,7 +9370,7 @@ aria-label={dict.searchPlaceholder}
         {(() => {
           const tp: any = ((() => { const w: any = typeof window !== "undefined" ? window : {}; for (const k of ["__RUL_QUOTE_POST__", "quoteTargetPost", "quotingPost", "quotePost", "quotedPost", "selectedPost"]) { if (w[k]) return w[k]; } return null; })());
           if (!tp) return null;
-          const rawQ = String(tp.content_ku || tp.content || "").trim();
+          const rawQ = stripSong(String(tp.content_ku || tp.content || "")).trim();
           const parsedQ = typeof renderEmbeddedPostCard === "function" ? renderEmbeddedPostCard(rawQ) : null;
           const bodyQ = (parsedQ ? parsedQ.quotedBody : rawQ.replace(/^[❝“]|[❞”]s*$/g, "").replace(/@[A-Za-z0-9_.-]+s*$/g, "").trim()).replace(/[❝❞“”]/g, "").trim();
           const handleQ = (parsedQ ? parsedQ.quotedHandle : ((rawQ.match(/@([A-Za-z0-9_.-]+)s*[❞”s]*$/) || [])[1] || String(tp.author_handle || tp.handle || tp.username || ""))).replace(/^@/, "").trim();
@@ -9353,7 +9401,7 @@ aria-label={dict.searchPlaceholder}
                 setQuoteSubmitting(true);
                 try {
                   const tp: any = ((() => { const w: any = typeof window !== "undefined" ? window : {}; for (const k of ["__RUL_QUOTE_POST__", "quoteTargetPost", "quotingPost", "quotePost", "quotedPost", "selectedPost"]) { if (w[k]) return w[k]; } return null; })());
-                  const rawQ = String(tp?.content_ku || tp?.content || "").trim();
+                  const rawQ = stripSong(String(tp?.content_ku || tp?.content || "")).trim();
                   const parsedQ = typeof renderEmbeddedPostCard === "function" ? renderEmbeddedPostCard(rawQ) : null;
                   const bodyQ = (parsedQ ? parsedQ.quotedBody : rawQ.replace(/^[❝“]|[❞”]s*$/g, "").replace(/@[A-Za-z0-9_.-]+s*$/g, "").trim()).replace(/[❝❞“”]/g, "").trim();
                   const handleQ = (parsedQ ? parsedQ.quotedHandle : ((rawQ.match(/@([A-Za-z0-9_.-]+)s*[❞”s]*$/) || [])[1] || String(tp?.author_handle || tp?.handle || tp?.username || ""))).replace(/^@/, "").trim();
