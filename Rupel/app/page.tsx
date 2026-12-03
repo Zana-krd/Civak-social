@@ -4615,7 +4615,12 @@ const handleSaveEditedPost = async (id: number) => {
       list = [...list.filter(isFavRecent), ...list.filter((p) => !isFavRecent(p))];
     }
     if (feedPrio.length && feedMode !== 'following' && !selectedTag && !searchQuery.trim()) {
-      const order = new Map(feedPrio.map((x, i) => [x.post_id, i] as [string, number]));
+      // Priority goes to pinned posts and to the two main official accounts only; the news accounts post constantly and must not crowd out regular users.
+      const MAIN_OFFICIAL = ['rupel_ku', 'rupel_so'];
+      const handleOf = (p: any) => String(p.author_handle || (p.author ? `@${p.author}` : '')).replace(/^@+/, '').toLowerCase();
+      const byId = new Map(list.map((p: any) => [String(p.id), p] as [string, any]));
+      const prio = feedPrio.filter((x: any) => x.kind === 'pin' || MAIN_OFFICIAL.includes(handleOf(byId.get(String(x.post_id)) || {})));
+      const order = new Map(prio.map((x, i) => [x.post_id, i] as [string, number]));
       const pri = list
         .filter((p) => order.has(String(p.id)))
         .sort((a, b) => (order.get(String(a.id)) as number) - (order.get(String(b.id)) as number));
