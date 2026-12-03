@@ -1,4 +1,4 @@
-// GET /api/music?q=name   -> { results: [{ id, title, artist, cover }] }   (Deezer search)
+// GET /api/music?q=name   -> { results: [{ id, title, artist, cover, preview }] }   (Deezer search)
 // GET /api/music?id=12345 -> { id, title, artist, cover, preview, link }   (fresh 30-second preview URL)
 // Deezer preview links expire, so posts store only the track id and the preview is resolved when someone presses play.
 // Only api.deezer.com is ever contacted, and ids must be digits, so this is not an open proxy.
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
     const results = (Array.isArray(j.data) ? j.data : [])
       .map(slim)
       .filter((x: Row | null): x is Row => !!x)
-      .map(({ id, title, artist, cover }: Row) => ({ id, title, artist, cover }));
+      .map(({ id, title, artist, cover, preview }: Row) => ({ id, title, artist, cover, preview })); // preview: listen before choosing
     put(k, results);
     return Response.json({ results }, { headers: { 'Cache-Control': 'public, s-maxage=300' } });
   }
