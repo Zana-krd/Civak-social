@@ -211,6 +211,27 @@ const PromoWrap = ({ promoId, label, children }: { promoId: number; label: strin
   );
 };
 
+/** Calls onHit when it comes near the screen: used to append more posts to the feed. */
+const FeedSentinel = ({ onHit, round }: { onHit: () => void; round: number }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const hit = useRef(onHit);
+  useEffect(() => { hit.current = onHit; }, [onHit]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) hit.current(); }, { rootMargin: '900px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [round]);
+  return <div ref={ref} className="h-px" aria-hidden="true" />;
+};
+
+/** Small seeded random, so a round of recycled posts keeps its order between renders. */
+const seeded = (seed: number) => () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+
 const AdCard = ({ ad, label }: { ad: any; label: string }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -534,6 +555,10 @@ const t = {
     stDialect: 'Zaravayê postan',
     stAll: 'Hemû',
     stHideLinks: 'Postên bi lînk veşêre',
+    feedCaughtUp: 'Te hemû postên nû dîtin',
+    feedPopular: 'Postên ku herî zêde bal kişandin',
+    feedHiddenByPrefs: '{n} post ji ber mîhengên naverokê veşartî ne',
+    feedChangePrefs: 'Mîhengan biguherîne',
     stMuted: 'Peyvên bêdeng',
     stMutedHint: 'Postên ku van peyvan tê de hene nayên nîşandan.',
     stMutedAdd: 'Peyvek an #etîket',
@@ -903,6 +928,10 @@ const t = {
     stDialect: 'شێوەزاری پۆستەکان',
     stAll: 'هەموو',
     stHideLinks: 'پۆستەکانی بەستەر بشارەوە',
+    feedCaughtUp: 'هەموو پۆستە نوێکانت بینی',
+    feedPopular: 'ئەو پۆستانەی زۆرترین سەرنجیان ڕاکێشا',
+    feedHiddenByPrefs: '{n} پۆست بەهۆی ڕێکخستنەکانی ناوەڕۆکەوە شاراونەتەوە',
+    feedChangePrefs: 'گۆڕینی ڕێکخستنەکان',
     stMuted: 'وشە بێدەنگکراوەکان',
     stMutedHint: 'ئەو پۆستانەی ئەم وشانەیان تێدایە نیشان نادرێن.',
     stMutedAdd: 'وشە یان #هاشتاگ',
@@ -1816,6 +1845,8 @@ useEffect(() => {
     [rawPosts, blockedIds, blockedMeIds, mutedIds, myReports, hiddenContent, hiddenAccountIds]
   );
   const [feedMode, setFeedMode] = useState<'all' | 'following'>('all');
+  const [recycleRounds, setRecycleRounds] = useState(0); // rounds of already-seen popular posts shown after the new ones
+  useEffect(() => { setRecycleRounds(0); }, [feedMode]);
   const [content, setContent] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [uploadingPostImage, setUploadingPostImage] = useState(false);
@@ -4624,6 +4655,37 @@ const handleSaveEditedPost = async (id: number) => {
     return list;
   })();
 
+  // After the last new post the feed keeps going: posts the reader has already passed come back,
+  // the ones with the most likes, comments and reposts first, in a slightly different order each round.
+  const hiddenByPrefs = filteredPostsBase.length - filteredPosts.length;
+  const recycleOn = !selectedTag && !searchQuery.trim() && filteredPosts.length > 0;
+  const engagementOf = (p: any) => {
+    const body = String(p.content_ku || p.content || '');
+    const reposts = body.split(/\r?\n/).filter((l) => l.trim().startsWith('🔁')).length;
+    const likes = Number(p.likes_count ?? p.likes ?? 0) || 0;
+    const comments = (commentsByPost[p.id] || []).length;
+    return likes + comments * 2 + reposts * 2;
+  };
+  const recycledRounds: any[][] = [];
+  if (recycleOn && recycleRounds > 0) {
+    const pool = filteredPosts.map((p) => ({ p, e: engagementOf(p) }));
+    const engaged = pool.filter((x) => x.e > 0);
+    const base = engaged.length >= 3 ? engaged : pool; // too little interaction yet: bring everything back
+    for (let r = 1; r <= recycleRounds; r++) {
+      const rnd = seeded(r * 7919 + base.length);
+      // popular posts stay near the top, but each round is shuffled a little so it does not feel like a copy
+      let round = base
+        .map((x) => ({ p: x.p, k: Math.log2(2 + x.e) + rnd() * 1.6 }))
+        .sort((a, b) => b.k - a.k)
+        .map((x) => x.p);
+      const prev = recycledRounds[recycledRounds.length - 1];
+      const lastShown = prev ? prev[prev.length - 1] : filteredPosts[filteredPosts.length - 1];
+      if (round.length > 1 && lastShown && String(round[0].id) === String(lastShown.id)) round = [...round.slice(1), round[0]];
+      recycledRounds.push(round);
+    }
+  }
+  const MAX_RECYCLE_ROUNDS = 25;
+
   const targetHandle = viewedAuthor ? viewedAuthor.handle.toLowerCase() : myHandle;
 
   const profilePosts = posts.filter((p) => {
@@ -7301,6 +7363,33 @@ aria-label={dict.searchPlaceholder}
                     )}
                   </Fragment>
                 ))}
+                {recycleOn && (
+                  <div className="py-6 px-2 text-center space-y-2">
+                    <div className="flex items-center gap-3">
+                      <span className="flex-1 h-px bg-gray-800" />
+                      <span className="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0">
+                        <Check className="w-4 h-4" />
+                      </span>
+                      <span className="flex-1 h-px bg-gray-800" />
+                    </div>
+                    <p className="text-sm font-semibold text-gray-200" dir="auto">{dict.feedCaughtUp}</p>
+                    <p className="text-xs text-gray-400" dir="auto">{dict.feedPopular}</p>
+                    {user && hiddenByPrefs > 0 && (
+                      <p className="text-[11px] text-gray-500" dir="auto">
+                        {dict.feedHiddenByPrefs.replace('{n}', String(hiddenByPrefs))} ·{' '}
+                        <button type="button" onClick={() => openPrefs('content')} className="font-semibold text-amber-400 hover:underline">
+                          {dict.feedChangePrefs}
+                        </button>
+                      </p>
+                    )}
+                  </div>
+                )}
+                {recycledRounds.map((round, r) =>
+                  round.map((post) => <Fragment key={`rc${r}-${post.id}`}>{renderPostCard(post)}</Fragment>)
+                )}
+                {recycleOn && recycleRounds < MAX_RECYCLE_ROUNDS && (
+                  <FeedSentinel round={recycleRounds} onHit={() => setRecycleRounds((n) => Math.min(MAX_RECYCLE_ROUNDS, n + 1))} />
+                )}
               </div>
             )}
           </>
