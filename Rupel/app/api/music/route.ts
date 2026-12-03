@@ -66,7 +66,7 @@ export async function GET(request: Request) {
     const results = (Array.isArray(j.data) ? j.data : [])
       .map(slim)
       .filter((x: Row | null): x is Row => !!x)
-      .map(({ id, title, artist, cover }: Row) => ({ id, title, artist, cover }));
+      .map(({ id, title, artist, cover, preview }: Row) => ({ id, title, artist, cover, preview }));
     put(k, results);
     return Response.json({ results }, { headers: { 'Cache-Control': 'public, s-maxage=300' } });
   }

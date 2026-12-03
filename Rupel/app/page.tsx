@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
 import ComingSoon from './ComingSoon';
-import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, songToken } from './SongParts';
+import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
 import {
   Heart,
   Send,
@@ -1828,7 +1828,8 @@ useEffect(() => {
   const [composerQuote, setComposerQuote] = useState<any | null>(null);
   const [showQuotePicker, setShowQuotePicker] = useState(false);
   const [composerPlace, setComposerPlace] = useState('');
-  const [composerSong, setComposerSong] = useState<{ id: number; title: string; artist: string; cover: string } | null>(null);
+  const [composerSong, setComposerSong] = useState<PickedSong | null>(null);
+  const [composerMore, setComposerMore] = useState(false);
   const [showSongPicker, setShowSongPicker] = useState(false);
   const [profileSongId, setProfileSongId] = useState('');
   const [profileSongDirty, setProfileSongDirty] = useState(false);
@@ -2684,7 +2685,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (data) {
       setProfile(data);
       setBio(data.bio || '');
-      setProfileSongId(/^\d{1,12}$/.test(String(data.profile_song || '')) ? String(data.profile_song) : '');
+      setProfileSongId(SONG_REF_RE.test(String(data.profile_song || '')) ? String(data.profile_song) : '');
       setProfileSongDirty(false);
       setLocation(data.location || '');
       setAvatarUrl(data.avatar_url || '');
@@ -3945,7 +3946,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         return;
       }
     }
-    if (composerSong) trimmedContent = (trimmedContent + '\n' + songToken(composerSong.id)).trim();
+    if (composerSong) trimmedContent = (trimmedContent + '\n' + songToken(makeRef(composerSong.id, composerSong.s, composerSong.e))).trim();
     let pollPayload: any = null;
     if (composerPoll) {
       const opts = composerPoll.options.map((o) => o.trim()).filter(Boolean);
@@ -4073,6 +4074,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setComposerQuote(null);
       setComposerPlace('');
       setComposerSong(null);
+      setComposerMore(false);
       setComposerPoll(null);
       fetchPosts();
     } else {
@@ -6726,16 +6728,19 @@ aria-label={dict.searchPlaceholder}
                       </div>
                     )}
                     {composerSong && (
-                      <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-gray-950 p-2">
+                      <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-gray-950 p-2 select-none">
                         {composerSong.cover ? (
                           <img src={composerSong.cover} alt="" className="w-10 h-10 rounded-md object-cover shrink-0" />
                         ) : (
                           <div className="w-10 h-10 rounded-md shrink-0 bg-gray-900 flex items-center justify-center text-amber-400"><NoteIcon /></div>
                         )}
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-semibold text-gray-100 truncate" dir="auto">{composerSong.title}</div>
-                          <div className="text-xs text-gray-400 truncate" dir="auto">{composerSong.artist}</div>
-                        </div>
+                        <button type="button" onClick={() => setShowSongPicker(true)} className="min-w-0 flex-1 text-start" aria-label="Edit song">
+                          <span className="block text-sm font-semibold text-gray-100 truncate" dir="auto">{composerSong.title}</span>
+                          <span className="block text-xs text-gray-400 truncate" dir="auto">{composerSong.artist}</span>
+                          <span className="block text-[11px] font-semibold text-amber-400" dir="ltr">
+                            ▶ 0:{String(composerSong.s).padStart(2, '0')}–0:{String(composerSong.e).padStart(2, '0')} · {lang === 'so' ? 'دەستکاری' : 'Biguherîne'}
+                          </span>
+                        </button>
                         <button type="button" onClick={() => setComposerSong(null)} aria-label="Remove" className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800">
                           <X className="w-4 h-4" />
                         </button>
@@ -6986,7 +6991,8 @@ aria-label={dict.searchPlaceholder}
                     setPostAspect(0);
                   }}
                 />
-                <div className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-gray-800">
+                <div className="pt-3 mt-3 border-t border-gray-800">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <button
                       type="button"
@@ -6995,26 +7001,6 @@ aria-label={dict.searchPlaceholder}
                       aria-label="Add image"
                     >
                       <ImageIcon className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!composerQuote) setShowQuotePicker(true);
-                      }}
-                      disabled={Boolean(composerQuote)}
-                      className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 disabled:opacity-40 transition"
-                      aria-label="Quote"
-                    >
-                      <Repeat2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowPlacePicker(true)}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPlace ? 'text-amber-400 border-amber-500/40' : ''}`}
-                      aria-label="Place"
-                      title={dict.cpPlace}
-                    >
-                      <PcPinIcon className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
@@ -7027,21 +7013,18 @@ aria-label={dict.searchPlaceholder}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setComposerPoll((p) => (p ? null : { options: ['', ''], days: 1 }))}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${composerPoll ? 'text-amber-400 border-amber-500/40' : ''}`}
-                      aria-label="Poll"
-                      title={dict.cpPoll}
+                      onClick={() => setComposerMore((v) => !v)}
+                      aria-expanded={composerMore}
+                      aria-label={lang === 'so' ? 'زیاتر' : 'Zêdetir'}
+                      title={lang === 'so' ? 'زیاتر' : 'Zêdetir'}
+                      className={`relative inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border bg-gray-950 transition ${composerMore ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
                     >
-                      <PcPollIcon className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setThreadParts((p) => (p.length >= 9 ? p : [...p, { text: '', file: null }]))}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 ${threadParts.length ? 'text-amber-400 border-amber-500/40' : ''}`}
-                      aria-label="Thread"
-                      title={dict.rzTitle}
-                    >
-                      <PcThreadIcon className="w-4 h-4" />
+                      <svg viewBox="0 0 24 24" className={`w-4 h-4 transition-transform duration-200 ${composerMore ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M6 9l6 6 6-6" />
+                      </svg>
+                      {!composerMore && (composerQuote || composerPlace || composerPoll || threadParts.length > 0) && (
+                        <span className="absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-gray-950" />
+                      )}
                     </button>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -7076,6 +7059,44 @@ aria-label={dict.searchPlaceholder}
                     <span>{posting ? '...' : dict.publish}</span>
                   </button>
                   </div>
+                </div>
+                {composerMore && (
+                  <div className="flex flex-wrap items-center gap-2 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => { if (!composerQuote) setShowQuotePicker(true); }}
+                      disabled={Boolean(composerQuote)}
+                      className={`inline-flex items-center gap-1.5 px-3 h-8 rounded-full border bg-gray-950 text-xs font-semibold transition disabled:opacity-60 ${composerQuote ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
+                    >
+                      <Repeat2 className="w-3.5 h-3.5" />
+                      <span>{dict.cpQuote}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPlacePicker(true)}
+                      className={`inline-flex items-center gap-1.5 px-3 h-8 rounded-full border bg-gray-950 text-xs font-semibold transition ${composerPlace ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
+                    >
+                      <PcPinIcon className="w-3.5 h-3.5" />
+                      <span>{dict.cpPlace}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setComposerPoll((p) => (p ? null : { options: ['', ''], days: 1 }))}
+                      className={`inline-flex items-center gap-1.5 px-3 h-8 rounded-full border bg-gray-950 text-xs font-semibold transition ${composerPoll ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
+                    >
+                      <PcPollIcon className="w-3.5 h-3.5" />
+                      <span>{dict.cpPoll}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setThreadParts((p) => (p.length >= 9 ? p : [...p, { text: '', file: null }]))}
+                      className={`inline-flex items-center gap-1.5 px-3 h-8 rounded-full border bg-gray-950 text-xs font-semibold transition ${threadParts.length ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
+                    >
+                      <PcThreadIcon className="w-3.5 h-3.5" />
+                      <span>{dict.rzTitle}</span>
+                    </button>
+                  </div>
+                )}
                 </div>
               </form>
             ) : (
@@ -7603,7 +7624,7 @@ aria-label={dict.searchPlaceholder}
                     )}
                     {(() => {
                       const sid = String((isOther ? matchedProfile?.profile_song : profile?.profile_song) || '');
-                      return /^\d{1,12}$/.test(sid) ? <SongCard id={sid} lang={lang} /> : null;
+                      return SONG_REF_RE.test(sid) ? <SongCard id={sid} lang={lang} /> : null;
                     })()}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-400">
                       {pfLocation && <span>📍 {pfLocation}</span>}
@@ -9190,12 +9211,13 @@ aria-label={dict.searchPlaceholder}
   <SongPicker
     lang={lang}
     onClose={() => setShowProfileSongPicker(false)}
-    onPick={(sg) => { setProfileSongId(String(sg.id)); setProfileSongDirty(true); setShowProfileSongPicker(false); }}
+    onPick={(sg) => { setProfileSongId(makeRef(sg.id, sg.s, sg.e)); setProfileSongDirty(true); setShowProfileSongPicker(false); }}
   />
 )}
 {showSongPicker && (
   <SongPicker
     lang={lang}
+    initial={composerSong}
     onClose={() => setShowSongPicker(false)}
     onPick={(sg) => { setComposerSong(sg); setShowSongPicker(false); }}
   />
