@@ -225,116 +225,6 @@ export function SongCard({ id: refStr, lang = 'ku', compact = false }: { id: str
 
 export type PickedSong = { src: SongSrc; id: string | number; title: string; artist: string; cover: string; preview?: string; s: number; e: number };
 
-/** Step 2: preview the song and choose which part of the 30 seconds to use. */
-function SongTrim({ song, lang, onBack, onUse }: { song: PickedSong; lang: Lang; onBack: () => void; onUse: (s: PickedSong) => void }) {
-  const t = T[lang];
-  const [s0, setS] = useState(song.s);
-  const [e0, setE] = useState(song.e);
-  const [preview, setPreview] = useState(song.preview || '');
-  const [playing, setPlaying] = useState(false);
-  const [bad, setBad] = useState(false);
-  const aRef = useRef<HTMLAudioElement | null>(null);
-  const range = useRef({ s: song.s, e: song.e });
-  range.current = { s: s0, e: e0 };
-
-  useEffect(() => {
-    if (preview) return;
-    let live = true;
-    loadMeta(String(song.id), song.src).then((m) => { if (!live) return; if (m === 'err' || !m.preview) setBad(true); else setPreview(m.preview); });
-    return () => { live = false; };
-  }, [preview, song.id]);
-
-  useEffect(() => () => { const a = aRef.current; if (a) a.pause(); }, []);
-
-  const halt = () => { const a = aRef.current; if (a) a.pause(); setPlaying(false); };
-
-  const toggle = async () => {
-    if (playing) { halt(); return; }
-    if (!preview) return;
-    try {
-      if (current) current.stop();
-      if (!aRef.current) {
-        const a = new Audio(preview);
-        a.addEventListener('timeupdate', () => { if (a.currentTime >= range.current.e) { a.pause(); setPlaying(false); } });
-        a.addEventListener('pause', () => setPlaying(false));
-        aRef.current = a;
-      }
-      const a = aRef.current;
-      current = { audio: a, stop: () => { a.pause(); setPlaying(false); } };
-      if (a.readyState < 1) await new Promise<void>((res) => { a.addEventListener('loadedmetadata', () => res(), { once: true }); a.load(); });
-      a.currentTime = range.current.s;
-      await a.play();
-      setPlaying(true);
-      setBad(false);
-    } catch {
-      setBad(true);
-      setPlaying(false);
-    }
-  };
-
-  const pctL = (s0 / 30) * 100;
-  const pctW = ((e0 - s0) / 30) * 100;
-  return (
-    <div className="space-y-4 overflow-y-auto">
-      <div className="flex items-center gap-3 select-none">
-        {song.cover ? (
-          <img src={song.cover} alt="" referrerPolicy="no-referrer" className="w-16 h-16 rounded-lg object-cover shrink-0 bg-gray-900" />
-        ) : (
-          <div className="w-16 h-16 rounded-lg shrink-0 bg-gray-900 flex items-center justify-center text-amber-400"><NoteIcon className="w-6 h-6" /></div>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold text-gray-100 truncate" dir="auto">{song.title}</div>
-          <div className="text-xs text-gray-400 truncate" dir="auto">{song.artist}</div>
-        </div>
-        <button
-          type="button"
-          onClick={toggle}
-          disabled={!preview && !bad}
-          aria-label={playing ? t.pause : t.play}
-          className="w-11 h-11 shrink-0 rounded-full bg-amber-500 text-gray-950 hover:bg-amber-400 disabled:opacity-50 transition flex items-center justify-center"
-        >
-          {playing ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ms-0.5" />}
-        </button>
-      </div>
-
-      <div className="space-y-3 select-none">
-        <div className="text-xs font-semibold text-gray-400" dir="auto">{t.pick}</div>
-        <div className="relative h-2 rounded-full bg-gray-800" aria-hidden="true">
-          <div className="absolute top-0 h-2 rounded-full bg-amber-500" style={{ left: pctL + '%', width: pctW + '%' }} />
-        </div>
-        <label className="block">
-          <span className="flex items-center justify-between text-xs text-gray-400"><span>{t.from}</span><span className="font-semibold text-amber-400" dir="ltr">{mmss(s0)}</span></span>
-          <input
-            type="range" min={0} max={30} step={1} value={s0}
-            onChange={(e) => { halt(); setS(Math.min(Number(e.target.value), e0 - 3)); }}
-            className="w-full" style={{ accentColor: '#f59e0b' }}
-          />
-        </label>
-        <label className="block">
-          <span className="flex items-center justify-between text-xs text-gray-400"><span>{t.to}</span><span className="font-semibold text-amber-400" dir="ltr">{mmss(e0)}</span></span>
-          <input
-            type="range" min={0} max={30} step={1} value={e0}
-            onChange={(e) => { halt(); setE(Math.max(Number(e.target.value), s0 + 3)); }}
-            className="w-full" style={{ accentColor: '#f59e0b' }}
-          />
-        </label>
-        {bad && <div className="text-xs text-red-400" dir="auto">{t.gone}</div>}
-      </div>
-
-      <div className="flex gap-2">
-        <button type="button" onClick={() => { halt(); onBack(); }} className="px-4 h-10 rounded-xl bg-gray-800 text-gray-200 text-sm font-semibold hover:bg-gray-700">{t.back}</button>
-        <button
-          type="button"
-          onClick={() => { halt(); onUse({ ...song, preview, s: s0, e: e0 }); }}
-          className="flex-1 h-10 rounded-xl bg-amber-500 text-gray-950 text-sm font-bold hover:bg-amber-400"
-        >
-          {t.use}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 const ytIdOf = (input: string): string => {
   try {
     const u = new URL(input.trim());
@@ -352,44 +242,16 @@ const ytIdOf = (input: string): string => {
   }
 };
 
-type Row = { src: SongSrc; id: string | number; title: string; artist: string; cover: string; preview?: string };
+type Row = { src: SongSrc; id: string | number; title: string; artist: string; cover: string };
 
-/** Libraries: Deezer and Apple (search + 30-second part chooser) and a pasted YouTube / YouTube Music link. */
-export function SongPicker({ onPick, onClose, lang = 'ku', initial }: { onPick: (s: PickedSong) => void; onClose: () => void; lang?: Lang; initial?: PickedSong | null }) {
+/** Pick a song from YouTube / YouTube Music: paste a link, check the title and thumbnail, use it. */
+export function SongPicker({ onPick, onClose, lang = 'ku' }: { onPick: (s: PickedSong) => void; onClose: () => void; lang?: Lang }) {
   const t = T[lang];
-  const [tab, setTab] = useState<SongSrc>('dz');
-  const [q, setQ] = useState('');
-  const [rows, setRows] = useState<Row[]>([]);
-  const [state, setState] = useState<'idle' | 'busy' | 'none' | 'fail'>('idle');
-  const [chosen, setChosen] = useState<PickedSong | null>(initial && initial.src !== 'yt' ? initial : null);
   const [yt, setYt] = useState('');
   const [ytRow, setYtRow] = useState<Row | null>(null);
   const [ytState, setYtState] = useState<'idle' | 'busy' | 'bad'>('idle');
 
   useEffect(() => {
-    if (tab === 'yt') return;
-    const term = q.trim();
-    if (term.length < 2) { setRows([]); setState('idle'); return; }
-    setState('busy');
-    let live = true;
-    const h = setTimeout(async () => {
-      try {
-        const r = await fetch('/api/music?src=' + tab + '&q=' + encodeURIComponent(term));
-        if (!live) return;
-        if (!r.ok) { setState('fail'); setRows([]); return; }
-        const j = await r.json();
-        const list = Array.isArray(j.results) ? j.results : [];
-        setRows(list);
-        setState(list.length ? 'idle' : 'none');
-      } catch {
-        if (live) { setState('fail'); setRows([]); }
-      }
-    }, 350);
-    return () => { live = false; clearTimeout(h); };
-  }, [q, tab]);
-
-  useEffect(() => {
-    if (tab !== 'yt') return;
     const v = yt.trim();
     setYtRow(null);
     if (!v) { setYtState('idle'); return; }
@@ -404,10 +266,7 @@ export function SongPicker({ onPick, onClose, lang = 'ku', initial }: { onPick: 
       setYtState('idle');
     });
     return () => { live = false; };
-  }, [yt, tab]);
-
-  const tabs: [SongSrc, string][] = [['dz', t.tabDz], ['it', t.tabIt], ['yt', t.tabYt]];
-  const useYt = (r: Row) => onPick({ src: 'yt', id: r.id, title: r.title, artist: r.artist, cover: r.cover, s: 0, e: 30 });
+  }, [yt]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={onClose}>
@@ -416,94 +275,37 @@ export function SongPicker({ onPick, onClose, lang = 'ku', initial }: { onPick: 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-gray-800 pb-2">
-          <span className="text-sm font-bold text-amber-400 inline-flex items-center gap-1.5"><NoteIcon className="w-4 h-4" />{chosen ? t.pick : t.title}</span>
+          <span className="text-sm font-bold text-amber-400 inline-flex items-center gap-1.5"><NoteIcon className="w-4 h-4" />{t.title}</span>
           <button type="button" onClick={onClose} aria-label={t.close} className="text-xs px-2.5 py-1 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700">✕</button>
         </div>
-        {chosen ? (
-          <SongTrim song={chosen} lang={lang} onBack={() => setChosen(null)} onUse={onPick} />
-        ) : (
-          <>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-gray-950 border border-gray-800 select-none">
-              {tabs.map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setTab(k)}
-                  className={`h-8 rounded-lg text-xs font-semibold transition ${tab === k ? 'bg-amber-500 text-gray-950' : 'text-gray-400 hover:text-gray-200'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {tab === 'yt' ? (
-              <div className="space-y-3 overflow-y-auto">
-                <input
-                  type="url"
-                  value={yt}
-                  onChange={(e) => setYt(e.target.value)}
-                  placeholder={t.ytPaste}
-                  dir="ltr"
-                  autoFocus
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-                />
-                {ytState === 'busy' && <div className="text-xs text-gray-500 px-1">…</div>}
-                {ytState === 'bad' && <div className="text-xs text-red-400 px-1" dir="auto">{t.ytBad}</div>}
-                {ytRow && (
-                  <button
-                    type="button"
-                    onClick={() => useYt(ytRow)}
-                    className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl bg-gray-950 border border-amber-500/40 hover:border-amber-400 text-start select-none"
-                  >
-                    <img src={ytRow.cover} alt="" referrerPolicy="no-referrer" className="w-14 h-10 rounded-md object-cover shrink-0 bg-gray-900" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-gray-100 truncate" dir="auto">{ytRow.title}</span>
-                      <span className="block text-xs text-gray-400 truncate" dir="auto">{ytRow.artist}</span>
-                    </span>
-                    <span className="shrink-0 text-xs font-bold text-amber-400">{t.use}</span>
-                  </button>
-                )}
-                <div className="text-[11px] text-gray-500" dir="auto">{t.ytHint}</div>
-              </div>
-            ) : (
-              <>
-                <input
-                  type="text"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  maxLength={80}
-                  placeholder={t.search}
-                  dir="auto"
-                  autoFocus
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-                />
-                <div className="overflow-y-auto space-y-1 min-h-[60px]">
-                  {state === 'busy' && <div className="text-xs text-gray-500 px-1 py-2">…</div>}
-                  {state === 'none' && <div className="text-xs text-gray-500 px-1 py-2" dir="auto">{t.none}</div>}
-                  {state === 'fail' && <div className="text-xs text-red-400 px-1 py-2" dir="auto">{t.fail}</div>}
-                  {rows.map((r) => (
-                    <button
-                      key={r.src + r.id}
-                      type="button"
-                      onClick={() => setChosen({ src: r.src, id: r.id, title: r.title, artist: r.artist, cover: r.cover, preview: r.preview, s: 0, e: 30 })}
-                      className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 text-start select-none"
-                    >
-                      {r.cover ? (
-                        <img src={r.cover} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-10 h-10 rounded-md object-cover shrink-0 bg-gray-900" />
-                      ) : (
-                        <div className="w-10 h-10 rounded-md shrink-0 bg-gray-900 flex items-center justify-center text-amber-400"><NoteIcon /></div>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-gray-100 truncate" dir="auto">{r.title}</span>
-                        <span className="block text-xs text-gray-400 truncate" dir="auto">{r.artist}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <div className="text-[11px] text-gray-500 border-t border-gray-800 pt-2" dir="auto">{t.hint}</div>
-              </>
-            )}
-          </>
-        )}
+        <div className="space-y-3 overflow-y-auto">
+          <input
+            type="url"
+            value={yt}
+            onChange={(e) => setYt(e.target.value)}
+            placeholder={t.ytPaste}
+            dir="ltr"
+            autoFocus
+            className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+          />
+          {ytState === 'busy' && <div className="text-xs text-gray-500 px-1">…</div>}
+          {ytState === 'bad' && <div className="text-xs text-red-400 px-1" dir="auto">{t.ytBad}</div>}
+          {ytRow && (
+            <button
+              type="button"
+              onClick={() => onPick({ src: 'yt', id: ytRow.id, title: ytRow.title, artist: ytRow.artist, cover: ytRow.cover, s: 0, e: 30 })}
+              className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl bg-gray-950 border border-amber-500/40 hover:border-amber-400 text-start select-none"
+            >
+              <img src={ytRow.cover} alt="" referrerPolicy="no-referrer" className="w-14 h-10 rounded-md object-cover shrink-0 bg-gray-900" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-gray-100 truncate" dir="auto">{ytRow.title}</span>
+                <span className="block text-xs text-gray-400 truncate" dir="auto">{ytRow.artist}</span>
+              </span>
+              <span className="shrink-0 text-xs font-bold text-amber-400">{t.use}</span>
+            </button>
+          )}
+          <div className="text-[11px] text-gray-500" dir="auto">{t.ytHint}</div>
+        </div>
       </div>
     </div>
   );

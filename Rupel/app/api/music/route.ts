@@ -1,7 +1,6 @@
-// GET /api/music?src=dz|it&q=name  -> { results: [{ id, title, artist, cover, preview, src }] }   search
 // GET /api/music?src=dz|it&id=ID   -> { id, title, artist, cover, preview, link, src }            fresh 30-second preview
 // GET /api/music?src=yt&id=VIDEOID -> { id, title, artist, cover, link, src }                      YouTube oEmbed (title + thumbnail)
-// Libraries: Deezer (dz), Apple/iTunes (it), YouTube link (yt, no search: the person pastes a link).
+// New songs come from YouTube links (yt); dz / it lookups stay only so older posts keep playing.
 // Only api.deezer.com, itunes.apple.com and www.youtube.com/oembed are ever contacted, ids are validated, so this is not an open proxy.
 export const maxDuration = 15;
 
@@ -61,8 +60,7 @@ export async function GET(request: Request) {
   const sp = new URL(request.url).searchParams;
   const src = (sp.get('src') || 'dz').trim();
   const id = (sp.get('id') || '').trim();
-  const q = (sp.get('q') || '').trim().slice(0, 80);
-  if (!['dz', 'it', 'yt'].includes(src)) return Response.json({ error: 'bad_src' }, { status: 400, headers: NOCACHE });
+    if (!['dz', 'it', 'yt'].includes(src)) return Response.json({ error: 'bad_src' }, { status: 400, headers: NOCACHE });
 
   if (id) {
     const okId = src === 'yt' ? /^[A-Za-z0-9_-]{11}$/.test(id) : /^\d{1,12}$/.test(id);
@@ -94,25 +92,6 @@ export async function GET(request: Request) {
     if (!row) return Response.json({ error: 'not_found' }, { status: 404, headers: { 'Cache-Control': 'public, s-maxage=60' } });
     put(k, row);
     return Response.json(row, { headers: SHORT });
-  }
-
-  if (q.length >= 2 && src !== 'yt') {
-    const k = `${src}:s:${q.toLowerCase()}`;
-    const hit = cache.get(k);
-    if (hit && Date.now() - hit.t < TTL) return Response.json({ results: hit.v }, { headers: SHORT });
-    let results: Row[] = [];
-    if (src === 'dz') {
-      const j = await getJson('https://api.deezer.com/search?limit=8&q=' + encodeURIComponent(q));
-      if (!j || j.error) return Response.json({ error: 'unavailable' }, { status: 502, headers: NOCACHE });
-      results = (Array.isArray(j.data) ? j.data : []).map(dzRow).filter((x: Row | null): x is Row => !!x);
-    } else {
-      const j = await getJson('https://itunes.apple.com/search?media=music&entity=song&limit=10&term=' + encodeURIComponent(q));
-      if (!j) return Response.json({ error: 'unavailable' }, { status: 502, headers: NOCACHE });
-      results = (Array.isArray(j.results) ? j.results : []).map(itRow).filter((x: Row | null): x is Row => !!x && !!x.preview);
-    }
-    results = results.map(({ src, id, title, artist, cover, preview }) => ({ src, id, title, artist, cover, preview }));
-    put(k, results);
-    return Response.json({ results }, { headers: SHORT });
   }
 
   return Response.json({ error: 'bad_request' }, { status: 400, headers: NOCACHE });

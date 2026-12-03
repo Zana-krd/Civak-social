@@ -9221,7 +9221,6 @@ aria-label={dict.searchPlaceholder}
 {showSongPicker && (
   <SongPicker
     lang={lang}
-    initial={composerSong}
     onClose={() => setShowSongPicker(false)}
     onPick={(sg) => { setComposerSong(sg); setShowSongPicker(false); }}
   />
