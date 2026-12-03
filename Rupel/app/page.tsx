@@ -4589,7 +4589,7 @@ const handleSaveEditedPost = async (id: number) => {
       const body = String(p.content_ku || p.content || '');
       if (prefs.dialect !== 'all') {
         // Language = the script of the post's own text (links and image tags do not count).
-        const text = body.replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/\[\[img:[^\]]*\]\]/g, ' ');
+        const text = stripSong(body).replace(/https?:\/\/\S+|www\.\S+/gi, ' ').replace(/\[\[img:[^\]]*\]\]/g, ' ');
         const ar = (text.match(/[\u0600-\u06FF\u0750-\u077F]/g) || []).length;
         const lat = (text.match(/[A-Za-z\u00C0-\u024F]/g) || []).length;
         let lang: 'so' | 'ku' | null = ar + lat > 0 ? (ar > lat ? 'so' : 'ku') : null;
