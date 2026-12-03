@@ -74,6 +74,7 @@ type Prefs = {
   interests: string[];
   dialect: 'all' | 'ku' | 'so';
   hideLinks: boolean;
+  hideBots: boolean;
   mutedWords: string[];
   homeTab: 'all' | 'following';
   fontSize: 'sm' | 'md' | 'lg';
@@ -88,6 +89,7 @@ const DEFAULT_PREFS: Prefs = {
   interests: [],
   dialect: 'all',
   hideLinks: false,
+  hideBots: false,
   mutedWords: [],
   homeTab: 'all',
   fontSize: 'md',
@@ -555,6 +557,8 @@ const t = {
     stDialect: 'Zaravayê postan',
     stAll: 'Hemû',
     stHideLinks: 'Postên bi lînk veşêre',
+    stHideBots: 'Postên botan veşêre 🤖',
+    botChip: 'Bot',
     feedCaughtUp: 'Te hemû postên nû dîtin',
     feedPopular: 'Postên ku herî zêde bal kişandin',
     feedHiddenByPrefs: '{n} post ji ber mîhengên naverokê veşartî ne',
@@ -928,6 +932,8 @@ const t = {
     stDialect: 'شێوەزاری پۆستەکان',
     stAll: 'هەموو',
     stHideLinks: 'پۆستەکانی بەستەر بشارەوە',
+    stHideBots: 'پۆستی بۆتەکان بشارەوە 🤖',
+    botChip: 'بۆت',
     feedCaughtUp: 'هەموو پۆستە نوێکانت بینی',
     feedPopular: 'ئەو پۆستانەی زۆرترین سەرنجیان ڕاکێشا',
     feedHiddenByPrefs: '{n} پۆست بەهۆی ڕێکخستنەکانی ناوەڕۆکەوە شاراونەتەوە',
@@ -2053,6 +2059,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         if (!r.error && Array.isArray(r.data)) setAds(r.data);
       } catch {}
       try {
+        const r = await supabase.rpc('bot_accounts');
+        if (!r.error && Array.isArray(r.data)) setBotHandles((r.data as any[]).map((x) => String(x.username || '').replace(/^@+/, '').toLowerCase()));
+      } catch {}
+      try {
         const r = await supabase.rpc('feed_priority');
         if (!r.error && Array.isArray(r.data)) setFeedPrio(r.data as any);
       } catch {}
@@ -2226,6 +2236,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   }, [allProfiles]);
   const badgeOf = (handle: string) => verifiedMap.get(String(handle || '').replace(/^@+/, '').toLowerCase()) || null;
   const [verInfo, setVerInfo] = useState<'official' | 'founder' | 'verified' | null>(null);
+  const [botHandles, setBotHandles] = useState<string[]>([]);
+  const isBot = (handle: string) => botHandles.includes(String(handle || '').replace(/^@+/, '').toLowerCase());
   const [feedPrio, setFeedPrio] = useState<{ post_id: string; kind: string }[]>([]);
   const discoverProfiles = useMemo(() => visibleProfiles.filter((p: any) => p?.hidden !== true), [visibleProfiles]);
   const [tierStats, setTierStats] = useState<Record<string, { posts: number; recent: number; followers: number }> | null>(null);
@@ -4632,6 +4644,7 @@ const handleSaveEditedPost = async (id: number) => {
         }
         if (lang && lang !== prefs.dialect) return false; // posts with no letters at all (image / emoji only) stay visible
       }
+      if (prefs.hideBots && isBot(String(p.author_handle || (p.author ? `@${p.author}` : '')))) return false;
       if (prefs.hideLinks && hasUrl.test(body)) return false;
       if (words.length) {
         const low = body.toLowerCase();
@@ -4934,6 +4947,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setVerInfo(authorBadge); }} className="inline-flex items-center gap-1 cursor-pointer">
                       <PcVerifiedIcon className="w-4 h-4" />
                       {authorBadge === 'official' && <span className="text-[10px] font-bold text-amber-400 border border-amber-400/50 rounded-full px-1.5 leading-4">{dict.officialChip}</span>}
+                      {isBot(handleNoAt) && <span className="text-[10px] font-bold text-sky-300 border border-sky-300/50 rounded-full px-1.5 leading-4">🤖 {dict.botChip}</span>}
                       {authorBadge === 'founder' && <PcFounderTag label={dict.founderTag} size="sm" />}
                     </span>
                   )}
@@ -7709,6 +7723,7 @@ aria-label={dict.searchPlaceholder}
                         <button type="button" onClick={() => setVerInfo(profileBadge)} className="inline-flex items-center gap-1.5" aria-label="verified">
                           <PcVerifiedIcon className="w-6 h-6" />
                           {profileBadge === 'official' && <span className="text-xs font-bold text-amber-400 border border-amber-400/50 rounded-full px-2 leading-5">{dict.officialChip}</span>}
+                          {isBot(pfHandle) && <span className="text-xs font-bold text-sky-300 border border-sky-300/50 rounded-full px-2 leading-5">🤖 {dict.botChip}</span>}
                           {profileBadge === 'founder' && <PcFounderTag label={dict.founderTag} />}
                         </button>
                       )}
@@ -8447,6 +8462,9 @@ aria-label={dict.searchPlaceholder}
                     ))}
                     {row('links', dict.stHideLinks, null, (
                       <PcToggle on={prefs.hideLinks} onChange={(v) => setP({ hideLinks: v })} label={dict.stHideLinks} />
+                    ))}
+                    {row('bots', dict.stHideBots, null, (
+                      <PcToggle on={prefs.hideBots} onChange={(v) => setP({ hideBots: v })} label={dict.stHideBots} />
                     ))}
                     {row('tr', dict.stShowTranslate, null, (
                       <PcToggle on={prefs.showTranslate} onChange={(v) => setP({ showTranslate: v })} label={dict.stShowTranslate} />

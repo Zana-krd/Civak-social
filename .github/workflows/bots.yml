@@ -1,0 +1,16 @@
+name: Rupel bots
+# Every 2 hours: lets each active bot post its next ready-made item (the route itself decides timing and daily limits).
+on:
+  schedule:
+    - cron: '30 */2 * * *'
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /api/cron-bots
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$CRON_SECRET" || { echo "CRON_SECRET is not set in GitHub secrets"; exit 1; }
+          curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" https://rupel.app/api/cron-bots
