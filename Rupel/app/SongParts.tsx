@@ -1,41 +1,50 @@
 'use client';
-// Songs inside Rûpel: a post carries only a Deezer track id as [[song:dz:ID]]; the 30-second preview is resolved when someone presses play.
+// Songs inside Rûpel: a post carries only a track reference such as [[song:dz:ID]] (Deezer), [[song:it:ID]] (Apple) or [[song:yt:VIDEOID]] (YouTube link);
+// the 30-second preview is resolved when someone presses play.
 import { useEffect, useRef, useState } from 'react';
 
-export type SongMeta = { id: number; title: string; artist: string; cover: string; preview?: string; link?: string };
+export type SongMeta = { id: string | number; title: string; artist: string; cover: string; preview?: string; link?: string; src?: string };
 type Lang = 'ku' | 'so';
 
 const T = {
   ku: {
     title: 'Stranek hilbijêre', search: 'Navê stran an hunermend binivîse…', none: 'Tiştek nehat dîtin',
-    fail: 'Lêgerîn niha nayê kirin', hint: 'Ji bo lînka YouTube, wê tenê di nivîsa şandiyê de bixe.',
+    fail: 'Lêgerîn niha nayê kirin', hint: 'Stranên Kurdî zêde li YouTube hene: tabê YouTube bikar bîne.',
     play: 'Lêxe', pause: 'Raweste', full: 'Bi temamî guhdar bike', gone: 'Ev stran nayê lêxistin', close: 'Bigire', remove: 'Rake',
+    tabDz: 'Deezer', tabIt: 'Apple', tabYt: 'YouTube', ytPaste: 'Lînka YouTube an YouTube Music li vir bixe…', ytBad: 'Ev ne lînkeke YouTube ya derbasdar e', ytOpen: 'Vekirî', ytHint: 'Stran li YouTube bibîne, lînkê kopî bike û li vir bixe.',
     from: 'Destpêk', to: 'Dawî', use: 'Vê bikar bîne', back: 'Vegere', pick: 'Beşa ku tu dixwazî hilbijêre', edit: 'Biguherîne',
   },
   so: {
     title: 'گۆرانییەک هەڵبژێرە', search: 'ناوی گۆرانی یان هونەرمەند بنووسە…', none: 'هیچ نەدۆزرایەوە',
-    fail: 'گەڕان لەم کاتەدا بەردەست نییە', hint: 'بۆ لینکی یوتیوب، تەنها لە دەقی پۆستەکەدا دایبنێ.',
+    fail: 'گەڕان لەم کاتەدا بەردەست نییە', hint: 'گۆرانی کوردی زۆر لە یوتیوبە: تابی یوتیوب بەکاربهێنە.',
     play: 'لێدان', pause: 'وەستاندن', full: 'بە تەواوی گوێی لێ بگرە', gone: 'ئەم گۆرانییە ناتوانرێت لێبدرێت', close: 'داخستن', remove: 'لابردن',
+    tabDz: 'Deezer', tabIt: 'Apple', tabYt: 'YouTube', ytPaste: 'لینکی یوتیوب یان یوتیوب میوزیک لێرە دابنێ…', ytBad: 'ئەمە لینکێکی دروستی یوتیوب نییە', ytOpen: 'کراوەتەوە', ytHint: 'گۆرانییەکە لە یوتیوب بدۆزەرەوە، لینکەکەی کۆپی بکە و لێرە دایبنێ.',
     from: 'دەستپێک', to: 'کۆتایی', use: 'ئەمە بەکاربهێنە', back: 'گەڕانەوە', pick: 'ئەو بەشە هەڵبژێرە کە دەتەوێت', edit: 'دەستکاری',
   },
 } as const;
 
-// A song reference is "ID" (the whole 30-second preview) or "ID:START-END" (a chosen part, in seconds).
-const SONG_RE = /\[\[song:dz:(\d{1,12}(?::\d{1,2}-\d{1,2})?)\]\]/;
-const SONG_RE_G = /\n?\[\[song:dz:\d{1,12}(?::\d{1,2}-\d{1,2})?\]\]/g;
-export const SONG_REF_RE = /^\d{1,12}(?::\d{1,2}-\d{1,2})?$/;
+// A song reference is "SRC:ID" or "SRC:ID:START-END" (a chosen part of the 30-second preview, in seconds); SRC is dz, it or yt.
+// A bare "ID" / "ID:S-E" (older posts and profiles) means Deezer.
+export type SongSrc = 'dz' | 'it' | 'yt';
+const REF_BODY = '(?:(?:dz|it):\\d{1,12}(?::\\d{1,2}-\\d{1,2})?|yt:[A-Za-z0-9_-]{11})';
+const SONG_RE = new RegExp('\\[\\[song:(' + REF_BODY + '|\\d{1,12}(?::\\d{1,2}-\\d{1,2})?)\\]\\]');
+const SONG_RE_G = new RegExp('\\n?\\[\\[song:(?:' + REF_BODY + '|\\d{1,12}(?::\\d{1,2}-\\d{1,2})?)\\]\\]', 'g');
+export const SONG_REF_RE = new RegExp('^(?:' + REF_BODY + '|\\d{1,12}(?::\\d{1,2}-\\d{1,2})?)$');
 export const songIdOf = (s: string): string => (String(s || '').match(SONG_RE) || [])[1] || '';
 export const stripSong = (s: string): string => String(s || '').replace(SONG_RE_G, '').trimEnd();
-export const songToken = (ref: number | string): string => `[[song:dz:${ref}]]`;
-export const parseRef = (ref: string): { id: string; s: number; e: number } => {
-  const m = String(ref).match(/^(\d{1,12})(?::(\d{1,2})-(\d{1,2}))?$/);
-  if (!m) return { id: '', s: 0, e: 30 };
-  let s = m[2] ? Math.min(29, Number(m[2])) : 0;
-  let e = m[3] ? Math.min(30, Number(m[3])) : 30;
+export const songToken = (ref: number | string): string => `[[song:${ref}]]`;
+export const parseRef = (ref: string): { src: SongSrc; id: string; s: number; e: number } => {
+  const m = String(ref).match(/^(?:(dz|it|yt):)?([A-Za-z0-9_-]{1,12})(?::(\d{1,2})-(\d{1,2}))?$/);
+  if (!m) return { src: 'dz', id: '', s: 0, e: 30 };
+  const src = (m[1] || 'dz') as SongSrc;
+  if (src === 'yt') return { src, id: m[2], s: 0, e: 30 };
+  let s = m[3] ? Math.min(29, Number(m[3])) : 0;
+  let e = m[4] ? Math.min(30, Number(m[4])) : 30;
   if (e - s < 2) { s = 0; e = 30; }
-  return { id: m[1], s, e };
+  return { src, id: m[2], s, e };
 };
-export const makeRef = (id: number | string, s: number, e: number): string => (s <= 0 && e >= 30 ? String(id) : `${id}:${Math.round(s)}-${Math.round(e)}`);
+export const makeRef = (src: SongSrc | string, id: number | string, s: number, e: number): string =>
+  src === 'yt' || (s <= 0 && e >= 30) ? `${src}:${id}` : `${src}:${id}:${Math.round(s)}-${Math.round(e)}`;
 const mmss = (n: number) => `0:${String(Math.max(0, Math.round(n))).padStart(2, '0')}`;
 
 const metaCache = new Map<string, SongMeta | 'err'>();
@@ -53,9 +62,9 @@ export const NoteIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   </svg>
 );
 
-async function loadMeta(id: string): Promise<SongMeta | 'err'> {
+async function loadMeta(id: string, src: SongSrc = 'dz'): Promise<SongMeta | 'err'> {
   try {
-    const r = await fetch('/api/music?id=' + id);
+    const r = await fetch('/api/music?src=' + src + '&id=' + encodeURIComponent(id));
     if (!r.ok) return 'err';
     return (await r.json()) as SongMeta;
   } catch {
@@ -66,19 +75,21 @@ async function loadMeta(id: string): Promise<SongMeta | 'err'> {
 /** A song card: cover, title, artist, a round play button and a thin progress line. Only one song plays at a time. */
 export function SongCard({ id: refStr, lang = 'ku', compact = false }: { id: string; lang?: Lang; compact?: boolean }) {
   const t = T[lang];
-  const { id, s: segS, e: segE } = parseRef(refStr);
-  const [meta, setMeta] = useState<SongMeta | 'err' | null>(() => metaCache.get(id) || null);
+  const { src, id, s: segS, e: segE } = parseRef(refStr);
+  const ck = src + ':' + id;
+  const [ytOpen, setYtOpen] = useState(false);
+  const [meta, setMeta] = useState<SongMeta | 'err' | null>(() => metaCache.get(ck) || null);
   const [playing, setPlaying] = useState(false);
   const [pct, setPct] = useState(0);
   const [failed, setFailed] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    if (metaCache.has(id)) { setMeta(metaCache.get(id) as any); return; }
+    if (metaCache.has(ck)) { setMeta(metaCache.get(ck) as any); return; }
     let live = true;
-    loadMeta(id).then((m) => { metaCache.set(id, m); if (live) setMeta(m); });
+    loadMeta(id, src).then((m) => { metaCache.set(ck, m); if (live) setMeta(m); });
     return () => { live = false; };
-  }, [id]);
+  }, [ck, id, src]);
 
   useEffect(() => () => {
     const a = audioRef.current;
@@ -90,6 +101,7 @@ export function SongCard({ id: refStr, lang = 'ku', compact = false }: { id: str
   const toggle = async (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
+    if (src === 'yt') { setYtOpen((v) => !v); return; }
     if (playing && audioRef.current) { audioRef.current.pause(); setPlaying(false); return; }
     let m = meta;
     if (!m || m === 'err') return;
@@ -118,10 +130,10 @@ export function SongCard({ id: refStr, lang = 'ku', compact = false }: { id: str
     } catch {
       // the preview link may have expired: ask for a fresh one once, then give up quietly
       try {
-        metaCache.delete(id);
-        const fresh = await loadMeta(id);
+        metaCache.delete(ck);
+        const fresh = await loadMeta(id, src);
         if (fresh === 'err' || !fresh.preview) throw new Error('gone');
-        metaCache.set(id, fresh);
+        metaCache.set(ck, fresh);
         setMeta(fresh);
         const a2 = new Audio(fresh.preview);
         a2.addEventListener('timeupdate', () => {
@@ -179,28 +191,39 @@ export function SongCard({ id: refStr, lang = 'ku', compact = false }: { id: str
               onClick={(e) => e.stopPropagation()}
               className="mt-1 inline-block text-[11px] font-semibold text-amber-400 hover:underline"
             >
-              {t.full}
+              {src === 'yt' ? 'YouTube ↗' : t.full}
             </a>
           ) : null}
         </div>
         <button
           type="button"
           onClick={toggle}
-          aria-label={playing ? t.pause : t.play}
-          title={playing ? t.pause : t.play}
+          aria-label={playing || ytOpen ? t.pause : t.play}
+          title={playing || ytOpen ? t.pause : t.play}
           className="w-10 h-10 shrink-0 rounded-full bg-amber-500 text-gray-950 hover:bg-amber-400 transition flex items-center justify-center"
         >
-          {playing ? <PauseIcon className="w-4 h-4" /> : <PlayIcon className="w-4 h-4 ms-0.5" />}
+          {playing || ytOpen ? <PauseIcon className="w-4 h-4" /> : <PlayIcon className="w-4 h-4 ms-0.5" />}
         </button>
       </div>
-      <div className="h-0.5 bg-gray-800" aria-hidden="true">
-        <div className="h-full bg-amber-500 transition-[width] duration-200" style={{ width: pct + '%' }} />
-      </div>
+      {src === 'yt' && ytOpen ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`}
+          title="YouTube"
+          className="w-full aspect-video border-t border-gray-800"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      ) : (
+        <div className="h-0.5 bg-gray-800" aria-hidden="true">
+          <div className="h-full bg-amber-500 transition-[width] duration-200" style={{ width: pct + '%' }} />
+        </div>
+      )}
     </div>
   );
 }
 
-export type PickedSong = { id: number; title: string; artist: string; cover: string; preview?: string; s: number; e: number };
+export type PickedSong = { src: SongSrc; id: string | number; title: string; artist: string; cover: string; preview?: string; s: number; e: number };
 
 /** Step 2: preview the song and choose which part of the 30 seconds to use. */
 function SongTrim({ song, lang, onBack, onUse }: { song: PickedSong; lang: Lang; onBack: () => void; onUse: (s: PickedSong) => void }) {
@@ -217,7 +240,7 @@ function SongTrim({ song, lang, onBack, onUse }: { song: PickedSong; lang: Lang;
   useEffect(() => {
     if (preview) return;
     let live = true;
-    loadMeta(String(song.id)).then((m) => { if (!live) return; if (m === 'err' || !m.preview) setBad(true); else setPreview(m.preview); });
+    loadMeta(String(song.id), song.src).then((m) => { if (!live) return; if (m === 'err' || !m.preview) setBad(true); else setPreview(m.preview); });
     return () => { live = false; };
   }, [preview, song.id]);
 
@@ -312,22 +335,46 @@ function SongTrim({ song, lang, onBack, onUse }: { song: PickedSong; lang: Lang;
   );
 }
 
-/** Search box + results (Deezer through our own /api/music); choosing a song opens the preview / part chooser. */
+const ytIdOf = (input: string): string => {
+  try {
+    const u = new URL(input.trim());
+    const host = u.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+    let id = '';
+    if (host === 'youtu.be') id = u.pathname.split('/').filter(Boolean)[0] || '';
+    else if (host === 'youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+      const parts = u.pathname.split('/').filter(Boolean);
+      if (parts[0] === 'watch') id = u.searchParams.get('v') || '';
+      else if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) id = parts[1] || '';
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+  } catch {
+    return '';
+  }
+};
+
+type Row = { src: SongSrc; id: string | number; title: string; artist: string; cover: string; preview?: string };
+
+/** Libraries: Deezer and Apple (search + 30-second part chooser) and a pasted YouTube / YouTube Music link. */
 export function SongPicker({ onPick, onClose, lang = 'ku', initial }: { onPick: (s: PickedSong) => void; onClose: () => void; lang?: Lang; initial?: PickedSong | null }) {
   const t = T[lang];
+  const [tab, setTab] = useState<SongSrc>('dz');
   const [q, setQ] = useState('');
-  const [rows, setRows] = useState<{ id: number; title: string; artist: string; cover: string; preview?: string }[]>([]);
+  const [rows, setRows] = useState<Row[]>([]);
   const [state, setState] = useState<'idle' | 'busy' | 'none' | 'fail'>('idle');
-  const [chosen, setChosen] = useState<PickedSong | null>(initial || null);
+  const [chosen, setChosen] = useState<PickedSong | null>(initial && initial.src !== 'yt' ? initial : null);
+  const [yt, setYt] = useState('');
+  const [ytRow, setYtRow] = useState<Row | null>(null);
+  const [ytState, setYtState] = useState<'idle' | 'busy' | 'bad'>('idle');
 
   useEffect(() => {
+    if (tab === 'yt') return;
     const term = q.trim();
     if (term.length < 2) { setRows([]); setState('idle'); return; }
     setState('busy');
     let live = true;
     const h = setTimeout(async () => {
       try {
-        const r = await fetch('/api/music?q=' + encodeURIComponent(term));
+        const r = await fetch('/api/music?src=' + tab + '&q=' + encodeURIComponent(term));
         if (!live) return;
         if (!r.ok) { setState('fail'); setRows([]); return; }
         const j = await r.json();
@@ -339,7 +386,28 @@ export function SongPicker({ onPick, onClose, lang = 'ku', initial }: { onPick: 
       }
     }, 350);
     return () => { live = false; clearTimeout(h); };
-  }, [q]);
+  }, [q, tab]);
+
+  useEffect(() => {
+    if (tab !== 'yt') return;
+    const v = yt.trim();
+    setYtRow(null);
+    if (!v) { setYtState('idle'); return; }
+    const id = ytIdOf(v);
+    if (!id) { setYtState('bad'); return; }
+    setYtState('busy');
+    let live = true;
+    loadMeta(id, 'yt').then((m) => {
+      if (!live) return;
+      if (m === 'err') { setYtState('bad'); return; }
+      setYtRow({ src: 'yt', id, title: m.title, artist: m.artist, cover: m.cover });
+      setYtState('idle');
+    });
+    return () => { live = false; };
+  }, [yt, tab]);
+
+  const tabs: [SongSrc, string][] = [['dz', t.tabDz], ['it', t.tabIt], ['yt', t.tabYt]];
+  const useYt = (r: Row) => onPick({ src: 'yt', id: r.id, title: r.title, artist: r.artist, cover: r.cover, s: 0, e: 30 });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={onClose}>
@@ -355,40 +423,85 @@ export function SongPicker({ onPick, onClose, lang = 'ku', initial }: { onPick: 
           <SongTrim song={chosen} lang={lang} onBack={() => setChosen(null)} onUse={onPick} />
         ) : (
           <>
-            <input
-              type="text"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              maxLength={80}
-              placeholder={t.search}
-              dir="auto"
-              autoFocus
-              className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-            />
-            <div className="overflow-y-auto space-y-1 min-h-[60px]">
-              {state === 'busy' && <div className="text-xs text-gray-500 px-1 py-2">…</div>}
-              {state === 'none' && <div className="text-xs text-gray-500 px-1 py-2" dir="auto">{t.none}</div>}
-              {state === 'fail' && <div className="text-xs text-red-400 px-1 py-2" dir="auto">{t.fail}</div>}
-              {rows.map((r) => (
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-gray-950 border border-gray-800 select-none">
+              {tabs.map(([k, label]) => (
                 <button
-                  key={r.id}
+                  key={k}
                   type="button"
-                  onClick={() => setChosen({ id: r.id, title: r.title, artist: r.artist, cover: r.cover, preview: r.preview, s: 0, e: 30 })}
-                  className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 text-start select-none"
+                  onClick={() => setTab(k)}
+                  className={`h-8 rounded-lg text-xs font-semibold transition ${tab === k ? 'bg-amber-500 text-gray-950' : 'text-gray-400 hover:text-gray-200'}`}
                 >
-                  {r.cover ? (
-                    <img src={r.cover} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-10 h-10 rounded-md object-cover shrink-0 bg-gray-900" />
-                  ) : (
-                    <div className="w-10 h-10 rounded-md shrink-0 bg-gray-900 flex items-center justify-center text-amber-400"><NoteIcon /></div>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-gray-100 truncate" dir="auto">{r.title}</span>
-                    <span className="block text-xs text-gray-400 truncate" dir="auto">{r.artist}</span>
-                  </span>
+                  {label}
                 </button>
               ))}
             </div>
-            <div className="text-[11px] text-gray-500 border-t border-gray-800 pt-2" dir="auto">{t.hint}</div>
+            {tab === 'yt' ? (
+              <div className="space-y-3 overflow-y-auto">
+                <input
+                  type="url"
+                  value={yt}
+                  onChange={(e) => setYt(e.target.value)}
+                  placeholder={t.ytPaste}
+                  dir="ltr"
+                  autoFocus
+                  className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                />
+                {ytState === 'busy' && <div className="text-xs text-gray-500 px-1">…</div>}
+                {ytState === 'bad' && <div className="text-xs text-red-400 px-1" dir="auto">{t.ytBad}</div>}
+                {ytRow && (
+                  <button
+                    type="button"
+                    onClick={() => useYt(ytRow)}
+                    className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl bg-gray-950 border border-amber-500/40 hover:border-amber-400 text-start select-none"
+                  >
+                    <img src={ytRow.cover} alt="" referrerPolicy="no-referrer" className="w-14 h-10 rounded-md object-cover shrink-0 bg-gray-900" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-gray-100 truncate" dir="auto">{ytRow.title}</span>
+                      <span className="block text-xs text-gray-400 truncate" dir="auto">{ytRow.artist}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-bold text-amber-400">{t.use}</span>
+                  </button>
+                )}
+                <div className="text-[11px] text-gray-500" dir="auto">{t.ytHint}</div>
+              </div>
+            ) : (
+              <>
+                <input
+                  type="text"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  maxLength={80}
+                  placeholder={t.search}
+                  dir="auto"
+                  autoFocus
+                  className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                />
+                <div className="overflow-y-auto space-y-1 min-h-[60px]">
+                  {state === 'busy' && <div className="text-xs text-gray-500 px-1 py-2">…</div>}
+                  {state === 'none' && <div className="text-xs text-gray-500 px-1 py-2" dir="auto">{t.none}</div>}
+                  {state === 'fail' && <div className="text-xs text-red-400 px-1 py-2" dir="auto">{t.fail}</div>}
+                  {rows.map((r) => (
+                    <button
+                      key={r.src + r.id}
+                      type="button"
+                      onClick={() => setChosen({ src: r.src, id: r.id, title: r.title, artist: r.artist, cover: r.cover, preview: r.preview, s: 0, e: 30 })}
+                      className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400/40 text-start select-none"
+                    >
+                      {r.cover ? (
+                        <img src={r.cover} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-10 h-10 rounded-md object-cover shrink-0 bg-gray-900" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-md shrink-0 bg-gray-900 flex items-center justify-center text-amber-400"><NoteIcon /></div>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-gray-100 truncate" dir="auto">{r.title}</span>
+                        <span className="block text-xs text-gray-400 truncate" dir="auto">{r.artist}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="text-[11px] text-gray-500 border-t border-gray-800 pt-2" dir="auto">{t.hint}</div>
+              </>
+            )}
           </>
         )}
       </div>
