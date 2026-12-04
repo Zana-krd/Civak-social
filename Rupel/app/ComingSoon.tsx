@@ -83,6 +83,18 @@ export default function ComingSoon({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // count this visit (no personal data): total opens, plus one "device" per day via a local flag
+  useEffect(() => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const isNewToday = localStorage.getItem('rupel_cs_day') !== today;
+      localStorage.setItem('rupel_cs_day', today);
+      supabase.rpc('track_visit', { p_page: 'coming_soon', p_unique: isNewToday }).then(() => {}, () => {});
+    } catch {
+      supabase.rpc('track_visit', { p_page: 'coming_soon', p_unique: false }).then(() => {}, () => {});
+    }
+  }, []);
+
   const rememberJoined = (addr: string) => {
     const a = addr.trim().toLowerCase();
     setJoined(a);

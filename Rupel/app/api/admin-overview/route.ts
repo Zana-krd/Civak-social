@@ -51,6 +51,18 @@ export async function POST(req: Request) {
     safe(async () => { const r = await admin.from('news_sources').select('active,last_run,last_status'); return r.error ? null : (r.data as any[]); }, null),
   ]);
 
+  // coming-soon page: visits vs waiting-list sign-ups (needs visit_stats.sql; skipped when the table does not exist)
+  const day7 = new Date(now - 6 * 24 * H + 3 * H).toISOString().slice(0, 10);
+  const visitsRows = await safe(async () => { const r = await admin.from('page_visits').select('day,views,uniques').eq('page', 'coming_soon').order('day'); return r.error ? null : ((r.data as any[]) || []); }, null);
+  const signupsRows = await safe(async () => (await admin.from('signup_waitlist').select('created_at')).data as any[] | null, null);
+  const sum = (rows: any[], k: string) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+  const v7 = (visitsRows || []).filter((r) => String(r.day) >= day7);
+  const su7 = (signupsRows || []).filter((r) => String(r.created_at) >= since7).length;
+  const visits = visitsRows ? {
+    views7: sum(v7, 'views'), uniques7: sum(v7, 'uniques'), signups7: su7,
+    viewsAll: sum(visitsRows, 'views'), uniquesAll: sum(visitsRows, 'uniques'), signupsAll: (signupsRows || []).length,
+  } : null;
+
   const plist = posts || [];
   const botIds = new Set((botsR || []).map((b) => String(b.account_id)));
   const hOf = (p: any) => String(p.author_handle || '').replace(/^@+/, '').toLowerCase();
@@ -94,6 +106,7 @@ export async function POST(req: Request) {
       bots: botsR ? { active: botsR.filter((b) => b.active).length, errors: botErrors, lastPost: botsR.map((b) => b.last_post_at).filter(Boolean).sort().pop() || null } : null,
       waitlistPending,
     },
+    visits,
     latestMembers: latestUsers || [],
     latestPosts: mine.slice(0, 8).map((p) => ({ id: p.id, handle: hOf(p), name: p.author_name, text: String(p.content_ku || '').replace(/\[\[[^\]]*\]\]/g, '').trim().slice(0, 140), at: p.created_at })),
   });
