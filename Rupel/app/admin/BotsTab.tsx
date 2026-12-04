@@ -6,7 +6,13 @@ import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
 type Bot = { id: string; username: string; full_name: string; kind: string; lang: 'ku' | 'so'; daily_max: number; active: boolean; last_post_at: string | null; last_status: string | null; left: number; used: number };
 type Item = { id: string; body: string; used_at: string | null };
 
-const KINDS: [string, string][] = [['poetry', 'شعر'], ['proverb', 'أمثال'], ['question', 'سؤال اليوم'], ['other', 'أخرى']];
+const KINDS: [string, string][] = [
+  ['poetry', 'شعر كلاسيكي'], ['proverb', 'أمثال وحكم'], ['question', 'سؤال اليوم'],
+  ['didyouknow', 'هل تعلم؟'], ['history', 'في مثل هذا اليوم'], ['riddle', 'ألغاز'],
+  ['words', 'تعلّم كلمات (كرمانجي ↔ سوراني)'], ['names', 'أسماء كردية ومعانيها'], ['food', 'المطبخ الكردي'],
+  ['places', 'جمال كردستان (أماكن وطبيعة)'], ['music', 'أغنية اليوم (رابط يوتيوب)'], ['folk', 'حكايات وأساطير شعبية'],
+  ['quiz', 'مسابقة ثقافية'], ['humor', 'طرائف نظيفة'], ['wisdom', 'اقتباسات وحكمة'], ['other', 'أخرى'],
+];
 
 export default function BotsTab() {
   const [bots, setBots] = useState<Bot[]>([]);
