@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
+import OfficialProfile from './OfficialProfile';
 
-type Bot = { id: string; username: string; full_name: string; kind: string; lang: 'ku' | 'so'; daily_max: number; active: boolean; last_post_at: string | null; last_status: string | null; left: number; used: number };
+type Bot = { id: string; account_id: string; username: string; full_name: string; kind: string; lang: 'ku' | 'so'; daily_max: number; active: boolean; last_post_at: string | null; last_status: string | null; left: number; used: number };
 type Item = { id: string; body: string; used_at: string | null };
 
 const KINDS: [string, string][] = [
@@ -25,6 +26,7 @@ export default function BotsTab() {
   const [lang, setLang] = useState<'ku' | 'so'>('ku');
   const [max, setMax] = useState(2);
   const [open, setOpen] = useState<Bot | null>(null);
+  const [profOpen, setProfOpen] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [items, setItems] = useState<Item[]>([]);
 
@@ -78,6 +80,7 @@ export default function BotsTab() {
             </div>
             <p className="text-xs text-gray-600">المتبقي في البنك: {b.left} · نُشر: {b.used} · أقصى يومياً: {b.daily_max} · آخر نشر: {fmtDate(b.last_post_at)}{b.last_status ? ` — ${b.last_status}` : ''}</p>
             <div className="flex gap-2 flex-wrap">
+              <Btn onClick={() => setProfOpen(profOpen === b.id ? null : b.id)}>الملف الشخصي</Btn>
               <Btn onClick={() => { setOpen(open?.id === b.id ? null : b); setText(''); setItems([]); if (open?.id !== b.id) loadItems(b); }}>المحتوى</Btn>
               <select className="h-9 rounded-full border border-gray-300 bg-white px-3 text-sm font-semibold" value={b.daily_max} disabled={busy}
                 onChange={(e) => run({ action: 'update', id: b.id, dailyMax: Number(e.target.value) }, 'تم تعديل العدد اليومي.')}>
@@ -86,6 +89,11 @@ export default function BotsTab() {
               <Btn disabled={busy} onClick={() => run({ action: 'toggle', id: b.id }, 'تم.')}>{b.active ? 'إيقاف' : 'تشغيل'}</Btn>
               <Btn kind="danger" disabled={busy} onClick={() => { if (confirm('إلغاء تسجيل هذا البوت؟ يبقى الحساب ومنشوراته.')) run({ action: 'delete', id: b.id }, 'أُلغي تسجيل البوت.'); }}>إلغاء التسجيل</Btn>
             </div>
+            {profOpen === b.id && (
+              <div className="border-t pt-3">
+                <OfficialProfile id={b.account_id} bot onDone={(m) => { setMsg(m); setProfOpen(null); load(); }} />
+              </div>
+            )}
             {open?.id === b.id && (
               <div className="space-y-3 border-t pt-3">
                 <Field label="أضف عناصر (افصل بين العناصر بسطر فارغ أو سطر ---)">
