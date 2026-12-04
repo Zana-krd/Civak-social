@@ -2080,21 +2080,6 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       if (views && typeof views === 'object') setSeenPrio(Object.keys(views).filter((k) => Number(views[k]) >= PRIO_MAX_VIEWS));
     } catch {}
   }, []);
-  // each visit where the feed stays on screen for a few seconds counts as one view of the official posts in it;
-  // after PRIO_MAX_VIEWS views they lose their top spot (on the next visit, so the feed never reorders under the reader's eyes)
-  useEffect(() => {
-    if (!feedPrio.length) return;
-    const t = setTimeout(() => {
-      try {
-        const views: Record<string, number> = JSON.parse(localStorage.getItem('rupel_prio_views') || '{}') || {};
-        feedPrio.filter((x) => x.kind !== 'pin').forEach((x) => { const k = String(x.post_id); views[k] = (Number(views[k]) || 0) + 1; });
-        const keys = Object.keys(views);
-        if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => delete views[k]);
-        localStorage.setItem('rupel_prio_views', JSON.stringify(views));
-      } catch {}
-    }, 6000);
-    return () => clearTimeout(t);
-  }, [feedPrio]);
   useEffect(() => {
     if (!user?.id) {
       setModNotices([]);
@@ -2261,6 +2246,21 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [botHandles, setBotHandles] = useState<string[]>([]);
   const isBot = (handle: string) => botHandles.includes(String(handle || '').replace(/^@+/, '').toLowerCase());
   const [feedPrio, setFeedPrio] = useState<{ post_id: string; kind: string }[]>([]);
+  // each visit where the feed stays on screen for a few seconds counts as one view of the official posts in it;
+  // after PRIO_MAX_VIEWS views they lose their top spot (on the next visit, so the feed never reorders under the reader's eyes)
+  useEffect(() => {
+    if (!feedPrio.length) return;
+    const t = setTimeout(() => {
+      try {
+        const views: Record<string, number> = JSON.parse(localStorage.getItem('rupel_prio_views') || '{}') || {};
+        feedPrio.filter((x) => x.kind !== 'pin').forEach((x) => { const k = String(x.post_id); views[k] = (Number(views[k]) || 0) + 1; });
+        const keys = Object.keys(views);
+        if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => delete views[k]);
+        localStorage.setItem('rupel_prio_views', JSON.stringify(views));
+      } catch {}
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [feedPrio]);
   const discoverProfiles = useMemo(() => visibleProfiles.filter((p: any) => p?.hidden !== true), [visibleProfiles]);
   const [tierStats, setTierStats] = useState<Record<string, { posts: number; recent: number; followers: number }> | null>(null);
   const [viewedAuthor, setViewedAuthorState] = useState<{
