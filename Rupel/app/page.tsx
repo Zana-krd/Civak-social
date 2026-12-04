@@ -2074,7 +2074,23 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     try {
       setNoticeHidden(JSON.parse(localStorage.getItem('rupel_notice_hidden') || '[]'));
     } catch {}
+    try {
+      const raw = JSON.parse(localStorage.getItem('rupel_prio_seen') || '[]');
+      if (Array.isArray(raw)) setSeenPrio(raw.map(String));
+    } catch {}
   }, []);
+  // after the feed has been on screen for a few seconds, the official posts in it count as seen: next visit they sit in normal order
+  useEffect(() => {
+    if (!feedPrio.length) return;
+    const t = setTimeout(() => {
+      try {
+        const prev: string[] = JSON.parse(localStorage.getItem('rupel_prio_seen') || '[]');
+        const ids = feedPrio.filter((x) => x.kind !== 'pin').map((x) => String(x.post_id));
+        localStorage.setItem('rupel_prio_seen', JSON.stringify(Array.from(new Set([...(Array.isArray(prev) ? prev : []), ...ids])).slice(-200)));
+      } catch {}
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [feedPrio]);
   useEffect(() => {
     if (!user?.id) {
       setModNotices([]);
@@ -2236,6 +2252,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   }, [allProfiles]);
   const badgeOf = (handle: string) => verifiedMap.get(String(handle || '').replace(/^@+/, '').toLowerCase()) || null;
   const [verInfo, setVerInfo] = useState<'official' | 'founder' | 'verified' | null>(null);
+  // Official-account posts get top priority only until the reader has seen them once (ids kept on this device).
+  const [seenPrio, setSeenPrio] = useState<string[]>([]);
   const [botHandles, setBotHandles] = useState<string[]>([]);
   const isBot = (handle: string) => botHandles.includes(String(handle || '').replace(/^@+/, '').toLowerCase());
   const [feedPrio, setFeedPrio] = useState<{ post_id: string; kind: string }[]>([]);
@@ -4663,7 +4681,7 @@ const handleSaveEditedPost = async (id: number) => {
       const MAIN_OFFICIAL = ['rupel_ku', 'rupel_so'];
       const handleOf = (p: any) => String(p.author_handle || (p.author ? `@${p.author}` : '')).replace(/^@+/, '').toLowerCase();
       const byId = new Map(list.map((p: any) => [String(p.id), p] as [string, any]));
-      const prio = feedPrio.filter((x: any) => x.kind === 'pin' || MAIN_OFFICIAL.includes(handleOf(byId.get(String(x.post_id)) || {})));
+      const prio = feedPrio.filter((x: any) => x.kind === 'pin' || (MAIN_OFFICIAL.includes(handleOf(byId.get(String(x.post_id)) || {})) && !seenPrio.includes(String(x.post_id))));
       const order = new Map(prio.map((x, i) => [x.post_id, i] as [string, number]));
       const pri = list
         .filter((p) => order.has(String(p.id)))
