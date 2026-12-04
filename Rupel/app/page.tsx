@@ -70,6 +70,7 @@ const INTERESTS: { id: string; ku: string; so: string }[] = [
   { id: 'cars', ku: 'Otomobîl', so: 'ئۆتۆمبێل' },
   { id: 'fun', ku: 'Tinaz û Şahî', so: 'کۆمیدیا و کاتبەسەر' },
 ];
+const PRIO_MAX_VIEWS = 3;
 type Prefs = {
   interests: string[];
   dialect: 'all' | 'ku' | 'so';
@@ -2074,7 +2075,26 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     try {
       setNoticeHidden(JSON.parse(localStorage.getItem('rupel_notice_hidden') || '[]'));
     } catch {}
+    try {
+      const views = JSON.parse(localStorage.getItem('rupel_prio_views') || '{}');
+      if (views && typeof views === 'object') setSeenPrio(Object.keys(views).filter((k) => Number(views[k]) >= PRIO_MAX_VIEWS));
+    } catch {}
   }, []);
+  // each visit where the feed stays on screen for a few seconds counts as one view of the official posts in it;
+  // after PRIO_MAX_VIEWS views they lose their top spot (on the next visit, so the feed never reorders under the reader's eyes)
+  useEffect(() => {
+    if (!feedPrio.length) return;
+    const t = setTimeout(() => {
+      try {
+        const views: Record<string, number> = JSON.parse(localStorage.getItem('rupel_prio_views') || '{}') || {};
+        feedPrio.filter((x) => x.kind !== 'pin').forEach((x) => { const k = String(x.post_id); views[k] = (Number(views[k]) || 0) + 1; });
+        const keys = Object.keys(views);
+        if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => delete views[k]);
+        localStorage.setItem('rupel_prio_views', JSON.stringify(views));
+      } catch {}
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [feedPrio]);
   useEffect(() => {
     if (!user?.id) {
       setModNotices([]);
@@ -2236,6 +2256,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   }, [allProfiles]);
   const badgeOf = (handle: string) => verifiedMap.get(String(handle || '').replace(/^@+/, '').toLowerCase()) || null;
   const [verInfo, setVerInfo] = useState<'official' | 'founder' | 'verified' | null>(null);
+  // Official-account posts get top priority only until the reader has seen them PRIO_MAX_VIEWS times (counted on this device).
+  const [seenPrio, setSeenPrio] = useState<string[]>([]);
   const [botHandles, setBotHandles] = useState<string[]>([]);
   const isBot = (handle: string) => botHandles.includes(String(handle || '').replace(/^@+/, '').toLowerCase());
   const [feedPrio, setFeedPrio] = useState<{ post_id: string; kind: string }[]>([]);
@@ -4663,7 +4685,7 @@ const handleSaveEditedPost = async (id: number) => {
       const MAIN_OFFICIAL = ['rupel_ku', 'rupel_so'];
       const handleOf = (p: any) => String(p.author_handle || (p.author ? `@${p.author}` : '')).replace(/^@+/, '').toLowerCase();
       const byId = new Map(list.map((p: any) => [String(p.id), p] as [string, any]));
-      const prio = feedPrio.filter((x: any) => x.kind === 'pin' || MAIN_OFFICIAL.includes(handleOf(byId.get(String(x.post_id)) || {})));
+      const prio = feedPrio.filter((x: any) => x.kind === 'pin' || (MAIN_OFFICIAL.includes(handleOf(byId.get(String(x.post_id)) || {})) && !seenPrio.includes(String(x.post_id))));
       const order = new Map(prio.map((x, i) => [x.post_id, i] as [string, number]));
       const pri = list
         .filter((p) => order.has(String(p.id)))
