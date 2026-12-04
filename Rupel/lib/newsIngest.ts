@@ -5,7 +5,7 @@ import { loadFeed, scriptOf } from './newsFeed';
 
 const MAX_AGE_MS = 48 * 3600 * 1000; // never post old news
 const MAX_PER_SOURCE_PER_DAY = 2; // at most 2 posts per source in any 24 hours
-const FIRST_RUN_MAX = 2; // the very first run of a source posts only a few, so the feed is not flooded
+const MIN_GAP_MS = 5 * 3600 * 1000; // at least 5 hours between two posts of the same source
 
 export type RunReport = { sourceId: string; label: string; published: number; skipped: number; status: string };
 
@@ -43,7 +43,20 @@ export async function runSources(admin: SupabaseClient, onlyId?: string): Promis
         reports.push(rep);
         continue;
       }
-      const limit = Math.min(left, s.last_run ? Number(s.max_per_run) || 1 : Math.min(FIRST_RUN_MAX, Number(s.max_per_run) || 1));
+      // Spread the day's posts: one post per source per run, and at least MIN_GAP_MS since this source's last post,
+      // so the 2 daily posts land hours apart instead of in one batch.
+      if (host) {
+        const last = await admin.from('posts').select('created_at').eq('user_id', s.account_id).ilike('content_ku', `%${host}%`)
+          .order('created_at', { ascending: false }).limit(1);
+        const lastT = Date.parse(String((last.data as any[])?.[0]?.created_at || ''));
+        if (Number.isFinite(lastT) && Date.now() - lastT < MIN_GAP_MS) {
+          rep.status = 'ok — انتظار الفاصل بين خبرين من هذا المصدر';
+          await admin.from('news_sources').update({ last_run: new Date().toISOString(), last_status: rep.status }).eq('id', s.id);
+          reports.push(rep);
+          continue;
+        }
+      }
+      const limit = 1;
       const fresh = feed.items.filter((i) => {
         const sc = scriptOf(i.title);
         if (sc && sc !== acctScript) { rep.skipped++; return false; } // wrong language for this account
