@@ -79,6 +79,10 @@ export default function BotsTab() {
             <p className="text-xs text-gray-600">المتبقي في البنك: {b.left} · نُشر: {b.used} · أقصى يومياً: {b.daily_max} · آخر نشر: {fmtDate(b.last_post_at)}{b.last_status ? ` — ${b.last_status}` : ''}</p>
             <div className="flex gap-2 flex-wrap">
               <Btn onClick={() => { setOpen(open?.id === b.id ? null : b); setText(''); setItems([]); if (open?.id !== b.id) loadItems(b); }}>المحتوى</Btn>
+              <select className="h-9 rounded-full border border-gray-300 bg-white px-3 text-sm font-semibold" value={b.daily_max} disabled={busy}
+                onChange={(e) => run({ action: 'update', id: b.id, dailyMax: Number(e.target.value) }, 'تم تعديل العدد اليومي.')}>
+                {[1, 2, 3].map((n) => <option key={n} value={n}>{n} يومياً</option>)}
+              </select>
               <Btn disabled={busy} onClick={() => run({ action: 'toggle', id: b.id }, 'تم.')}>{b.active ? 'إيقاف' : 'تشغيل'}</Btn>
               <Btn kind="danger" disabled={busy} onClick={() => { if (confirm('إلغاء تسجيل هذا البوت؟ يبقى الحساب ومنشوراته.')) run({ action: 'delete', id: b.id }, 'أُلغي تسجيل البوت.'); }}>إلغاء التسجيل</Btn>
             </div>
