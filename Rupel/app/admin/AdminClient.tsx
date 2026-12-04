@@ -129,15 +129,20 @@ function ReportsTab() {
   );
 }
 
-const TABS: [string, string][] = [
-  ['overview', 'نظرة عامة'], ['reports', 'البلاغات'], ['users', 'المستخدمون'], ['official', 'حسابات رسمية'], ['news', 'الأخبار'], ['bots', 'البوتات'], ['waitlist', 'الانتظار والدعوات'], ['content', 'المحتوى'],
-  ['notices', 'إعلانات رسمية'], ['ads', 'إعلانات تجارية'], ['settings', 'الإعدادات'],
+const GROUPS: { title: string; items: [string, string, string][] }[] = [
+  { title: 'الرئيسية', items: [['overview', 'نظرة عامة', '📊']] },
+  { title: 'المجتمع', items: [['reports', 'البلاغات', '🚩'], ['users', 'المستخدمون', '👥'], ['content', 'المحتوى', '📝']] },
+  { title: 'الأتمتة والحسابات', items: [['official', 'حسابات رسمية', '✅'], ['news', 'الأخبار', '📰'], ['bots', 'البوتات', '🤖']] },
+  { title: 'النمو', items: [['waitlist', 'الانتظار والدعوات', '🎟️'], ['notices', 'إعلانات رسمية', '📢'], ['ads', 'إعلانات تجارية', '💰']] },
+  { title: 'النظام', items: [['settings', 'الإعدادات', '⚙️']] },
 ];
+const TABS: [string, string][] = GROUPS.flatMap((g) => g.items.map(([k, l]) => [k, l] as [string, string]));
 
 export default function AdminClient() {
   const [state, setState] = useState<'loading' | 'nosession' | 'denied' | 'ok'>('loading');
   const [tab, setTab] = useState('overview');
   const [newReports, setNewReports] = useState(0);
+  const [waitPending, setWaitPending] = useState(0);
   const [contentKind, setContentKind] = useState<'post' | 'comment'>('post');
 
   useEffect(() => {
@@ -156,6 +161,12 @@ export default function AdminClient() {
     const poll = async () => {
       const r = await supabase.rpc('admin_stats');
       if (!stop && !r.error && r.data) setNewReports(Number((r.data as any).reports_new) || 0);
+      try {
+        const { data } = await supabase.auth.getSession();
+        const res = await fetch('/api/admin-overview', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` }, body: JSON.stringify({ action: 'badges' }) });
+        const j = await res.json();
+        if (!stop && j.ok) setWaitPending(Number(j.waitlistPending) || 0);
+      } catch { /* badge is optional */ }
     };
     poll();
     const t = setInterval(poll, 60000);
@@ -181,30 +192,30 @@ export default function AdminClient() {
     </div>
   );
 
+  const badgeOf = (k: string) => (k === 'reports' ? newReports : k === 'waitlist' ? waitPending : 0);
+  const go = (k: string) => { setTab(k); window.scrollTo(0, 0); };
   return (
     <div className={wrap} dir="rtl">
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between mb-5">
           <h1 className="text-2xl font-extrabold text-amber-500">Rûpel · لوحة التحكم</h1>
           <a className="text-amber-700 font-semibold text-sm" href="/">← Rûpel</a>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
+        {/* narrow screens: horizontal tabs */}
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-4 md:hidden">
           {TABS.map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setTab(k)}
-              className={`shrink-0 px-4 h-9 rounded-full text-sm font-semibold border ${tab === k ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-700'}`}
-            >
+            <button key={k} type="button" onClick={() => go(k)}
+              className={`shrink-0 px-4 h-9 rounded-full text-sm font-semibold border ${tab === k ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-700'}`}>
               {label}
-              {k === 'reports' && newReports > 0 && (
-                <span className="ms-1.5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold">{newReports}</span>
-              )}
+              {badgeOf(k) > 0 && <span className="ms-1.5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold">{badgeOf(k)}</span>}
             </button>
           ))}
         </div>
 
+        {/* wide screens: content on the right, the tab column on the left (it is last in the RTL row) */}
+        <div className="flex gap-6 items-start">
+          <div className="flex-1 min-w-0">
         {tab === 'overview' && <StatsTab onOpen={(t, k) => { if (k) setContentKind(k); setTab(t); window.scrollTo(0, 0); }} />}
         {tab === 'reports' && <ReportsTab />}
         {tab === 'users' && <UsersTab />}
@@ -216,6 +227,27 @@ export default function AdminClient() {
         {tab === 'notices' && <AnnouncementsTab />}
         {tab === 'ads' && <AdsTab />}
         {tab === 'settings' && <SettingsTab />}
+          </div>
+          <aside className="hidden md:block w-56 shrink-0 sticky top-6 self-start">
+            <nav className="bg-white border border-gray-200 rounded-2xl p-3 space-y-4">
+              {GROUPS.map((g) => (
+                <div key={g.title}>
+                  <div className="px-2 mb-1 text-[11px] font-bold text-gray-400">{g.title}</div>
+                  <div className="space-y-1">
+                    {g.items.map(([k, label, icon]) => (
+                      <button key={k} type="button" onClick={() => go(k)}
+                        className={`w-full flex items-center gap-2 px-3 h-10 rounded-xl text-sm font-semibold text-start transition ${tab === k ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-amber-50'}`}>
+                        <span className="w-5 text-center">{icon}</span>
+                        <span className="flex-1">{label}</span>
+                        {badgeOf(k) > 0 && <span className="px-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold">{badgeOf(k)}</span>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </nav>
+          </aside>
+        </div>
       </div>
     </div>
   );
