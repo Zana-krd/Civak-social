@@ -14,7 +14,7 @@ async function upload(f: File, accId: string, folder: 'avatars' | 'covers'): Pro
 }
 
 // Profile editor for an official account (they cannot sign in, so the admin sets name, bio, place, avatar and cover here).
-export default function OfficialProfile({ id, onDone }: { id: string; onDone: (m: string) => void }) {
+export default function OfficialProfile({ id, onDone, bot }: { id: string; onDone: (m: string) => void; bot?: boolean }) {
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
   const [place, setPlace] = useState('');
@@ -38,10 +38,22 @@ export default function OfficialProfile({ id, onDone }: { id: string; onDone: (m
     try {
       const av = avFile ? await upload(avFile, id, 'avatars') : null;
       const cv = cvFile ? await upload(cvFile, id, 'covers') : null;
-      const r = await supabase.rpc('admin_update_official', {
-        p_user: id, p_full_name: name, p_bio: bio, p_location: place, p_avatar: av, p_cover: cv,
-      });
-      if (r.error) throw r.error;
+      if (bot) {
+        // bot accounts are not "official": saved through the server route
+        const { data } = await supabase.auth.getSession();
+        const res = await fetch('/api/admin-bots', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
+          body: JSON.stringify({ action: 'profile_update', accountId: id, fullName: name, bio, location: place, avatar: av, cover: cv }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!j.ok) throw new Error(String(j.error || res.status));
+      } else {
+        const r = await supabase.rpc('admin_update_official', {
+          p_user: id, p_full_name: name, p_bio: bio, p_location: place, p_avatar: av, p_cover: cv,
+        });
+        if (r.error) throw r.error;
+      }
       if (av) setAvatar(av);
       if (cv) setCover(cv);
       setAvFile(null); setCvFile(null);

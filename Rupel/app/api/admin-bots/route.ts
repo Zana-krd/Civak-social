@@ -107,6 +107,22 @@ export async function POST(req: Request) {
     return r.error ? fail(r.error.message) : Response.json({ ok: true });
   }
 
+  if (action === 'profile_update') {
+    const accountId = uuid(body?.accountId);
+    if (!accountId) return Response.json({ error: 'bad_request' }, { status: 400 });
+    const isBot = await admin.from('bots').select('id').eq('account_id', accountId).maybeSingle();
+    if (!isBot.data) return fail('not_a_bot');
+    const patch: Record<string, string | null> = {};
+    if (typeof body.fullName === 'string' && body.fullName.trim()) patch.full_name = body.fullName.trim().slice(0, 60);
+    if (typeof body.bio === 'string') patch.bio = body.bio.trim().slice(0, 300);
+    if (typeof body.location === 'string') patch.location = body.location.trim().slice(0, 60);
+    if (typeof body.avatar === 'string' && body.avatar) patch.avatar_url = body.avatar;
+    if (typeof body.cover === 'string' && body.cover) patch.cover_url = body.cover;
+    if (!Object.keys(patch).length) return fail('nothing_to_update');
+    const r = await admin.from('profiles').update(patch).eq('id', accountId);
+    return r.error ? fail(r.error.message) : Response.json({ ok: true });
+  }
+
   if (action === 'content_add') {
     const parts = String(body?.text || '').split(/\r?\n\s*---+\s*\r?\n|\r?\n\s*\r?\n/).map((t) => t.trim()).filter((t) => t.length >= 5).slice(0, 200);
     if (!parts.length) return fail('empty');
