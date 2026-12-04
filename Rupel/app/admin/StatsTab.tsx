@@ -3,12 +3,28 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 
 type Day = { day: string; users: number; posts: number; comments: number };
+type Ov = {
+  today: { posts: number; userPosts: number; users: number; comments: number };
+  week: { composition: Record<string, number>; activeMembers: number; topMembers: { n: number; handle: string; name: string }[]; lang: { so: number; ku: number; none: number }; truncated: boolean };
+  totals: { users: number; officials: number; bots: number };
+  health: { news: { active: number; errors: number; lastPost: string | null } | null; bots: { active: number; errors: number; lastPost: string | null } | null; waitlistPending: number };
+  latestMembers: { username: string; full_name: string; created_at: string }[];
+  latestPosts: { id: string; handle: string; name: string; text: string; at: string }[];
+};
+const ago = (iso?: string | null) => {
+  if (!iso) return '—';
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  if (m < 60) return `قبل ${m} د`;
+  if (m < 1440) return `قبل ${Math.round(m / 60)} س`;
+  return `قبل ${Math.round(m / 1440)} يوم`;
+};
 
 export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'post' | 'comment') => void }) {
   const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [days, setDays] = useState<Day[]>([]);
   const [error, setError] = useState('');
   const [range, setRange] = useState(30);
+  const [ov, setOv] = useState<Ov | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -21,6 +37,28 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
       setDays((d.data as Day[]) || []);
     })();
   }, [range]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const res = await fetch('/api/admin-overview', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` }, body: JSON.stringify({ action: 'overview' }) });
+        const j = await res.json();
+        if (j.ok) setOv(j as Ov);
+      } catch { /* the basic numbers below still work */ }
+    })();
+  }, []);
+
+  // things that need attention, most important first
+  const alerts: { text: string; go?: string }[] = [];
+  if (stats?.reports_new) alerts.push({ text: `${stats.reports_new} بلاغ جديد ينتظر المراجعة`, go: 'reports' });
+  if (ov?.health.waitlistPending) alerts.push({ text: `${ov.health.waitlistPending} في قائمة الانتظار`, go: 'waitlist' });
+  if (ov?.health.news && ov.health.news.active > 0) {
+    const h = ov.health.news.lastPost ? (Date.now() - Date.parse(ov.health.news.lastPost)) / 3600000 : 999;
+    if (h > 8) alerts.push({ text: `لم يُنشر خبر منذ ${h > 100 ? 'مدة طويلة' : Math.round(h) + ' ساعة'} — تحقق من الجدولة`, go: 'news' });
+    if (ov.health.news.errors) alerts.push({ text: `${ov.health.news.errors} مصدر أخبار فيه خطأ`, go: 'news' });
+  }
+  if (ov?.health.bots?.errors) alerts.push({ text: `${ov.health.bots.errors} بوت فيه خطأ أو نفد محتواه`, go: 'bots' });
 
   const card = (label: string, v?: number, go?: [string, ('post' | 'comment')?]) => {
     const body = (
@@ -90,6 +128,27 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
   return (
     <div>
       {error && <p className="mb-3 text-sm text-red-600" dir="ltr">{error}</p>}
+      {ov && (alerts.length > 0 ? (
+        <div className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-1.5">
+          <div className="font-bold text-sm">⚠️ يحتاج انتباهك</div>
+          {alerts.map((a, i) => (
+            <button key={i} type="button" onClick={() => a.go && onOpen?.(a.go)} className="block text-sm text-gray-800 hover:underline text-start">• {a.text}</button>
+          ))}
+        </div>
+      ) : (
+        <div className="mb-5 rounded-2xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">✅ كل شيء يعمل، لا شيء يحتاج انتباهك الآن.</div>
+      ))}
+      {ov && (
+        <>
+          <h2 className="font-bold mb-3">اليوم</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+            {card('أعضاء جدد اليوم', ov.today.users)}
+            {card('منشورات اليوم (الكل)', ov.today.posts)}
+            {card('منشورات الأعضاء اليوم', ov.today.userPosts)}
+            {card('تعليقات اليوم', ov.today.comments)}
+          </div>
+        </>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {card('المستخدمون', stats?.users, ['users'])}
         {card('جدد (7 أيام)', stats?.users_7d, ['users'])}
@@ -115,6 +174,89 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
         {series.map(([k, label, color]) => chart(k, label, color))}
       </div>
       <p className="text-xs text-gray-400 mt-2">كل عمود يمثل يوماً واحداً، والرقم على اليسار هو أعلى قيمة في الفترة.</p>
+
+      {ov && (() => {
+        const c = ov.week.composition;
+        const tot = Math.max(1, (c.users || 0) + (c.official || 0) + (c.news || 0) + (c.bot || 0));
+        const parts: [string, string, number][] = [['أعضاء', '#F59E0B', c.users || 0], ['رسمي', '#6366F1', c.official || 0], ['أخبار', '#10B981', c.news || 0], ['بوتات', '#38BDF8', c.bot || 0]];
+        const lg = ov.week.lang;
+        const ltot = Math.max(1, lg.so + lg.ku);
+        const panel = 'bg-white border border-gray-200 rounded-2xl p-4';
+        return (
+          <div className="mt-8 space-y-4">
+            <h2 className="font-bold">آخر 7 أيام</h2>
+            <div className={panel}>
+              <div className="text-sm font-bold mb-2">من يملأ الخلاصة؟</div>
+              <div className="flex h-4 rounded-full overflow-hidden bg-gray-100" dir="ltr">
+                {parts.map(([l, col, n]) => n > 0 && <div key={l} title={`${l}: ${n}`} style={{ width: `${(n / tot) * 100}%`, background: col }} />)}
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-600">
+                {parts.map(([l, col, n]) => <span key={l}><i style={{ background: col }} className="inline-block w-2.5 h-2.5 rounded-sm me-1" />{l}: <b>{n}</b> ({Math.round((n / tot) * 100)}%)</span>)}
+              </div>
+              <p className="text-xs text-gray-400 mt-2">الهدف: أن يكون معظم الخلاصة للأعضاء. نشِط من الأعضاء: <b className="text-gray-700">{ov.week.activeMembers}</b>{ov.week.truncated ? ' (الأرقام مقتطعة عند 3000 منشور)' : ''}</p>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className={panel}>
+                <div className="text-sm font-bold mb-2">أكثر الأعضاء نشراً</div>
+                {ov.week.topMembers.length === 0 ? <p className="text-xs text-gray-400">لا منشورات من الأعضاء بعد.</p> : (
+                  <ol className="space-y-1.5 text-sm">
+                    {ov.week.topMembers.map((m, i) => (
+                      <li key={i} className="flex justify-between gap-2"><span className="truncate">{i + 1}. {m.name || m.handle} <span dir="ltr" className="text-xs text-gray-400">@{m.handle}</span></span><b>{m.n}</b></li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+              <div className={panel}>
+                <div className="text-sm font-bold mb-2">لغة منشورات الأعضاء</div>
+                <div className="flex h-4 rounded-full overflow-hidden bg-gray-100" dir="ltr">
+                  <div style={{ width: `${(lg.ku / ltot) * 100}%`, background: '#F59E0B' }} />
+                  <div style={{ width: `${(lg.so / ltot) * 100}%`, background: '#6366F1' }} />
+                </div>
+                <div className="flex gap-4 mt-2 text-xs text-gray-600">
+                  <span><i style={{ background: '#F59E0B' }} className="inline-block w-2.5 h-2.5 rounded-sm me-1" />كرمانجي: <b>{lg.ku}</b></span>
+                  <span><i style={{ background: '#6366F1' }} className="inline-block w-2.5 h-2.5 rounded-sm me-1" />سوراني: <b>{lg.so}</b></span>
+                  {lg.none > 0 && <span className="text-gray-400">بلا نص: {lg.none}</span>}
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className={panel}>
+                <div className="text-sm font-bold mb-2">الأتمتة</div>
+                <ul className="text-sm space-y-1.5 text-gray-700">
+                  <li>📰 مصادر الأخبار: <b>{ov.health.news ? ov.health.news.active : '—'}</b> · آخر خبر: {ago(ov.health.news?.lastPost)}</li>
+                  <li>🤖 البوتات: <b>{ov.health.bots ? ov.health.bots.active : 'غير مفعّلة'}</b> · آخر نشر: {ago(ov.health.bots?.lastPost)}</li>
+                  <li>✅ حسابات رسمية: <b>{ov.totals.officials}</b></li>
+                  <li>🎟️ في الانتظار: <b>{ov.health.waitlistPending}</b></li>
+                </ul>
+              </div>
+              <div className={panel}>
+                <div className="text-sm font-bold mb-2">آخر الأعضاء انضماماً</div>
+                <ul className="text-sm space-y-1.5">
+                  {ov.latestMembers.map((m, i) => (
+                    <li key={i} className="flex justify-between gap-2"><span className="truncate">{m.full_name || m.username} <span dir="ltr" className="text-xs text-gray-400">@{m.username}</span></span><span className="text-xs text-gray-400 shrink-0">{ago(m.created_at)}</span></li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className={panel}>
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-sm font-bold">آخر منشورات الأعضاء</div>
+                <button type="button" onClick={() => onOpen?.('content', 'post')} className="text-xs text-amber-700 font-semibold">إدارة المحتوى ›</button>
+              </div>
+              {ov.latestPosts.length === 0 ? <p className="text-xs text-gray-400">لا منشورات من الأعضاء في آخر 7 أيام.</p> : (
+                <ul className="divide-y divide-gray-100">
+                  {ov.latestPosts.map((p) => (
+                    <li key={p.id} className="py-2 text-sm">
+                      <div className="flex justify-between gap-2 text-xs text-gray-500"><span dir="ltr">@{p.handle}</span><span>{ago(p.at)}</span></div>
+                      <div className="text-gray-800 line-clamp-2" dir="auto">{p.text || '—'}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
