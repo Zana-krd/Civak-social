@@ -1,6 +1,7 @@
 // POST /api/admin-bots (Authorization: Bearer <admin access token>)
 //   { action: 'list' }                                        -> bots with content-bank stats
 //   { action: 'create', username, fullName, kind, lang, dailyMax } -> creates the bot account (no email, no login) and registers it
+//   { action: 'update', id, dailyMax }                        -> changes the daily maximum (1..3)
 //   { action: 'toggle', id } | { action: 'delete', id }       -> pause/resume a bot, or unregister it (the account and its posts stay)
 //   { action: 'content_add', kind, lang, text }               -> adds items to the bank; items are separated by a line with --- (or a blank line)
 //   { action: 'content_list', kind, lang } | { action: 'content_delete', id }
@@ -96,6 +97,13 @@ export async function POST(req: Request) {
     }
     const cur = await admin.from('bots').select('active').eq('id', id).maybeSingle();
     const r = await admin.from('bots').update({ active: !(cur.data as any)?.active }).eq('id', id);
+    return r.error ? fail(r.error.message) : Response.json({ ok: true });
+  }
+
+  if (action === 'update') {
+    const id = uuid(body?.id);
+    if (!id) return Response.json({ error: 'bad_request' }, { status: 400 });
+    const r = await admin.from('bots').update({ daily_max: Math.min(3, Math.max(1, Number(body?.dailyMax) || 1)) }).eq('id', id);
     return r.error ? fail(r.error.message) : Response.json({ ok: true });
   }
 
