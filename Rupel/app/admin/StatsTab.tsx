@@ -8,6 +8,7 @@ type Ov = {
   week: { composition: Record<string, number>; activeMembers: number; topMembers: { n: number; handle: string; name: string }[]; lang: { so: number; ku: number; none: number }; truncated: boolean };
   totals: { users: number; officials: number; bots: number };
   health: { news: { active: number; errors: number; lastPost: string | null } | null; bots: { active: number; errors: number; lastPost: string | null } | null; waitlistPending: number };
+  visits: { views7: number; uniques7: number; signups7: number; viewsAll: number; uniquesAll: number; signupsAll: number } | null;
   latestMembers: { username: string; full_name: string; created_at: string }[];
   latestPosts: { id: string; handle: string; name: string; text: string; at: string }[];
 };
@@ -185,6 +186,26 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
         return (
           <div className="mt-8 space-y-4">
             <h2 className="font-bold">آخر 7 أيام</h2>
+            {ov.visits ? (() => {
+              const v = ov.visits;
+              const rate = (su: number, un: number) => (un > 0 ? Math.min(100, Math.round((su / un) * 100)) + '%' : '—');
+              return (
+                <div className={panel}>
+                  <div className="text-sm font-bold mb-2">صفحة «قريباً»: من زارها ومن سجّل؟</div>
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div><div className="text-xl font-extrabold text-amber-600">{v.uniques7}</div><div className="text-xs text-gray-500">أجهزة زارت (7 أيام)</div></div>
+                    <div><div className="text-xl font-extrabold text-amber-600">{v.signups7}</div><div className="text-xs text-gray-500">سجّلوا في القائمة</div></div>
+                    <div><div className="text-xl font-extrabold text-amber-600">{rate(v.signups7, v.uniques7)}</div><div className="text-xs text-gray-500">نسبة التسجيل</div></div>
+                  </div>
+                  <p className="text-xs text-gray-400 mt-2">مرات الفتح: {v.views7} (7 أيام) · {v.viewsAll} (الكل) · أجهزة: {v.uniquesAll} · مسجّلون: {v.signupsAll}. العدّ يبدأ من تشغيل visit_stats.sql.</p>
+                </div>
+              );
+            })() : (
+              <div className={panel}>
+                <div className="text-sm font-bold mb-1">صفحة «قريباً»</div>
+                <p className="text-xs text-gray-500">لتفعيل عدّ الزيارات شغّل ملف visit_stats.sql في Supabase.</p>
+              </div>
+            )}
             <div className={panel}>
               <div className="text-sm font-bold mb-2">من يملأ الخلاصة؟</div>
               <div className="flex h-4 rounded-full overflow-hidden bg-gray-100" dir="ltr">
