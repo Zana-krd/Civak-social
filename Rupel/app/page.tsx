@@ -4670,6 +4670,24 @@ const handleSaveEditedPost = async (id: number) => {
         .sort((a, b) => (order.get(String(a.id)) as number) - (order.get(String(b.id)) as number));
       list = [...pri, ...list.filter((p) => !order.has(String(p.id)))];
     }
+    // Spread bot and news-account posts: at most one of them in any 6 consecutive posts, so real users stay visible.
+    // Extra ones are only delayed (placed later), never removed. Applies to the main feed only.
+    if (feedMode !== 'following' && !selectedTag && !searchQuery.trim()) {
+      const NEWS = ['rupel_nuce', 'rupel_hawal'];
+      const hOf = (p: any) => String(p.author_handle || (p.author ? `@${p.author}` : '')).replace(/^@+/, '').toLowerCase();
+      const capped = (p: any) => NEWS.includes(hOf(p)) || isBot(hOf(p));
+      if (list.some(capped)) {
+        const out: any[] = [];
+        const held: any[] = [];
+        const clean = () => !out.slice(-5).some(capped);
+        for (const p of list) {
+          if (capped(p) && !clean()) { held.push(p); continue; }
+          out.push(p);
+          while (held.length && clean()) out.push(held.shift());
+        }
+        list = [...out, ...held];
+      }
+    }
     return list;
   })();
 
