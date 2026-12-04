@@ -6165,6 +6165,7 @@ aria-label={dict.searchPlaceholder}
                           >
                             {actorH}
                           </button>{' '}
+                          {isBot(actorH) && <span className="text-[10px] font-bold text-sky-300 border border-sky-300/50 rounded-full px-1.5 leading-4 mr-1">🤖 {dict.botChip}</span>}
                           {label}
                         </p>
                         <span className="flex items-center gap-1.5 shrink-0 text-[10px] text-gray-500">
@@ -9216,7 +9217,7 @@ aria-label={dict.searchPlaceholder}
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-semibold text-white truncate">{shown}</div>
+                          <div className="text-sm font-semibold text-white truncate">{shown}{uname && isBot('@' + uname) && <span className="ml-1.5 text-[10px] font-bold text-sky-300 border border-sky-300/50 rounded-full px-1.5 leading-4">🤖 {dict.botChip}</span>}</div>
                           {uname && <div className="text-xs text-gray-400 truncate">@{uname}</div>}
                         </div>
                       </button>
