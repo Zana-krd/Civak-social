@@ -47,6 +47,9 @@ import {
   Star,
 } from 'lucide-react';
 
+// Captured before the Supabase client starts and strips the URL hash (password-recovery links arrive as #access_token=...&type=recovery)
+const BOOT_HASH = typeof window !== 'undefined' ? window.location.hash || '' : '';
+
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
@@ -2317,7 +2320,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [recoveryPending, setRecoveryPending] = useState(false);
   useEffect(() => {
     try {
-      const h = window.location.hash || '';
+      const h = BOOT_HASH;
       if (!h.includes('type=recovery') && !h.includes('error_code=')) return;
       const q = new URLSearchParams(h.replace(/^#/, ''));
       if (q.get('error_code') || q.get('error')) {
@@ -2479,6 +2482,11 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setAuthReady(true);
+      // The PASSWORD_RECOVERY event can fire before this component subscribes; fall back to the captured URL hash.
+      if (session && BOOT_HASH.includes('type=recovery') && !BOOT_HASH.includes('error_code=')) {
+        setRecoveryMode(true);
+        setRecoveryPending(false);
+      }
     });
 
     const {
