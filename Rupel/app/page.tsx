@@ -6,6 +6,7 @@ import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
 import ComingSoon from './ComingSoon';
 import { convertScript, hasArabicScript } from '../lib/kurdishScript';
+import { VoiceCard, VoiceRecorderPanel, MicIcon, voiceOf, voiceToken, voiceT, type Recorded } from './VoiceParts';
 import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
 import {
   Heart,
@@ -1913,6 +1914,8 @@ useEffect(() => {
   const [showQuotePicker, setShowQuotePicker] = useState(false);
   const [composerPlace, setComposerPlace] = useState('');
   const [composerSong, setComposerSong] = useState<PickedSong | null>(null);
+  const [composerVoice, setComposerVoice] = useState<Recorded | null>(null);
+  const [voiceRecording, setVoiceRecording] = useState(false);
   const [composerMore, setComposerMore] = useState(false);
   const [showSongPicker, setShowSongPicker] = useState(false);
   const [profileSongId, setProfileSongId] = useState('');
@@ -4118,7 +4121,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
   const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if ((!content.trim() && !composerSong) || !user || content.length > MAX_POST_LENGTH) return;
+    if ((!content.trim() && !composerSong && !composerVoice) || !user || content.length > MAX_POST_LENGTH) return;
 
     const authorName =
       profile?.full_name || user?.user_metadata?.fullname || getUsername(user);
@@ -4159,6 +4162,21 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       } catch (err: any) {
         setPosting(false);
         alert((dict.error || 'Error: ') + (err?.message || String(err)));
+        return;
+      }
+    }
+
+    if (composerVoice) {
+      try {
+        const base = composerVoice.mime.split(';')[0] || 'audio/webm';
+        const ext = base.includes('mp4') ? 'm4a' : base.includes('ogg') ? 'ogg' : 'webm';
+        const vpath = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const up = await supabase.storage.from('voice').upload(vpath, composerVoice.blob, { contentType: base, cacheControl: '31536000', upsert: false });
+        if (up.error) throw up.error;
+        trimmedContent = (trimmedContent + '\n' + voiceToken(vpath, composerVoice.secs)).trim();
+      } catch {
+        setPosting(false);
+        alert(voiceT[lang].fail);
         return;
       }
     }
@@ -4264,6 +4282,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setComposerQuote(null);
       setComposerPlace('');
       setComposerSong(null);
+      setComposerVoice(null);
+      setVoiceRecording(false);
       setComposerMore(false);
       setComposerPoll(null);
       fetchPosts();
@@ -4998,6 +5018,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
   const renderPostCard = (post: any) => {
     const rawPostBody = post.content_ku || post.content || '';
     const postSongId = songIdOf(rawPostBody);
+    const postVoice = voiceOf(rawPostBody);
     const postBody = stripSong(rawPostBody);
     const repostLines: string[] = [];
     const repostHandles: string[] = [];
@@ -5425,6 +5446,9 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
               )
             )}
             {postSongId && <SongCard id={postSongId} lang={lang} />}
+            {postVoice && (
+              <VoiceCard url={supabase.storage.from('voice').getPublicUrl(postVoice.path).data.publicUrl} secs={postVoice.secs} lang={lang} />
+            )}
             {post.location_name && (
               <div className="flex items-center gap-1 text-xs text-gray-400">
                 <PcPinIcon className="w-3.5 h-3.5 text-amber-500" />
@@ -7022,6 +7046,19 @@ aria-label={dict.searchPlaceholder}
                         </button>
                       </div>
                     )}
+                    {voiceRecording && (
+                      <VoiceRecorderPanel
+                        lang={lang}
+                        onCancel={() => setVoiceRecording(false)}
+                        onDone={(r) => {
+                          setVoiceRecording(false);
+                          setComposerVoice(r);
+                        }}
+                      />
+                    )}
+                    {composerVoice && (
+                      <VoiceCard url={composerVoice.url} secs={composerVoice.secs} lang={lang} onRemove={() => setComposerVoice(null)} />
+                    )}
                     {composerPoll && (
                       <div className="mt-2 rounded-xl border border-gray-800 bg-gray-950 p-3 space-y-2">
                         {composerPoll.options.map((o, i) => (
@@ -7289,6 +7326,18 @@ aria-label={dict.searchPlaceholder}
                     </button>
                     <button
                       type="button"
+                      onClick={() => {
+                        if (composerVoice) setComposerVoice(null);
+                        setVoiceRecording((v) => !v);
+                      }}
+                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerVoice || voiceRecording ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      aria-label="Voice"
+                      title={voiceT[lang].rec}
+                    >
+                      <MicIcon className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setThreadParts((p) => (p.length >= 9 ? p : [...p, { text: '', file: null }]))}
                       className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${threadParts.length ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Thread"
@@ -7347,7 +7396,7 @@ aria-label={dict.searchPlaceholder}
                     )}
                   <button
                     type="submit"
-                    disabled={(!content.trim() && !composerSong) || posting}
+                    disabled={(!content.trim() && !composerSong && !composerVoice) || posting}
                     className="bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 text-xs font-semibold px-3 h-8 rounded-full flex items-center gap-1.5 shrink-0 transition"
                   >
                     <Send className="w-3 h-3" />

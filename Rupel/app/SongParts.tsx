@@ -31,7 +31,8 @@ const SONG_RE = new RegExp('\\[\\[song:(' + REF_BODY + '|\\d{1,12}(?::\\d{1,2}-\
 const SONG_RE_G = new RegExp('\\n?\\[\\[song:(?:' + REF_BODY + '|\\d{1,12}(?::\\d{1,2}-\\d{1,2})?)\\]\\]', 'g');
 export const SONG_REF_RE = new RegExp('^(?:' + REF_BODY + '|\\d{1,12}(?::\\d{1,2}-\\d{1,2})?)$');
 export const songIdOf = (s: string): string => (String(s || '').match(SONG_RE) || [])[1] || '';
-export const stripSong = (s: string): string => String(s || '').replace(SONG_RE_G, '').trimEnd();
+const VOICE_RE_G = /\n?\[\[voice:[A-Za-z0-9_\-/.]{5,120}:\d{1,3}\]\]/g;
+export const stripSong = (s: string): string => String(s || '').replace(SONG_RE_G, '').replace(VOICE_RE_G, '').trimEnd();
 export const songToken = (ref: number | string): string => `[[song:${ref}]]`;
 export const parseRef = (ref: string): { src: SongSrc; id: string; s: number; e: number } => {
   const m = String(ref).match(/^(?:(dz|it|yt):)?([A-Za-z0-9_-]{1,12})(?::(\d{1,2})-(\d{1,2}))?$/);
