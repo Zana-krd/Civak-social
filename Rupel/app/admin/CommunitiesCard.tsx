@@ -51,7 +51,8 @@ export default function CommunitiesCard() {
         <input className={inputCls} placeholder="🙂" value={f.emoji} onChange={(e) => setF({ ...f, emoji: e.target.value })} />
         <select className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
           <option value="topic">موضوع</option>
-          <option value="city">مدينة/بلد</option>
+          <option value="city">مدينة/إقليم في كوردستان</option>
+          <option value="abroad">خارج كوردستان</option>
         </select>
       </div>
       <Btn kind="primary" disabled={busy} onClick={save}>حفظ</Btn>

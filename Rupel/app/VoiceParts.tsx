@@ -138,16 +138,21 @@ export function VoiceRecorderPanel({ lang, onDone, onCancel }: { lang: Lang; onD
     );
   }
   return (
-    <div className="mt-2 flex items-center gap-3 rounded-xl border border-red-500/50 bg-gray-950 p-2.5" dir="ltr">
-      <span className="shrink-0 w-3 h-3 rounded-full bg-red-500 animate-pulse" />
-      <div className="min-w-0 flex-1">
-        <div className="h-1.5 rounded-full bg-gray-800 overflow-hidden"><div className="h-full bg-red-500" style={{ width: Math.min(100, (elapsed / MAX_VOICE_SECS) * 100) + '%' }} /></div>
-        <div className="mt-1 text-[11px] font-semibold text-gray-400">{mmss(elapsed)} / {mmss(MAX_VOICE_SECS)} · {t.max}</div>
+    <div className="mt-2 rounded-xl border border-red-500/50 bg-gray-950 p-3 space-y-2.5" dir="ltr">
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 w-3 h-3 rounded-full bg-red-500 animate-pulse" />
+        <div className="h-1.5 flex-1 min-w-0 rounded-full bg-gray-800 overflow-hidden"><div className="h-full bg-red-500" style={{ width: Math.min(100, (elapsed / MAX_VOICE_SECS) * 100) + '%' }} /></div>
+        <span className="shrink-0 text-xs font-semibold text-gray-300 tabular-nums whitespace-nowrap">{mmss(elapsed)} / {mmss(MAX_VOICE_SECS)}</span>
       </div>
-      <button type="button" onClick={() => { cancelled.current = true; try { recRef.current?.stop(); } catch {} cleanup(); onCancel(); }}
-        className="shrink-0 px-3 h-8 rounded-full border border-gray-700 text-xs font-semibold text-gray-200 hover:bg-gray-800">{t.cancel}</button>
-      <button type="button" onClick={() => { try { recRef.current?.stop(); } catch {} }}
-        className="shrink-0 px-3 h-8 rounded-full bg-red-500 text-xs font-semibold text-white hover:bg-red-400">{t.stop}</button>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] text-gray-500 min-w-0" dir="auto">{t.max}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <button type="button" onClick={() => { cancelled.current = true; try { recRef.current?.stop(); } catch {} cleanup(); onCancel(); }}
+            className="px-3 h-8 rounded-full border border-gray-700 text-xs font-semibold text-gray-200 hover:bg-gray-800 whitespace-nowrap">{t.cancel}</button>
+          <button type="button" onClick={() => { try { recRef.current?.stop(); } catch {} }}
+            className="px-3 h-8 rounded-full bg-red-500 text-xs font-semibold text-white hover:bg-red-400 whitespace-nowrap">{t.stop}</button>
+        </div>
+      </div>
     </div>
   );
 }
