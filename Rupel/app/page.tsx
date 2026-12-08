@@ -661,6 +661,7 @@ const t = {
     stWelcomeBack: 'Bi xêr hatî vegerê!',
     stNotReady: 'Ev taybetî hîn nehatiye çalak kirin.',
     inviteFriends: 'Hevalên xwe vexwîne',
+    inviteLimit: 'Hemû vexwendinên te hatine bikaranîn.',
     inviteMsg: 'Were Rûpelê — tora civakî ya kurdî!',
     inviteCopied: 'Lînk hat kopîkirin',
     inviteEmpty: 'Bi vexwendina hevalan dest pê bike',
@@ -1042,6 +1043,7 @@ const t = {
     stWelcomeBack: 'بەخێربێیتەوە!',
     stNotReady: 'ئەم تایبەتمەندییە هێشتا چالاک نەکراوە.',
     inviteFriends: 'هاوڕێیانت بانگهێشت بکە',
+    inviteLimit: 'هەموو بانگهێشتنامەکانت بەکارهێنراون.',
     inviteMsg: 'وەرە ڕووپەڵ — تۆڕی کۆمەڵایەتیی کوردی!',
     inviteCopied: 'بەستەر کۆپی کرا',
     inviteEmpty: 'بە بانگهێشتکردنی هاوڕێیان دەست پێ بکە',
@@ -3527,7 +3529,21 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
   };
   const shareInvite = async (h?: string) => {
-    const url = buildInviteLink(h);
+    let url = buildInviteLink(h);
+    // signups closed: give this member a personal single-use invite code (max 3), see personal_invites.sql
+    if (user && siteCfg.signups_open === false) {
+      try {
+        const r = await supabase.rpc('my_invite_create');
+        const code = typeof r.data === 'string' ? r.data : '';
+        if (!r.error && /^[A-Z0-9]{8,32}$/.test(code)) {
+          const hh = String(h || '').replace(/^@+/, '').toLowerCase();
+          url = `https://rupel.app/join/${code}${hh ? `?ref=${encodeURIComponent(hh)}` : ''}`;
+        } else if (!r.error && code === 'limit') {
+          setToastMsg(dict.inviteLimit);
+          return;
+        }
+      } catch {}
+    }
     try {
       if (navigator.share) {
         await navigator.share({ title: 'Rûpel', text: dict.inviteMsg, url });
