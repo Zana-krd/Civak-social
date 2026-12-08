@@ -696,6 +696,11 @@ const t = {
     stUsernameDone: 'Navê bikarhêner hat guhertin.',
     stUsernameChange: 'Biguherîne',
     stPassCur: 'Şîfreya heyî',
+    pwShow: 'Şîfreyê nîşan bide',
+    pwHide: 'Şîfreyê veşêre',
+    unRule: '3–20 tîp: a–z, 0–9, _ û .',
+    unTaken: 'Ev nav hatiye girtin',
+    unFree: 'Ev nav vala ye',
     stPassWrong: 'Şîfreya heyî şaş e.',
     stForgot: 'Şîfre ji bîr kir?',
     stResetSent: 'Lînk hat şandin. Email-a xwe kontrol bike.',
@@ -1091,6 +1096,11 @@ const t = {
     stUsernameDone: 'ناوی بەکارهێنەر گۆڕدرا.',
     stUsernameChange: 'بیگۆڕە',
     stPassCur: 'وشەی نهێنیی ئێستا',
+    pwShow: 'پیشاندانی وشەی نهێنی',
+    pwHide: 'شاردنەوەی وشەی نهێنی',
+    unRule: '٣–٢٠ پیت: a–z، 0–9، _ و .',
+    unTaken: 'ئەم ناوە گیراوە',
+    unFree: 'ئەم ناوە بەتاڵە',
     stPassWrong: 'وشەی نهێنیی ئێستا هەڵەیە.',
     stForgot: 'وشەی نهێنیت لەبیرچووە؟',
     stResetSent: 'بەستەرەکە نێردرا. ئیمەیڵەکەت بپشکنە.',
@@ -1870,6 +1880,8 @@ useEffect(() => {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
+  const [showAuthPass, setShowAuthPass] = useState(false);
+  const [unState, setUnState] = useState<'idle' | 'checking' | 'free' | 'taken'>('idle');
   const [authLoading, setAuthLoading] = useState(false);
 
   const [rawPosts, setPosts] = useState<any[]>([]);
@@ -2280,6 +2292,17 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
   };
   const [regStep, setRegStep] = useState<1 | 2>(1);
+  useEffect(() => {
+    const u = username.trim().toLowerCase().replace(/^@+/, '');
+    if (!/^[a-z0-9_.]{3,20}$/.test(u)) { setUnState('idle'); return; }
+    setUnState('checking');
+    let live = true;
+    const t = setTimeout(async () => {
+      const { data } = await supabase.from('profiles').select('id').ilike('username', u).limit(1);
+      if (live) setUnState(data && data.length ? 'taken' : 'free');
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [username]);
   const [regInterests, setRegInterests] = useState<string[]>([]);
   const [dzMode, setDzMode] = useState<'none' | 'deactivate' | 'delete'>('none');
   const [dzDays, setDzDays] = useState<'7' | '30' | 'date'>('7');
@@ -3734,6 +3757,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const handleAuth = async (e: React.FormEvent | React.MouseEvent, skipInterests = false) => {
     e.preventDefault();
     if (isRegisterMode && regStep === 1) {
+      if (unState === 'taken') { alert(dict.unTaken); return; }
       setRegStep(2);
       return;
     }
@@ -6892,11 +6916,19 @@ aria-label={dict.searchPlaceholder}
                       type="text"
                       required
                       value={username}
-                      onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ''))}
+                      onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_.]/g, '').slice(0, 20))}
                       placeholder="baran_amed"
+                      minLength={3}
+                      maxLength={20}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       className="w-full bg-gray-950 border border-gray-800 p-3 rounded-xl text-white text-sm focus:outline-none focus:border-amber-500"
                       dir="ltr"
                     />
+                    <p className={`mt-1 text-[11px] ${unState === 'taken' ? 'text-red-400' : unState === 'free' ? 'text-emerald-400' : 'text-gray-500'}`}>
+                      {unState === 'taken' ? dict.unTaken : unState === 'free' ? `@${username} · ${dict.unFree}` : dict.unRule}
+                    </p>
                   </div>
                 </>
               )}
@@ -6923,16 +6955,34 @@ aria-label={dict.searchPlaceholder}
                 <label className="block text-xs text-gray-400 mb-1">
                   {dict.passwordLabel}
                 </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={dict.passPlaceholder}
-                  className="w-full bg-gray-950 border border-gray-800 p-3 rounded-xl text-white text-sm focus:outline-none focus:border-amber-500"
-                  dir="ltr"
-                />
+                <div className="relative">
+                  <input
+                    type={showAuthPass ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={dict.passPlaceholder}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="w-full bg-gray-950 border border-gray-800 p-3 pe-11 rounded-xl text-white text-sm focus:outline-none focus:border-amber-500"
+                    dir="ltr"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAuthPass((v) => !v)}
+                    aria-label={showAuthPass ? dict.pwHide : dict.pwShow}
+                    title={showAuthPass ? dict.pwHide : dict.pwShow}
+                    className="absolute inset-y-0 end-0 px-3 flex items-center text-gray-400 hover:text-amber-400"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+                      <circle cx="12" cy="12" r="3" />
+                      {showAuthPass && <path d="M3 3l18 18" />}
+                    </svg>
+                  </button>
+                </div>
               </div>
               )}
 
