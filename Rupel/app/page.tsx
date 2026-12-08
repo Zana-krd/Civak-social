@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
 import ComingSoon from './ComingSoon';
+import { convertScript, hasArabicScript } from '../lib/kurdishScript';
 import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
 import {
   Heart,
@@ -445,9 +446,13 @@ const t = {
     pcLangKu: 'Kurmancî',
     pcLangSo: 'Soranî',
     pcQuote: 'Jêgirtin',
-    pcTranslateSo: 'Wergerîne Soranî',
-    pcTranslateKu: 'Wergerîne Kurmancî',
+    pcTranslateSo: 'Bi alfabeya Erebî bixwîne',
+    pcTranslateKu: 'Bi alfabeya Latînî bixwîne',
     pcTranslateSoon: 'Werger niha ne amade ye, zû tê.',
+    pcScriptBack: 'Nivîsa eslî',
+    pcScriptNote: 'Veguhastina alfabeyê ye, ne werger e. Nêzîk e.',
+    pcShareImage: 'Wekî wêne parve bike',
+    pcShareImageFail: 'Wêne nehat çêkirin.',
     pcEditProfile: 'Profîlê biguherîne',
     pcChangeCover: 'Berge biguherîne',
     pcCoverLabel: 'Wêneyê berge',
@@ -822,9 +827,13 @@ const t = {
     pcLangKu: 'کرمانجی',
     pcLangSo: 'سۆرانی',
     pcQuote: 'وەرگیراو',
-    pcTranslateSo: 'وەرگێڕان بۆ سۆرانی',
-    pcTranslateKu: 'وەرگێڕان بۆ کرمانجی',
+    pcTranslateSo: 'بە ئەلفوبێی عەرەبی بیخوێنەرەوە',
+    pcTranslateKu: 'بە ئەلفوبێی لاتینی بیخوێنەرەوە',
     pcTranslateSoon: 'وەرگێڕان ئێستا بەردەست نییە، بەم زووانە.',
+    pcScriptBack: 'دەقی ڕەسەن',
+    pcScriptNote: 'گۆڕینی ئەلفوبێیە، وەرگێڕان نییە. نزیکەیی دروستە.',
+    pcShareImage: 'وەک وێنە هاوبەشی بکە',
+    pcShareImageFail: 'نەتوانرا وێنە دروست بکرێت.',
     pcEditProfile: 'دەستکاریکردنی پڕۆفایل',
     pcChangeCover: 'گۆڕینی وێنەی بەرگ',
     pcCoverLabel: 'وێنەی بەرگ',
@@ -2306,6 +2315,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [profileShowSuggested, setProfileShowSuggested] = useState(true);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [toastMsg, setToastMsg] = useState('');
+  const [scriptFlipped, setScriptFlipped] = useState<string[]>([]);
   const [authReady, setAuthReady] = useState(false);
   const [deepLinkHandle, setDeepLinkHandle] = useState('');
 
@@ -3483,6 +3493,38 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const base = 'https://rupel.app';
     const c = String(h || '').replace(/^@+/, '');
     return c ? `${base}/?ref=${encodeURIComponent(c)}` : base;
+  };
+  const sharePostImage = async (post: any, bodyText: string) => {
+    try {
+      const { makePostImage } = await import('../lib/shareImage');
+      const handle = String(post?.author_handle || (post?.author ? `@${post.author}` : ''));
+      const text = stripSong(String(bodyText || '')).replace(/https?:\/\/\S+/g, '').trim();
+      if (!text) return;
+      const blob = await makePostImage({
+        text,
+        name: String(post?.author_name || post?.author || handle.replace(/^@+/, '')),
+        handle,
+        rtl: hasArabicScript(text),
+        font: getComputedStyle(document.body).fontFamily || 'sans-serif',
+      });
+      const file = new File([blob], `rupel-${String(post?.id || 'post')}.png`, { type: 'image/png' });
+      const nav: any = navigator;
+      if (nav.canShare && nav.canShare({ files: [file] })) {
+        try {
+          await nav.share({ files: [file], title: 'Rûpel', text: 'rupel.app' });
+          return;
+        } catch (e: any) {
+          if (e?.name === 'AbortError') return;
+        }
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch {
+      setToastMsg(dict.pcShareImageFail);
+    }
   };
   const shareInvite = async (h?: string) => {
     const url = buildInviteLink(h);
@@ -5198,11 +5240,13 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       </div>
     );
   }
-  const isLong = rawBody.length > 320 || rawBody.split('\n').length > 7;
+  const flipped = scriptFlipped.includes(String(post.id));
+  const baseBody = flipped ? convertScript(rawBody) : rawBody;
+  const isLong = baseBody.length > 320 || baseBody.split('\n').length > 7;
   const expanded = expandedPosts.includes(String(post.id));
-  let shown = rawBody;
+  let shown = baseBody;
   if (isLong && !expanded) {
-    const firstLines = rawBody.split('\n').slice(0, 7).join('\n');
+    const firstLines = baseBody.split('\n').slice(0, 7).join('\n');
     let cut = firstLines.length > 320 ? firstLines.slice(0, 320) : firstLines;
     if (cut.length === 320) {
       const sp = cut.search(/\s\S*$/);
@@ -5308,19 +5352,28 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           </>
         )}
 
-        {prefs.showTranslate && editingPostId !== post.id && String(cleanPostBody || '').trim() && (
-          <button
-            type="button"
-            onClick={() => setToastMsg(dict.pcTranslateSoon)}
-            title={dict.pcTranslateSoon}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold opacity-70"
-            style={{ color: '#6366f1' }}
-          >
-            <Languages className="w-4 h-4" />
-            <span>{/[؀-ۿ]/.test(String(cleanPostBody || '')) ? dict.pcTranslateKu : dict.pcTranslateSo}</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-gray-800/10 text-gray-500">{dict.stSoon}</span>
-          </button>
-        )}
+        {prefs.showTranslate && editingPostId !== post.id && String(cleanPostBody || '').trim() && (() => {
+          const pid = String(post.id);
+          const flippedNow = scriptFlipped.includes(pid);
+          const isAr = hasArabicScript(String(cleanPostBody || ''));
+          return (
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setScriptFlipped((prev) => (prev.includes(pid) ? prev.filter((x) => x !== pid) : [...prev, pid]));
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                style={{ color: '#6366f1' }}
+              >
+                <Languages className="w-4 h-4" />
+                <span>{flippedNow ? dict.pcScriptBack : isAr ? dict.pcTranslateKu : dict.pcTranslateSo}</span>
+              </button>
+              {flippedNow && <span className="text-[11px] text-gray-500">{dict.pcScriptNote}</span>}
+            </div>
+          );
+        })()}
 
         <div className="flex items-center justify-between gap-2 text-xs text-gray-400 pt-1">
           <button
@@ -5432,6 +5485,18 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           >
             <Bookmark className="w-[18px] h-[18px]" fill={isSaved ? '#14b8a6' : 'none'} />
           </button>
+
+          {String(cleanPostBody || '').trim() && (
+            <button
+              type="button"
+              onClick={() => sharePostImage(post, String(cleanPostBody || ''))}
+              className="flex items-center gap-1 transition hover:opacity-80"
+              aria-label={dict.pcShareImage}
+              title={dict.pcShareImage}
+            >
+              <Share2 className="w-[18px] h-[18px]" />
+            </button>
+          )}
         </div>
 
         {commentsOpen && (
