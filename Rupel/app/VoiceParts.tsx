@@ -95,6 +95,7 @@ export function VoiceRecorderPanel({ lang, onDone, onCancel }: { lang: Lang; onD
   };
   useEffect(() => {
     let dead = false;
+    cancelled.current = false; // React strict mode mounts twice in development
     (async () => {
       try {
         if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) { setErr(t.nosup); return; }
