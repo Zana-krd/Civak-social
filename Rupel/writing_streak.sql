@@ -17,7 +17,7 @@ returns int language sql stable security definer set search_path = public as $$
     end as b
   ),
   r as (select day, row_number() over (order by day desc) rn from d)
-  select count(*)::int from r, base where r.day = base.b - (r.rn - 1)
+  select count(*)::int from r, base where r.day = base.b - (r.rn - 1)::int
 $$;
 revoke all on function public.user_streak(uuid) from public;
 grant execute on function public.user_streak(uuid) to anon, authenticated;
