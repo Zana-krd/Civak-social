@@ -2952,6 +2952,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
   // ---- standalone post page (?p=<id>) ----
   const postReturnRef = useRef<{ section: any; viewed: any } | null>(null);
+  // opened from the daily-question notification (?p=<id>&reply=1): focus the answer box once the post is on screen
+  const focusReplyRef = useRef<string | null>(null);
   const prevSectionRef = useRef<string>('feed');
   const showPostState = (s: string) => {
     setSearchViewPostId(null);
@@ -2990,8 +2992,12 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   };
   useEffect(() => {
     try {
-      const p = new URLSearchParams(window.location.search).get('p');
-      if (p && /^\d{1,15}$/.test(p)) showPostState(p);
+      const sp = new URLSearchParams(window.location.search);
+      const p = sp.get('p');
+      if (p && /^\d{1,15}$/.test(p)) {
+        if (sp.get('reply') === '1') focusReplyRef.current = p;
+        showPostState(p);
+      }
     } catch {}
     const onPop = () => {
       try {
@@ -3006,6 +3012,18 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     return () => window.removeEventListener('popstate', onPop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    const id = focusReplyRef.current;
+    if (!id || activeSection !== 'post') return;
+    const t = window.setTimeout(() => {
+      const el = document.querySelector(`input[data-cmt="${id}"]`) as HTMLInputElement | null;
+      if (!el) return;
+      focusReplyRef.current = null;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.focus({ preventScroll: true });
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [activeSection, postPageId, rawPosts.length, user?.id]);
   const activeSectionRef = useRef<string>('feed');
   activeSectionRef.current = activeSection;
   const restoreAfterPostIfOnPost = () => {
@@ -5650,6 +5668,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
               </label>
               <input
                 type="text"
+                data-cmt={String(post.id)}
                 value={commentInputs[post.id] || ''}
                 onChange={(e) =>
                   setCommentInputs((prev) => ({

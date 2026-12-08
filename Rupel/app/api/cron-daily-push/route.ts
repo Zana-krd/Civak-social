@@ -78,7 +78,7 @@ export async function GET(req: Request) {
       const lang: 'ku' | 'so' = s.lang === 'so' ? 'so' : 'ku';
       const item = q[lang];
       if (!item) return;
-      const payload = { title: TITLE[lang], body: item!.text, url: `/?p=${item!.id}`, tag: 'daily-question' };
+      const payload = { title: TITLE[lang], body: item!.text, url: `/?p=${item!.id}&reply=1`, tag: 'daily-question' };
       try {
         const status = await sendPush(s, payload, { publicKey: pub, privateKey: prv, subject: 'mailto:info@rupel.app' });
         if (status === 404 || status === 410) dead.push(s.id);
