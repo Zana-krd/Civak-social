@@ -49,6 +49,7 @@ import {
 
 // Captured before the Supabase client starts and strips the URL hash (password-recovery links arrive as #access_token=...&type=recovery)
 const BOOT_HASH = typeof window !== 'undefined' ? window.location.hash || '' : '';
+const BOOT_SEARCH = typeof window !== 'undefined' ? window.location.search || '' : '';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -2318,6 +2319,27 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [pwCur, setPwCur] = useState('');
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [recoveryPending, setRecoveryPending] = useState(false);
+  // Email templates that link with ?token_hash=...&type=recovery (instead of the default #access_token=...)
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(BOOT_SEARCH);
+      const th = q.get('token_hash');
+      if (!th || q.get('type') !== 'recovery') return;
+      setRecoveryPending(true);
+      window.history.replaceState(null, '', window.location.pathname);
+      supabase.auth.verifyOtp({ token_hash: th, type: 'recovery' }).then(({ error }) => {
+        setRecoveryPending(false);
+        if (error) {
+          alert(dict.rcExpired);
+          setIsRegisterMode(false);
+          setShowAuthModal(true);
+        } else {
+          setRecoveryMode(true);
+        }
+      });
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     try {
       const h = BOOT_HASH;
