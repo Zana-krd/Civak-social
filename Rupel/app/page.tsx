@@ -6078,24 +6078,23 @@ aria-label={dict.searchPlaceholder}
                     <Smartphone className="w-5 h-5" style={{ color: '#f59e0b' }} />
                     <span className="flex-1 truncate">{dict.stApp}</span>
                   </a>
-                  {/* Privacy page is design only for now */}
-                  <button type="button" className={sbRow}>
+                  <a href="/privacy" className={sbRow}>
                     <ShieldCheck className="w-5 h-5" style={{ color: '#14b8a6' }} />
                     <span className="flex-1 truncate">{dict.sbPrivacy}</span>
-                  </button>
+                  </a>
                   <a href="/help" className={sbRow}>
                     <SbHelpIcon className="w-5 h-5" />
                     <span className="flex-1 truncate">{dict.sbHelp}</span>
                   </a>
 
                   <div className="flex items-center gap-2 px-3.5 pt-2 text-xs text-gray-500">
-                    <button type="button" className="hover:underline">
+                    <a href="/terms" className="hover:underline">
                       {dict.sbTerms}
-                    </button>
+                    </a>
                     <span>·</span>
-                    <button type="button" className="hover:underline">
+                    <a href="/privacy" className="hover:underline">
                       {dict.sbCookies}
-                    </button>
+                    </a>
                   </div>
                 </div>
 
