@@ -242,6 +242,12 @@ export default function ComingSoon({
         >
           {t.login}
         </button>
+
+        <div style={{ marginTop: 22, fontSize: 12, color: '#6B7280', display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <a href="/privacy" style={{ color: 'inherit' }}>Parastin · تایبەتمەندی</a>
+          <a href="/terms" style={{ color: 'inherit' }}>Şert · مەرج</a>
+          <a href="/help" style={{ color: 'inherit' }}>Alîkarî · یارمەتی</a>
+        </div>
       </div>
     </div>
   );
