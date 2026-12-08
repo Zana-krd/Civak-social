@@ -699,6 +699,8 @@ const t = {
     pcTabPosts: 'Post',
     pcTabMedia: 'Mediya',
     pcTabReplies: 'Bersiv',
+    pcReplyingTo: 'Bersiv ji bo',
+    pcNoReplies: 'Vî bikarhênerî hîn bersiv nedaye.',
     pcTabSaved: 'Tomarkirî',
     pcTierNew: 'Nûhatî',
     pcTierActive: 'Çalak',
@@ -1074,6 +1076,8 @@ const t = {
     pcTabPosts: 'پۆست',
     pcTabMedia: 'میدیا',
     pcTabReplies: 'وەڵام',
+    pcReplyingTo: 'وەڵام بۆ',
+    pcNoReplies: 'ئەم بەکارهێنەرە هێشتا وەڵامی نەداوەتەوە.',
     pcTabSaved: 'پاشەکەوتکراو',
     pcTierNew: 'نوێ',
     pcTierActive: 'چالاک',
@@ -2297,7 +2301,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [avatarUrl, setAvatarUrl] = useState('');
   const [editFullName, setEditFullName] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
-  const [profileTab, setProfileTab] = useState<'posts' | 'media' | 'saved'>('posts');
+  const [profileTab, setProfileTab] = useState<'posts' | 'media' | 'replies' | 'saved'>('posts');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileShowSuggested, setProfileShowSuggested] = useState(true);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
@@ -7550,6 +7554,22 @@ aria-label={dict.searchPlaceholder}
                     ? profilePosts.filter((p: any) => p.image_url)
                     : profilePosts;
 
+              // Replies tab: this person's comments (commentsByPost already holds all comments), newest first, with the post they answered.
+              const pfHandleKey = pfHandle.replace(/^@+/, '').toLowerCase();
+              const profileReplies: { c: any; parent: any }[] =
+                tab === 'replies'
+                  ? ([] as any[])
+                      .concat(...(Object.values(commentsByPost) as any[][]))
+                      .filter(
+                        (c: any) =>
+                          (pfUserId && String(c.user_id || '') === pfUserId) ||
+                          (pfHandleKey && String(c.author_handle || '').replace(/^@+/, '').toLowerCase() === pfHandleKey)
+                      )
+                      .map((c: any) => ({ c, parent: posts.find((p: any) => String(p.id) === String(c.post_id)) }))
+                      .filter((x: any) => x.parent)
+                      .sort((a: any, b: any) => String(b.c.created_at || '').localeCompare(String(a.c.created_at || '')))
+                  : [];
+
               const disabledItem =
                 'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-start opacity-50 cursor-not-allowed';
               const roundBtn =
@@ -7851,14 +7871,14 @@ aria-label={dict.searchPlaceholder}
                     {[
                       { id: 'posts', label: dict.pcTabPosts, enabled: true },
                       { id: 'media', label: dict.pcTabMedia, enabled: true },
-                      { id: 'replies', label: dict.pcTabReplies, enabled: false },
+                      { id: 'replies', label: dict.pcTabReplies, enabled: true },
                       ...(!isOther ? [{ id: 'saved', label: dict.pcTabSaved, enabled: true }] : []),
                     ].map((tb) => (
                       <button
                         key={tb.id}
                         type="button"
                         disabled={!tb.enabled}
-                        onClick={() => setProfileTab(tb.id as 'posts' | 'media' | 'saved')}
+                        onClick={() => setProfileTab(tb.id as 'posts' | 'media' | 'replies' | 'saved')}
                         className={`flex-1 py-3 text-sm font-semibold text-center border-b-2 transition ${
                           tab === tb.id
                             ? 'text-amber-500 border-amber-500'
@@ -7877,7 +7897,33 @@ aria-label={dict.searchPlaceholder}
 
                   {/* Posts list (same card as the feed) */}
                   <div className="px-4">
-                    {listPosts.length === 0 ? (
+                    {tab === 'replies' ? (
+                      profileReplies.length === 0 ? (
+                        <div className="py-10 text-center text-sm text-gray-400">{dict.pcNoReplies}</div>
+                      ) : (
+                        profileReplies.map(({ c, parent }: any) => {
+                          const ph = String(parent.author_handle || (parent.author ? `@${parent.author}` : ''));
+                          return (
+                            <div
+                              key={String(c.id)}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => openPostPage(c.post_id)}
+                              className="py-4 border-b border-gray-800 cursor-pointer hover:bg-gray-900/40"
+                            >
+                              <p className="text-xs text-gray-500 mb-1">
+                                ↩ {dict.pcReplyingTo} <span dir="ltr" className="text-amber-400">{ph}</span>
+                              </p>
+                              <p dir="auto" className="text-sm text-gray-100 whitespace-pre-wrap break-words">{c.content}</p>
+                              <p className="mt-1.5 text-xs text-gray-500 line-clamp-1">
+                                {rsSnippet(stripSong(parent.content_ku || parent.content || ''), '', 90)}
+                              </p>
+                              <p className="mt-1 text-[11px] text-gray-600">{pcFormatTimeAgo(c.created_at, dict)}</p>
+                            </div>
+                          );
+                        })
+                      )
+                    ) : listPosts.length === 0 ? (
                       <div className="py-10 text-center text-sm text-gray-400">{dict.noUserPosts}</div>
                     ) : (
                       listPosts.map((post: any) => renderPostCard(post))
