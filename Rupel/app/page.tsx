@@ -4196,12 +4196,13 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       return;
     }
     if (posting) return;
+    setPosting(true);
     if (await wordBlocked([trimmedContent, ...threadParts.map((tp) => tp.text)].join('\n'))) {
+      setPosting(false);
       alert(dict.wfBlocked);
       return;
     }
     let cleanedImage = imageUrl.trim();
-    setPosting(true);
     if (postImageFile) {
       try {
         cleanedImage = await uploadImageToBucket(postImageFile, 'posts');
@@ -4438,9 +4439,14 @@ const handleRepost = async (post: any) => {
       setShowAuthModal(true);
       return;
     }
-    if (text && (await wordBlocked(text))) {
-      setToastMsg(dict.wfBlocked);
-      return;
+    if (text) {
+      setCommentSending(true);
+      const blocked = await wordBlocked(text);
+      setCommentSending(false);
+      if (blocked) {
+        setToastMsg(dict.wfBlocked);
+        return;
+      }
     }
     if (cFile) {
       setCommentSending(true);
@@ -4567,6 +4573,8 @@ const handleSaveEditedPost = async (id: number) => {
         ? `${editingPostContent.trim()}❝${qInfo.quotedBody}${qInfo.quotedHandle ? ` @${qInfo.quotedHandle.replace(/^@/, "")}` : ""} ❞`.trim()
         : editingPostContent.trim();
       if (origSongId) finalEditedContent = (finalEditedContent + '\n' + songToken(origSongId)).trim(); // editing the text keeps the song
+      const origVoice = voiceOf(rawOrigFull);
+      if (origVoice) finalEditedContent = (finalEditedContent + '\n' + voiceToken(origVoice.path, origVoice.secs)).trim(); // ...and the voice message
       if (!finalEditedContent || finalEditedContent.length > MAX_POST_LENGTH) return;
       const { error } = await supabase
         .from('posts')
@@ -7133,7 +7141,7 @@ aria-label={dict.searchPlaceholder}
                       />
                     )}
                     {composerVoice && (
-                      <VoiceCard url={composerVoice.url} secs={composerVoice.secs} lang={lang} onRemove={() => setComposerVoice(null)} />
+                      <VoiceCard url={composerVoice.url} secs={composerVoice.secs} lang={lang} onRemove={() => { URL.revokeObjectURL(composerVoice.url); setComposerVoice(null); }} />
                     )}
                     {composerPoll && (
                       <div className="mt-2 rounded-xl border border-gray-800 bg-gray-950 p-3 space-y-2">
