@@ -455,6 +455,15 @@ const t = {
     pcShareImageFail: 'Wêne nehat çêkirin.',
     pcStreakDays: 'roj li pey hev',
     wfBlocked: 'Ev nivîs peyvek dihewîne ku li vir nayê pejirandin. Ji kerema xwe wê biguherîne.',
+    comNav: 'Komele',
+    comTitle: 'Komele',
+    comHint: 'Beşdarî komeleyekê bibe, bi vê navê post binivîse û heval bibîne. Bitikîne ser komeleyê da ku postên wê bibînî.',
+    comKindCity: 'Bajar û welat',
+    comKindTopic: 'Mijar',
+    comJoin: 'Beşdar bibe',
+    comLeave: 'Derkeve',
+    comMembers: 'endam',
+    comPostIn: 'Biweşîne li:',
     pcEditProfile: 'Profîlê biguherîne',
     pcChangeCover: 'Berge biguherîne',
     pcCoverLabel: 'Wêneyê berge',
@@ -839,6 +848,15 @@ const t = {
     pcShareImageFail: 'نەتوانرا وێنە دروست بکرێت.',
     pcStreakDays: 'ڕۆژ لەسەر یەک',
     wfBlocked: 'ئەم نووسینە وشەیەکی تێدایە کە لێرە ڕێگەپێنەدراوە. تکایە بیگۆڕە.',
+    comNav: 'کۆمەڵەکان',
+    comTitle: 'کۆمەڵەکان',
+    comHint: 'بەشداری کۆمەڵەیەک بکە، بە ناوی ئەو کۆمەڵەیەوە پۆست بنووسە و هاوڕێ بدۆزەرەوە. لەسەر کۆمەڵەکە دابگرە بۆ بینینی پۆستەکانی.',
+    comKindCity: 'شار و وڵات',
+    comKindTopic: 'بابەت',
+    comJoin: 'بەشداربە',
+    comLeave: 'دەرچوون',
+    comMembers: 'ئەندام',
+    comPostIn: 'بڵاوی بکەرەوە لە:',
     pcEditProfile: 'دەستکاریکردنی پڕۆفایل',
     pcChangeCover: 'گۆڕینی وێنەی بەرگ',
     pcCoverLabel: 'وێنەی بەرگ',
@@ -1963,6 +1981,34 @@ useEffect(() => {
   const [searchViewPostId, setSearchViewPostId] = useState<number | string | null>(null);
   const [searchTab, setSearchTab] = useState<'all' | 'posts' | 'people' | 'tags'>('all');
   const [showSuggestedModal, setShowSuggestedModal] = useState(false);
+  // communities (curated hashtags people can join), see communities.sql
+  const [showCommunities, setShowCommunities] = useState(false);
+  const [communities, setCommunities] = useState<any[]>([]);
+  const loadCommunities = async () => {
+    try {
+      const r = await supabase.rpc('communities_list');
+      if (!r.error && Array.isArray(r.data)) setCommunities(r.data as any[]);
+    } catch {}
+  };
+  useEffect(() => {
+    loadCommunities();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+  const toggleCommunity = async (slug: string, joined: boolean) => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    setCommunities((prev) => prev.map((c) => (c.slug === slug ? { ...c, joined: !joined, members: Math.max(0, Number(c.members) + (joined ? -1 : 1)) } : c)));
+    await supabase.rpc(joined ? 'community_leave' : 'community_join', { p_slug: slug });
+  };
+  const openCommunity = (slug: string) => {
+    setShowCommunities(false);
+    setSelectedTag(slug);
+    setSearchQuery('#' + slug);
+    setSearchTab('all');
+    setShowSearchModal(true);
+  };
 const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [likersPostId, setLikersPostId] = useState<number | null>(null);
   const [likersList, setLikersList] = useState<any[]>([]);
@@ -6050,6 +6096,18 @@ aria-label={dict.searchPlaceholder}
                       <Share2 className="w-5 h-5" style={{ color: '#8b5cf6' }} />
                       <span className="flex-1 truncate">{dict.inviteFriends}</span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sbClose();
+                        setShowCommunities(true);
+                      }}
+                      className={sbRow}
+                    >
+                      <Users className="w-5 h-5" style={{ color: '#ec4899' }} />
+                      <span className="flex-1 truncate">{dict.comNav}</span>
+                    </button>
                   </nav>
 
                   <div className="my-3 border-t border-gray-800" />
@@ -6999,6 +7057,24 @@ aria-label={dict.searchPlaceholder}
                         <button type="button" onClick={() => setComposerPlace('')} aria-label="Remove">
                           <X className="w-3.5 h-3.5" />
                         </button>
+                      </div>
+                    )}
+                    {communities.some((c) => c.joined) && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="text-gray-400">{dict.comPostIn}</span>
+                        {communities.filter((c) => c.joined).map((c) => {
+                          const on = content.toLowerCase().includes('#' + c.slug);
+                          return (
+                            <button
+                              key={c.slug}
+                              type="button"
+                              onClick={() => setContent((prev) => (prev.toLowerCase().includes('#' + c.slug) ? prev : (prev.trimEnd() + (prev.trim() ? ' ' : '') + '#' + c.slug)))}
+                              className={`px-2.5 h-7 rounded-full border text-xs font-semibold transition ${on ? 'border-amber-500 bg-amber-500/15 text-amber-400' : 'border-gray-700 text-gray-300 hover:border-amber-500/50'}`}
+                            >
+                              {c.emoji} {lang === 'so' ? c.name_so : c.name_ku}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                     {composerSong && (
@@ -9111,6 +9187,48 @@ aria-label={dict.searchPlaceholder}
 
         </div>
       </nav>
+
+      {showCommunities && (
+        <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-xs flex items-start justify-center p-3 sm:p-6 overflow-y-auto" onClick={() => setShowCommunities(false)}>
+          <div className="w-full max-w-xl bg-gray-900 border border-gray-800 rounded-2xl p-4 space-y-3 mt-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-amber-400">{dict.comTitle}</h2>
+              <button type="button" onClick={() => setShowCommunities(false)} className="p-2 rounded-full bg-gray-800 text-gray-300 hover:bg-gray-700" aria-label="close">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-gray-400">{dict.comHint}</p>
+            {communities.length === 0 && <p className="text-sm text-gray-400 py-6 text-center">…</p>}
+            {(['city', 'topic'] as const).map((kind) => {
+              const rows = communities.filter((c) => c.kind === kind);
+              if (!rows.length) return null;
+              return (
+                <div key={kind} className="space-y-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-gray-400 pt-1">{kind === 'city' ? dict.comKindCity : dict.comKindTopic}</h3>
+                  {rows.map((c) => (
+                    <div key={c.slug} className="flex items-center gap-2 p-2.5 rounded-xl bg-gray-950 border border-gray-800">
+                      <button type="button" onClick={() => openCommunity(c.slug)} className="flex items-center gap-3 min-w-0 flex-1 text-start">
+                        <span className="text-2xl shrink-0">{c.emoji}</span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-white truncate" dir="auto">{lang === 'so' ? c.name_so : c.name_ku}</span>
+                          <span className="block text-xs text-gray-400">#{c.slug} · {Number(c.members)} {dict.comMembers}</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleCommunity(c.slug, !!c.joined)}
+                        className={`shrink-0 px-3.5 h-8 rounded-full text-xs font-semibold transition ${c.joined ? 'bg-gray-800 border border-gray-700 text-gray-200' : 'bg-amber-500 text-gray-950 hover:bg-amber-400'}`}
+                      >
+                        {c.joined ? dict.comLeave : dict.comJoin}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Comprehensive Search Modal */}
       {showSearchModal && (
