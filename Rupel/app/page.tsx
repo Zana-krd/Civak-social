@@ -454,6 +454,7 @@ const t = {
     pcShareImage: 'Wekî wêne parve bike',
     pcShareImageFail: 'Wêne nehat çêkirin.',
     pcStreakDays: 'roj li pey hev',
+    wfBlocked: 'Ev nivîs peyvek dihewîne ku li vir nayê pejirandin. Ji kerema xwe wê biguherîne.',
     pcEditProfile: 'Profîlê biguherîne',
     pcChangeCover: 'Berge biguherîne',
     pcCoverLabel: 'Wêneyê berge',
@@ -837,6 +838,7 @@ const t = {
     pcShareImage: 'وەک وێنە هاوبەشی بکە',
     pcShareImageFail: 'نەتوانرا وێنە دروست بکرێت.',
     pcStreakDays: 'ڕۆژ لەسەر یەک',
+    wfBlocked: 'ئەم نووسینە وشەیەکی تێدایە کە لێرە ڕێگەپێنەدراوە. تکایە بیگۆڕە.',
     pcEditProfile: 'دەستکاریکردنی پڕۆفایل',
     pcChangeCover: 'گۆڕینی وێنەی بەرگ',
     pcCoverLabel: 'وێنەی بەرگ',
@@ -4104,6 +4106,16 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     return { body, handle };
   };
 
+  // blocked-words pre-check (see word_filter.sql); the database trigger is the real enforcement
+  const wordBlocked = async (txt: string) => {
+    try {
+      const r = await supabase.rpc('content_blocked', { p_text: txt });
+      return r.data === true;
+    } catch {
+      return false;
+    }
+  };
+
   const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if ((!content.trim() && !composerSong) || !user || content.length > MAX_POST_LENGTH) return;
@@ -4135,6 +4147,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       return;
     }
     if (posting) return;
+    if (await wordBlocked([trimmedContent, ...threadParts.map((tp) => tp.text)].join('\n'))) {
+      alert(dict.wfBlocked);
+      return;
+    }
     let cleanedImage = imageUrl.trim();
     setPosting(true);
     if (postImageFile) {
@@ -4354,6 +4370,10 @@ const handleRepost = async (post: any) => {
 
     if (!user) {
       setShowAuthModal(true);
+      return;
+    }
+    if (text && (await wordBlocked(text))) {
+      setToastMsg(dict.wfBlocked);
       return;
     }
     if (cFile) {

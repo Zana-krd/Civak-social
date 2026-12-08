@@ -1,0 +1,12 @@
+begin;
+drop trigger if exists wf_guard_posts on public.posts;
+drop trigger if exists wf_guard_comments on public.comments;
+drop function if exists public.wf_guard();
+drop function if exists public.content_blocked(text);
+drop function if exists public.wf_hit(text);
+drop function if exists public.wf_norm(text);
+drop function if exists public.admin_blocked_words();
+drop function if exists public.admin_add_blocked_word(text);
+drop function if exists public.admin_remove_blocked_word(text);
+drop table if exists public.blocked_words;
+commit;
