@@ -7436,16 +7436,6 @@ aria-label={dict.searchPlaceholder}
                     </button>
                     <button
                       type="button"
-                      onClick={() => { if (!composerQuote) setShowQuotePicker(true); }}
-                      disabled={Boolean(composerQuote)}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 disabled:opacity-60 transition ${composerQuote ? 'text-amber-400 border-amber-500/40' : ''}`}
-                      aria-label="Quote"
-                      title={dict.cpQuote}
-                    >
-                      <Repeat2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => setComposerMore((v) => !v)}
                       aria-expanded={composerMore}
                       aria-label={lang === 'so' ? 'زیاتر' : 'Zêdetir'}
@@ -7455,7 +7445,7 @@ aria-label={dict.searchPlaceholder}
                       <svg viewBox="0 0 24 24" className={`w-4 h-4 transition-transform duration-200 ${composerMore ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M6 9l6 6 6-6" />
                       </svg>
-                      {!composerMore && (composerPlace || composerPoll) && (
+                      {!composerMore && (composerPlace || composerPoll || composerQuote) && (
                         <span className="absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-gray-950" />
                       )}
                     </button>
@@ -7495,6 +7485,16 @@ aria-label={dict.searchPlaceholder}
                 </div>
                 {composerMore && (
                   <div className="flex flex-wrap items-center gap-2 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => { if (!composerQuote) setShowQuotePicker(true); }}
+                      disabled={Boolean(composerQuote)}
+                      className={`inline-flex items-center gap-1.5 px-3 h-8 rounded-full border bg-gray-950 text-xs font-semibold disabled:opacity-60 transition ${composerQuote ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
+                      aria-label="Quote"
+                    >
+                      <Repeat2 className="w-3.5 h-3.5" />
+                      <span>{dict.cpQuote}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setShowPlacePicker(true)}
