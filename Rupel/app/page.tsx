@@ -4987,10 +4987,10 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setVerInfo(authorBadge); }} className="inline-flex items-center gap-1 cursor-pointer">
                       <PcVerifiedIcon className="w-4 h-4" />
                       {authorBadge === 'official' && <span className="text-[10px] font-bold text-amber-400 border border-amber-400/50 rounded-full px-1.5 leading-4">{dict.officialChip}</span>}
-                      {isBot(handleNoAt) && <span className="text-[10px] font-bold text-sky-300 border border-sky-300/50 rounded-full px-1.5 leading-4">🤖 {dict.botChip}</span>}
                       {authorBadge === 'founder' && <PcFounderTag label={dict.founderTag} size="sm" />}
                     </span>
                   )}
+                  {isBot(handleNoAt) && <span className="text-[10px] font-bold text-sky-300 border border-sky-300/50 rounded-full px-1.5 leading-4">🤖 {dict.botChip}</span>}
                   {favoriteIds.length > 0 && favoriteIds.includes(modAuthorId(post)) && (
                     <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" aria-hidden="true" />
                   )}
