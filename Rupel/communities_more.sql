@@ -7,10 +7,6 @@ alter table public.communities drop constraint if exists communities_kind_check;
 alter table public.communities add constraint communities_kind_check check (kind in ('city', 'abroad', 'topic'));
 
 insert into public.communities (slug, name_ku, name_so, emoji, kind, sort) values
-  ('basur', 'Başûr', 'باشوور', '🧭', 'city', 1),
-  ('bakur', 'Bakur', 'باکوور', '🧭', 'city', 2),
-  ('rojava', 'Rojava', 'ڕۆژاوا', '🧭', 'city', 3),
-  ('rojhilat', 'Rojhilat', 'ڕۆژهەڵات', '🧭', 'city', 4),
   ('hewler', 'Hewlêr', 'هەولێر', '🏔️', 'city', 10),
   ('silemani', 'Silêmanî', 'سلێمانی', '🌄', 'city', 11),
   ('duhok', 'Duhok', 'دهۆک', '⛰️', 'city', 12),
