@@ -22,7 +22,10 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {
-        if ('focus' in c) return c.focus();
+        if ('focus' in c) {
+          // open the linked page (e.g. today's question) when it is not just the home page
+          return c.focus().then((w) => (w && 'navigate' in w && url !== '/' ? w.navigate(url) : w));
+        }
       }
       return self.clients.openWindow(url);
     })
