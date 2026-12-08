@@ -1,4 +1,4 @@
-// GET /api/cron-daily-push — call ONCE a day (cron-job.org, e.g. 15:00 UTC = 18:00 Erbil). Needs env CRON_SECRET as a Bearer token.
+// GET /api/cron-daily-push — call ONCE a day (Vercel Cron, 15:00 UTC = 18:00 Erbil). Needs env CRON_SECRET as a Bearer token.
 // Sends a device push ("question of the day") to everyone who turned on notifications and has not posted today.
 // ?dry=1 shows what would be sent, without sending and without logging the day.
 // Needs: NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, SUPABASE_SERVICE_ROLE_KEY and the table from push_daily.sql.
@@ -11,10 +11,6 @@ const TZ_OFFSET_H = 3;            // Erbil (UTC+3)
 const START_H = 16, END_H = 21;   // only send between 16:00 and 21:00 Erbil time
 
 const TITLE: Record<'ku' | 'so', string> = { ku: 'Pirsa Rojê', so: 'پرسیاری ڕۆژ' };
-const FALLBACK: Record<'ku' | 'so', string> = {
-  ku: 'Pirsa îro li benda te ye 🌿',
-  so: 'پرسیاری ئەمڕۆ چاوەڕێتە 🌿',
-};
 
 const clean = (t: string) =>
   String(t || '')
@@ -42,15 +38,6 @@ export async function GET(req: Request) {
   const dayStartUtc = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - TZ_OFFSET_H * 3600 * 1000).toISOString();
   if (!dry && (hour < START_H || hour >= END_H)) return Response.json({ ok: true, note: 'outside send hours' });
 
-  // one send per day
-  if (!dry) {
-    const lg = await admin.from('push_daily_log').insert({ day });
-    if (lg.error) {
-      if ((lg.error as any).code === '23505') return Response.json({ ok: true, note: 'already sent today' });
-      return Response.json({ error: `log: ${lg.error.message} (run push_daily.sql)` }, { status: 500 });
-    }
-  }
-
   // today's question per dialect: the latest post of the active "question" bot of that dialect (last 30 hours)
   const bots = await admin.from('bots').select('account_id, lang').eq('kind', 'question').eq('active', true);
   const q: Record<'ku' | 'so', { id: string; text: string } | null> = { ku: null, so: null };
@@ -64,12 +51,24 @@ export async function GET(req: Request) {
     if (row && text) q[lang] = { id: String(row.id), text: text.length > 110 ? text.slice(0, 107).trimEnd() + '…' : text };
   }
 
+  // no fresh question post (e.g. question bots paused) -> send nothing and do NOT log the day, so it retries once they are back
+  if (!dry && !q.ku && !q.so) return Response.json({ ok: true, note: 'no question post in the last 30h - nothing sent' });
+
+  // one send per day
+  if (!dry) {
+    const lg = await admin.from('push_daily_log').insert({ day });
+    if (lg.error) {
+      if ((lg.error as any).code === '23505') return Response.json({ ok: true, note: 'already sent today' });
+      return Response.json({ error: `log: ${lg.error.message} (run push_daily.sql)` }, { status: 500 });
+    }
+  }
+
   // people who already posted today do not need the reminder
   const posted = await admin.from('posts').select('user_id').gte('created_at', dayStartUtc).not('user_id', 'is', null);
   const skip = new Set<string>(((posted.data as any[]) || []).map((r) => String(r.user_id)));
 
   const subsRes = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth, lang, user_id');
-  const subs = (((subsRes.data as any[]) || []).filter((s) => !skip.has(String(s.user_id))));
+  const subs = (((subsRes.data as any[]) || []).filter((s) => !skip.has(String(s.user_id)) && q[s.lang === 'so' ? 'so' : 'ku']));
   if (dry) return Response.json({ dry: true, subscribers: (subsRes.data as any[])?.length || 0, wouldSend: subs.length, question: q });
 
   let sent = 0;
@@ -78,7 +77,8 @@ export async function GET(req: Request) {
     subs.map(async (s: any) => {
       const lang: 'ku' | 'so' = s.lang === 'so' ? 'so' : 'ku';
       const item = q[lang];
-      const payload = { title: TITLE[lang], body: item ? item.text : FALLBACK[lang], url: item ? `/?p=${item.id}` : '/', tag: 'daily-question' };
+      if (!item) return;
+      const payload = { title: TITLE[lang], body: item!.text, url: `/?p=${item!.id}`, tag: 'daily-question' };
       try {
         const status = await sendPush(s, payload, { publicKey: pub, privateKey: prv, subject: 'mailto:info@rupel.app' });
         if (status === 404 || status === 410) dead.push(s.id);
