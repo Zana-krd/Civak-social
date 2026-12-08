@@ -453,6 +453,7 @@ const t = {
     pcScriptNote: 'Veguhastina alfabeyê ye, ne werger e. Nêzîk e.',
     pcShareImage: 'Wekî wêne parve bike',
     pcShareImageFail: 'Wêne nehat çêkirin.',
+    pcStreakDays: 'roj li pey hev',
     pcEditProfile: 'Profîlê biguherîne',
     pcChangeCover: 'Berge biguherîne',
     pcCoverLabel: 'Wêneyê berge',
@@ -835,6 +836,7 @@ const t = {
     pcScriptNote: 'گۆڕینی ئەلفوبێیە، وەرگێڕان نییە. نزیکەیی دروستە.',
     pcShareImage: 'وەک وێنە هاوبەشی بکە',
     pcShareImageFail: 'نەتوانرا وێنە دروست بکرێت.',
+    pcStreakDays: 'ڕۆژ لەسەر یەک',
     pcEditProfile: 'دەستکاریکردنی پڕۆفایل',
     pcChangeCover: 'گۆڕینی وێنەی بەرگ',
     pcCoverLabel: 'وێنەی بەرگ',
@@ -1469,6 +1471,33 @@ const rsSnippet = (text: string, qn: string, max = 160): string => {
   }
   return (at > 0 ? '…' : '') + clean.slice(at, at + max) + (at + max < clean.length ? '…' : '');
 };
+
+// ---- Writing streak chip (consecutive days with a post), see writing_streak.sql ----------------
+const pcStreakCache = new Map<string, number>();
+function PcStreakChip({ userId, label }: { userId: string; label: string }) {
+  const [n, setN] = useState<number>(pcStreakCache.get(userId) ?? 0);
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    (async () => {
+      try {
+        const r = await supabase.rpc('user_streak', { p_user: userId });
+        const v = !r.error && typeof r.data === 'number' ? r.data : 0;
+        pcStreakCache.set(userId, v);
+        if (alive) setN(v);
+      } catch {}
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  if (n < 2) return null;
+  return (
+    <span className="inline-flex items-center gap-1 text-sm font-semibold text-amber-400" title={label}>
+      🔥 {n} {label}
+    </span>
+  );
+}
 
 // ---- Link preview card (any link) ---------------------------------------------------------------
 const pcPreviewCache = new Map<string, any>();
@@ -7902,6 +7931,7 @@ aria-label={dict.searchPlaceholder}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-400">
                       {pfLocation && <span>📍 {pfLocation}</span>}
                       {pfJoined && <span>📅 {pfJoined}</span>}
+                      {pfUserId && <PcStreakChip userId={pfUserId} label={dict.pcStreakDays} />}
                     </div>
                     <div className="flex items-center gap-5 pt-1 text-base">
                       <button type="button" onClick={() => setFollowModalType('followers')} className="hover:underline">
