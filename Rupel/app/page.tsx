@@ -696,6 +696,7 @@ const t = {
     stUsernameDone: 'Navê bikarhêner hat guhertin.',
     stUsernameChange: 'Biguherîne',
     stPassCur: 'Şîfreya heyî',
+    rcExpired: 'Lînka şîfreyê qediya an jî berê hatiye bikaranîn. Ji kerema xwe dîsa bixwaze (Şîfreyê ji bîr kir) û lînka nû di heman geroka ku tê de vedikî veke.',
     pwShow: 'Şîfreyê nîşan bide',
     pwHide: 'Şîfreyê veşêre',
     unRule: '3–20 tîp: a–z, 0–9, _ û .',
@@ -1096,6 +1097,7 @@ const t = {
     stUsernameDone: 'ناوی بەکارهێنەر گۆڕدرا.',
     stUsernameChange: 'بیگۆڕە',
     stPassCur: 'وشەی نهێنیی ئێستا',
+    rcExpired: 'بەستەری وشەی نهێنی بەسەرچووە یان پێشتر بەکارهێنراوە. تکایە دووبارە داوای بکە (وشەی نهێنیم بیرچووە) و بەستەری نوێ بکەرەوە.',
     pwShow: 'پیشاندانی وشەی نهێنی',
     pwHide: 'شاردنەوەی وشەی نهێنی',
     unRule: '٣–٢٠ پیت: a–z، 0–9، _ و .',
@@ -2312,6 +2314,23 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [dzBusy, setDzBusy] = useState(false);
   const [pwCur, setPwCur] = useState('');
   const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoveryPending, setRecoveryPending] = useState(false);
+  useEffect(() => {
+    try {
+      const h = window.location.hash || '';
+      if (!h.includes('type=recovery') && !h.includes('error_code=')) return;
+      const q = new URLSearchParams(h.replace(/^#/, ''));
+      if (q.get('error_code') || q.get('error')) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        setTimeout(() => { alert(dict.rcExpired); setIsRegisterMode(false); setShowAuthModal(true); }, 300);
+        return;
+      }
+      setRecoveryPending(true);
+      const t = setTimeout(() => setRecoveryPending(false), 8000);
+      return () => clearTimeout(t);
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [pwNew, setPwNew] = useState('');
   const [pwNew2, setPwNew2] = useState('');
   const [pwBusy, setPwBusy] = useState(false);
@@ -2465,7 +2484,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (_event === 'PASSWORD_RECOVERY') setRecoveryMode(true);
+      if (_event === 'PASSWORD_RECOVERY') { setRecoveryMode(true); setRecoveryPending(false); }
       setUser(session?.user ?? null);
       if (session?.user) {
         fetchProfile();
@@ -5884,7 +5903,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       dir={lang === 'so' ? 'rtl' : 'ltr'}
     >
       {/* Site closed to the public: "coming soon" + waitlist (signed-in users and valid invites pass) */}
-      {(!authReady || !siteCfgLoaded) && !user ? (
+      {(!authReady || !siteCfgLoaded || recoveryPending) && !user ? (
         <div style={{ position: 'fixed', inset: 0, zIndex: 45, background: '#F3F4F6' }} />
       ) : (
         authReady && !user && siteCfg.signups_open === false && !inviteCode && (
