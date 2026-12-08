@@ -700,6 +700,10 @@ const t = {
     stUsernameDone: 'Navê bikarhêner hat guhertin.',
     stUsernameChange: 'Biguherîne',
     stPassCur: 'Şîfreya heyî',
+    rcCodeTitle: 'Koda ji e-maila xwe binivîse',
+    rcCodeHint: 'Me kodek 6-hejmarî şand e-maila te. Wê li vir binivîse.',
+    rcCodeBtn: 'Bidomîne',
+    rcCodeBad: 'Kod şaş e an jî qediya. Ji nû ve bixwaze.',
     rcExpired: 'Lînka şîfreyê qediya an jî berê hatiye bikaranîn. Ji kerema xwe dîsa bixwaze (Şîfreyê ji bîr kir) û lînka nû di heman geroka ku tê de vedikî veke.',
     pwShow: 'Şîfreyê nîşan bide',
     pwHide: 'Şîfreyê veşêre',
@@ -1101,6 +1105,10 @@ const t = {
     stUsernameDone: 'ناوی بەکارهێنەر گۆڕدرا.',
     stUsernameChange: 'بیگۆڕە',
     stPassCur: 'وشەی نهێنیی ئێستا',
+    rcCodeTitle: 'کۆدی ئیمەیڵەکەت بنووسە',
+    rcCodeHint: 'کۆدێکی ٦ ژمارەییمان بۆ ئیمەیڵەکەت نارد. لێرە بینووسە.',
+    rcCodeBtn: 'بەردەوام بە',
+    rcCodeBad: 'کۆدەکە هەڵەیە یان بەسەرچووە. دووبارە داوای بکە.',
     rcExpired: 'بەستەری وشەی نهێنی بەسەرچووە یان پێشتر بەکارهێنراوە. تکایە دووبارە داوای بکە (وشەی نهێنیم بیرچووە) و بەستەری نوێ بکەرەوە.',
     pwShow: 'پیشاندانی وشەی نهێنی',
     pwHide: 'شاردنەوەی وشەی نهێنی',
@@ -2358,6 +2366,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   }, []);
   const [pwNew, setPwNew] = useState('');
   const [pwNew2, setPwNew2] = useState('');
+  const [codeEmail, setCodeEmail] = useState('');
+  const [codeVal, setCodeVal] = useState('');
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeBusy, setCodeBusy] = useState(false);
   const [pwBusy, setPwBusy] = useState(false);
   const [emOpen, setEmOpen] = useState(false);
   const [emNew, setEmNew] = useState('');
@@ -3885,6 +3897,25 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
     const { error } = await supabase.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
     setToastMsg(error ? dict.error + error.message : dict.stResetSent);
+    if (!error) {
+      setCodeEmail(e);
+      setCodeVal('');
+      setCodeOpen(true);
+    }
+  };
+  const verifyCode = async () => {
+    const token = codeVal.replace(/\D/g, '');
+    if (token.length < 6 || codeBusy) return;
+    setCodeBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email: codeEmail, token, type: 'recovery' });
+    setCodeBusy(false);
+    if (error) {
+      setToastMsg(dict.rcCodeBad);
+      return;
+    }
+    setCodeOpen(false);
+    setShowAuthModal(false);
+    setRecoveryMode(true);
   };
   const changeEmail = async () => {
     const next = emNew.trim().toLowerCase();
@@ -6820,6 +6851,41 @@ aria-label={dict.searchPlaceholder}
                 {dzBusy ? '...' : dzMode === 'delete' ? dict.stDeleteConfirm : dict.stHideConfirm}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {codeOpen && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[61]">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative space-y-3">
+            <button
+              type="button"
+              onClick={() => setCodeOpen(false)}
+              className="absolute top-4 end-4 text-gray-400 hover:text-white"
+              aria-label="close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-lg font-bold text-amber-400">{dict.rcCodeTitle}</h2>
+            <p className="text-xs text-gray-400">{dict.rcCodeHint}</p>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={codeVal}
+              onChange={(e) => setCodeVal(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              placeholder="123456"
+              className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-3 text-center text-xl tracking-[0.4em] text-white placeholder-gray-600 focus:outline-none focus:border-amber-500"
+              dir="ltr"
+            />
+            <button
+              type="button"
+              disabled={codeBusy || codeVal.length < 6}
+              onClick={verifyCode}
+              className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-gray-950 p-3 rounded-xl font-semibold text-sm transition"
+            >
+              {codeBusy ? '...' : dict.rcCodeBtn}
+            </button>
           </div>
         </div>
       )}
