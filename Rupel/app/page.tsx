@@ -459,7 +459,9 @@ const t = {
     comNav: 'Komele',
     comTitle: 'Komele',
     comHint: 'Beşdarî komeleyekê bibe, bi vê navê post binivîse û heval bibîne. Bitikîne ser komeleyê da ku postên wê bibînî.',
-    comKindCity: 'Bajar û welat',
+    comKindCity: 'Bajar û herêmên Kurdistanê',
+    comKindAbroad: 'Li derveyî Kurdistanê',
+    comSearch: 'Li komeleyê bigere…',
     comKindTopic: 'Mijar',
     comJoin: 'Beşdar bibe',
     comLeave: 'Derkeve',
@@ -852,7 +854,9 @@ const t = {
     comNav: 'کۆمەڵەکان',
     comTitle: 'کۆمەڵەکان',
     comHint: 'بەشداری کۆمەڵەیەک بکە، بە ناوی ئەو کۆمەڵەیەوە پۆست بنووسە و هاوڕێ بدۆزەرەوە. لەسەر کۆمەڵەکە دابگرە بۆ بینینی پۆستەکانی.',
-    comKindCity: 'شار و وڵات',
+    comKindCity: 'شار و ناوچەکانی کوردستان',
+    comKindAbroad: 'لە دەرەوەی کوردستان',
+    comSearch: 'بگەڕێ بۆ کۆمەڵە…',
     comKindTopic: 'بابەت',
     comJoin: 'بەشداربە',
     comLeave: 'دەرچوون',
@@ -1987,6 +1991,7 @@ useEffect(() => {
   // communities (curated hashtags people can join), see communities.sql
   const [showCommunities, setShowCommunities] = useState(false);
   const [communities, setCommunities] = useState<any[]>([]);
+  const [comQuery, setComQuery] = useState('');
   const loadCommunities = async () => {
     try {
       const r = await supabase.rpc('communities_list');
@@ -7390,7 +7395,7 @@ aria-label={dict.searchPlaceholder}
                 />
                 <div className="pt-3 mt-3 border-t border-gray-800">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                  <div className="flex flex-1 flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
                     <button
                       type="button"
                       onClick={() => postFileRef.current?.click()}
@@ -9255,13 +9260,24 @@ aria-label={dict.searchPlaceholder}
               </button>
             </div>
             <p className="text-xs text-gray-400">{dict.comHint}</p>
+            <input
+              type="text"
+              value={comQuery}
+              onChange={(e) => setComQuery(e.target.value)}
+              placeholder={dict.comSearch}
+              dir="auto"
+              className="w-full bg-gray-950 border border-gray-800 focus:border-amber-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder-gray-500 focus:outline-none"
+            />
             {communities.length === 0 && <p className="text-sm text-gray-400 py-6 text-center">…</p>}
-            {(['city', 'topic'] as const).map((kind) => {
-              const rows = communities.filter((c) => c.kind === kind);
+            {(['city', 'abroad', 'topic'] as const).map((kind) => {
+              const q = comQuery.trim().toLowerCase();
+              const rows = communities.filter(
+                (c) => c.kind === kind && (!q || String(c.name_ku).toLowerCase().includes(q) || String(c.name_so).includes(q) || String(c.slug).includes(q))
+              );
               if (!rows.length) return null;
               return (
                 <div key={kind} className="space-y-1.5">
-                  <h3 className="text-xs font-bold uppercase tracking-wide text-gray-400 pt-1">{kind === 'city' ? dict.comKindCity : dict.comKindTopic}</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-gray-400 pt-1">{kind === 'city' ? dict.comKindCity : kind === 'abroad' ? dict.comKindAbroad : dict.comKindTopic}</h3>
                   {rows.map((c) => (
                     <div key={c.slug} className="flex items-center gap-2 p-2.5 rounded-xl bg-gray-950 border border-gray-800">
                       <button type="button" onClick={() => openCommunity(c.slug)} className="flex items-center gap-3 min-w-0 flex-1 text-start">

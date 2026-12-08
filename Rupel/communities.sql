@@ -8,7 +8,7 @@ create table if not exists public.communities (
   name_ku text not null,
   name_so text not null,
   emoji text not null default '💬',
-  kind text not null default 'topic' check (kind in ('city', 'topic')),
+  kind text not null default 'topic' check (kind in ('city', 'abroad', 'topic')),
   sort int not null default 100,
   created_at timestamptz not null default now()
 );
