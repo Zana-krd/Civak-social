@@ -2319,6 +2319,14 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [pwCur, setPwCur] = useState('');
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [recoveryPending, setRecoveryPending] = useState(false);
+  const [rcDebug, setRcDebug] = useState<string[]>([]);
+  const dbg = (m: string) => setRcDebug((a) => (a.length ? [...a, m].slice(-8) : a));
+  useEffect(() => {
+    const keys = [...Array.from(new URLSearchParams(BOOT_HASH.replace(/^#/, '')).keys()), ...Array.from(new URLSearchParams(BOOT_SEARCH).keys())];
+    if (BOOT_HASH.includes('type=recovery') || BOOT_HASH.includes('error') || BOOT_SEARCH.includes('token_hash') || BOOT_SEARCH.includes('code=')) {
+      setRcDebug(['url keys: ' + (keys.join(', ') || '(none)')]);
+    }
+  }, []);
   // Email templates that link with ?token_hash=...&type=recovery (instead of the default #access_token=...)
   useEffect(() => {
     try {
@@ -2504,6 +2512,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setAuthReady(true);
+      dbg('getSession: ' + (session ? 'session found' : 'no session'));
       // The PASSWORD_RECOVERY event can fire before this component subscribes; fall back to the captured URL hash.
       if (session && BOOT_HASH.includes('type=recovery') && !BOOT_HASH.includes('error_code=')) {
         setRecoveryMode(true);
@@ -2514,6 +2523,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      dbg('auth event: ' + _event + ' / session: ' + (session ? 'yes' : 'no'));
       if (_event === 'PASSWORD_RECOVERY') { setRecoveryMode(true); setRecoveryPending(false); }
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -6824,6 +6834,13 @@ aria-label={dict.searchPlaceholder}
         </div>
       )}
 
+      {rcDebug.length > 0 && (
+        <div style={{ position: 'fixed', left: 8, right: 8, bottom: 8, zIndex: 200, background: '#111', color: '#fde68a', fontSize: 12, padding: 10, borderRadius: 12, direction: 'ltr', textAlign: 'left' }}>
+          {rcDebug.map((l, i) => <div key={i}>{l}</div>)}
+          <div>recoveryMode: {String(recoveryMode)} · user: {user ? 'yes' : 'no'}</div>
+          <button type="button" onClick={() => setRcDebug([])} style={{ marginTop: 6, color: '#fff', textDecoration: 'underline' }}>close</button>
+        </div>
+      )}
       {recoveryMode && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative space-y-3">
