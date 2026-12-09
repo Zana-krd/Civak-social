@@ -700,6 +700,14 @@ const t = {
     stUsernameDone: 'Navê bikarhêner hat guhertin.',
     stUsernameChange: 'Biguherîne',
     stPassCur: 'Şîfreya heyî',
+    cfTitle: 'E-Maila xwe piştrast bike',
+    cfBody: 'Hesabê te hat çêkirin. Me lînkek piştrastkirinê şand vir:',
+    cfNeed: 'Heta tu e-mailê piştrast nekî nikarî têkevî. Lînkê di e-mailê de bitikîne, paşê vegere vir û têkeve.',
+    cfSpam: 'E-Mail nehat? Peldanka Spam jî binêre.',
+    cfResend: 'Lînkê dîsa bişîne',
+    cfResent: 'Lînk dîsa hat şandin.',
+    cfClose: 'Baş e',
+    cfExists: 'Bi vê e-mailê hesabek heye. Têkeve an jî şîfreyê ji bîr kir bitikîne.',
     rcCodeTitle: 'Koda ji e-maila xwe binivîse',
     rcCodeHint: 'Me kodek 6-hejmarî şand e-maila te. Wê li vir binivîse.',
     rcCodeBtn: 'Bidomîne',
@@ -1105,6 +1113,14 @@ const t = {
     stUsernameDone: 'ناوی بەکارهێنەر گۆڕدرا.',
     stUsernameChange: 'بیگۆڕە',
     stPassCur: 'وشەی نهێنیی ئێستا',
+    cfTitle: 'ئیمەیڵەکەت پشتڕاست بکەرەوە',
+    cfBody: 'هەژمارەکەت دروست کرا. بەستەری پشتڕاستکردنەوەمان نارد بۆ:',
+    cfNeed: 'تا ئیمەیڵەکەت پشتڕاست نەکەیتەوە ناتوانیت بچیتە ژوورەوە. بەستەرەکە لە ئیمەیڵەکەدا بکەرەوە، پاشان بگەڕێوە و بچۆ ژوورەوە.',
+    cfSpam: 'ئیمەیڵەکە نەهات؟ بوخچەی Spam ـیش بپشکنە.',
+    cfResend: 'بەستەرەکە دووبارە بنێرە',
+    cfResent: 'بەستەرەکە دووبارە نێردرایەوە.',
+    cfClose: 'باشە',
+    cfExists: 'بەم ئیمەیڵە هەژمارێک هەیە. بچۆ ژوورەوە یان «وشەی نهێنیم بیرچووە» دابگرە.',
     rcCodeTitle: 'کۆدی ئیمەیڵەکەت بنووسە',
     rcCodeHint: 'کۆدێکی ٦ ژمارەییمان بۆ ئیمەیڵەکەت نارد. لێرە بینووسە.',
     rcCodeBtn: 'بەردەوام بە',
@@ -2369,6 +2385,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [codeEmail, setCodeEmail] = useState('');
   const [codeVal, setCodeVal] = useState('');
   const [codeOpen, setCodeOpen] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
+  const [confirmNote, setConfirmNote] = useState('');
   const [codeBusy, setCodeBusy] = useState(false);
   const [pwBusy, setPwBusy] = useState(false);
   const [emOpen, setEmOpen] = useState(false);
@@ -3831,6 +3849,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         email,
         password,
         options: {
+          emailRedirectTo: window.location.origin,
           data: {
             fullname: fullName.trim(),
             username: cleanUsername,
@@ -3843,6 +3862,26 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         alert(/database error|signup_closed/i.test(error.message) ? dict.signupsClosed : dict.error + error.message);
       } else {
         try { window.localStorage.removeItem('rupel_invite'); } catch {}
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          // Supabase hides "already registered" by returning a user without identities
+          setAuthLoading(false);
+          alert(dict.cfExists);
+          return;
+        }
+        if (!data.session) {
+          // Email confirmation is required: no session yet, so show a clear "check your email" screen
+          setConfirmEmail(email.trim());
+          setConfirmNote('');
+          setShowAuthModal(false);
+          setEmail('');
+          setPassword('');
+          setFullName('');
+          setUsername('');
+          setRegStep(1);
+          setRegInterests([]);
+          setAuthLoading(false);
+          return;
+        }
         if (data.user) {
           await supabase.from('profiles').upsert(
             {
@@ -3869,7 +3908,13 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         password,
       });
       if (error) {
-        alert(dict.error + error.message);
+        if (/not confirmed/i.test(error.message)) {
+          setConfirmEmail(email.trim());
+          setConfirmNote(dict.cfNeed);
+          setShowAuthModal(false);
+        } else {
+          alert(dict.error + error.message);
+        }
       } else {
         setShowAuthModal(false);
         setEmail('');
@@ -3916,6 +3961,11 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setCodeOpen(false);
     setShowAuthModal(false);
     setRecoveryMode(true);
+  };
+  const resendConfirm = async () => {
+    if (!confirmEmail) return;
+    const { error } = await supabase.auth.resend({ type: 'signup', email: confirmEmail, options: { emailRedirectTo: window.location.origin } });
+    setToastMsg(error ? dict.error + error.message : dict.cfResent);
   };
   const changeEmail = async () => {
     const next = emNew.trim().toLowerCase();
@@ -6851,6 +6901,33 @@ aria-label={dict.searchPlaceholder}
                 {dzBusy ? '...' : dzMode === 'delete' ? dict.stDeleteConfirm : dict.stHideConfirm}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {confirmEmail && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[62]">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-3 text-center">
+            <div className="mx-auto w-14 h-14 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-2xl">✉️</div>
+            <h2 className="text-lg font-bold text-amber-400">{dict.cfTitle}</h2>
+            <p className="text-sm text-gray-300">{dict.cfBody}</p>
+            <p className="text-sm font-semibold text-white break-all" dir="ltr">{confirmEmail}</p>
+            <p className="text-xs text-gray-300">{confirmNote || dict.cfNeed}</p>
+            <p className="text-[11px] text-gray-500">{dict.cfSpam}</p>
+            <button
+              type="button"
+              onClick={resendConfirm}
+              className="text-xs font-semibold text-amber-500 hover:underline"
+            >
+              {dict.cfResend}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setConfirmEmail(null); setIsRegisterMode(false); setShowAuthModal(true); }}
+              className="w-full bg-amber-500 hover:bg-amber-400 text-gray-950 p-3 rounded-xl font-semibold text-sm transition"
+            >
+              {dict.cfClose}
+            </button>
           </div>
         </div>
       )}
