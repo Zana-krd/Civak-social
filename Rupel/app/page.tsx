@@ -2160,6 +2160,17 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     () => Boolean(user?.id) && posts.some((p: any) => String(p.user_id || '') === String(user.id)),
     [posts, user?.id]
   );
+  // the member came back on another day (counted per calendar day, kept locally)
+  const [returning, setReturning] = useState(false);
+  useEffect(() => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const days: string[] = JSON.parse(localStorage.getItem('rupel_visit_days') || '[]');
+      if (!days.includes(today)) days.push(today);
+      localStorage.setItem('rupel_visit_days', JSON.stringify(days.slice(-5)));
+      setReturning(days.length >= 2);
+    } catch {}
+  }, []);
   const [onbHidden, setOnbHidden] = useState(false);
   useEffect(() => {
     try { setOnbHidden(localStorage.getItem('rupel_onb_hidden') === '1'); } catch {}
@@ -2174,7 +2185,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     } catch {}
   };
   useEffect(() => {
-    if (typeof window === 'undefined' || !user?.id || !hasPosted) return;
+    if (typeof window === 'undefined' || !user?.id || !(hasPosted || returning)) return;
     const ua = navigator.userAgent || '';
     const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
     const standalone = (navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -2194,7 +2205,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const k = kind;
     const timer = setTimeout(() => setPushBanner(k), 10000);
     return () => clearTimeout(timer);
-  }, [user?.id, pushState, hasPosted]);
+  }, [user?.id, pushState, hasPosted, returning]);
   const [siteCfg, setSiteCfg] = useState<{ maintenance?: any; signups_open?: boolean }>({});
   const [notices, setNotices] = useState<any[]>([]);
   const [ads, setAds] = useState<any[]>([]);
