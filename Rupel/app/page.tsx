@@ -652,8 +652,9 @@ const t = {
     pushBannerLater: 'Ne niha',
     onbTitle: 'Dest pê bike: 4 gav di Rûpelê de',
     onbS0: 'Wêne û navê xwe temam bike',
-    onbS1: 'Xwe bi postekê bide nasîn',
-    onbS1Btn: 'Binivîse',
+    onbS1: 'Silavekê bide: yekê bi dil bike, bersiv bide an xwe bide nasîn',
+    onbS1Btn: 'Xwe bide nasîn',
+    onbHello: 'Silav, ez nû me li Rûpelê 🌿',
     onbS2: 'Herî kêm 3 kesan bişopîne',
     onbS3: 'Agahdariyan çalak bike',
     onbS3Btn: 'Çalak bike',
@@ -1081,8 +1082,9 @@ const t = {
     pushBannerLater: 'ئێستا نا',
     onbTitle: 'دەستپێبکە: ٤ هەنگاو لە ڕووپەڵدا',
     onbS0: 'وێنە و ناوی خۆت تەواو بکە',
-    onbS1: 'خۆت بە پۆستێک بناسێنە',
-    onbS1Btn: 'بینووسە',
+    onbS1: 'سڵاو بکە: لایکێک بکە، وەڵام بدەرەوە یان خۆت بناسێنە',
+    onbS1Btn: 'خۆت بناسێنە',
+    onbHello: 'سڵاو، من نوێم لە ڕووپەڵ 🌿',
     onbS2: 'لانی کەم ٣ کەس بەدوابکەوە',
     onbS3: 'ئاگادارکردنەوە چالاک بکە',
     onbS3Btn: 'چالاک بکە',
@@ -8012,7 +8014,7 @@ aria-label={dict.searchPlaceholder}
               const standalone = (navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
               const iosNeedsInstall = isIOS && !standalone;
               const d0 = Boolean(profile?.avatar_url);
-              const d1 = hasPosted;
+              const d1 = hasPosted || likedPostIds.length > 0;
               const d2 = myFollowingHandles.length >= 3;
               const d3 = !iosNeedsInstall && (standalone || pushState === 'on' || pushState === 'unsupported' || pushState === 'denied');
               if (d0 && d1 && d2 && d3) return null;
@@ -8042,17 +8044,17 @@ aria-label={dict.searchPlaceholder}
                     )}
                   </div>
                   <div className="flex items-center gap-3">
+                    {mark(d2)}
+                    <span className={'flex-1 text-sm ' + (d2 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS2} ({Math.min(3, myFollowingHandles.length)}/3)</span>
+                  </div>
+                  <div className="flex items-center gap-3">
                     {mark(d1)}
                     <span className={'flex-1 text-sm ' + (d1 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS1}</span>
                     {!d1 && (
-                      <button type="button" className={btn} onClick={() => { postTextareaRef.current?.focus(); postTextareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }}>
+                      <button type="button" className={btn} onClick={() => { setContent((prev) => (prev.trim() ? prev : dict.onbHello)); postTextareaRef.current?.focus(); postTextareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }}>
                         {dict.onbS1Btn}
                       </button>
                     )}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {mark(d2)}
-                    <span className={'flex-1 text-sm ' + (d2 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS2} ({Math.min(3, myFollowingHandles.length)}/3)</span>
                   </div>
                   <div className="flex items-center gap-3">
                     {mark(d3)}
