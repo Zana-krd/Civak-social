@@ -650,7 +650,8 @@ const t = {
     appBannerTitle: 'Rûpelê wekî Application li ser Android dakêşîne: zûtir e û bêyî geroker dixebite.',
     appBannerYes: 'Dakêşe',
     pushBannerLater: 'Ne niha',
-    onbTitle: 'Dest pê bike: 3 gav di Rûpelê de',
+    onbTitle: 'Dest pê bike: 4 gav di Rûpelê de',
+    onbS0: 'Wêne û navê xwe temam bike',
     onbS1: 'Xwe bi postekê bide nasîn',
     onbS1Btn: 'Binivîse',
     onbS2: 'Herî kêm 3 kesan bişopîne',
@@ -1078,7 +1079,8 @@ const t = {
     appBannerTitle: 'ڕووپەڵ وەک Application بۆ ئەندرۆید دابگرە: خێراترە و بەبێ وێبگەڕ کار دەکات.',
     appBannerYes: 'دایبگرە',
     pushBannerLater: 'ئێستا نا',
-    onbTitle: 'دەستپێبکە: ٣ هەنگاو لە ڕووپەڵدا',
+    onbTitle: 'دەستپێبکە: ٤ هەنگاو لە ڕووپەڵدا',
+    onbS0: 'وێنە و ناوی خۆت تەواو بکە',
     onbS1: 'خۆت بە پۆستێک بناسێنە',
     onbS1Btn: 'بینووسە',
     onbS2: 'لانی کەم ٣ کەس بەدوابکەوە',
@@ -8009,10 +8011,11 @@ aria-label={dict.searchPlaceholder}
               const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
               const standalone = (navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
               const iosNeedsInstall = isIOS && !standalone;
+              const d0 = Boolean(profile?.avatar_url);
               const d1 = hasPosted;
               const d2 = myFollowingHandles.length >= 3;
               const d3 = !iosNeedsInstall && (standalone || pushState === 'on' || pushState === 'unsupported' || pushState === 'denied');
-              if (d1 && d2 && d3) return null;
+              if (d0 && d1 && d2 && d3) return null;
               const mark = (done: boolean) => (
                 <span className={'w-5 h-5 shrink-0 rounded-full border flex items-center justify-center text-[11px] ' + (done ? 'bg-emerald-500 border-emerald-500 text-gray-950' : 'border-gray-600 text-transparent')}>✓</span>
               );
@@ -8028,6 +8031,15 @@ aria-label={dict.searchPlaceholder}
                     >
                       {dict.onbHide}
                     </button>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {mark(d0)}
+                    <span className={'flex-1 text-sm ' + (d0 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS0}</span>
+                    {!d0 && (
+                      <button type="button" className={btn} onClick={() => { setViewedAuthor(null); setActiveSection('profile'); setIsEditingProfile(true); }}>
+                        {dict.editProfile}
+                      </button>
+                    )}
                   </div>
                   <div className="flex items-center gap-3">
                     {mark(d1)}
