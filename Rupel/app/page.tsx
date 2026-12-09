@@ -650,6 +650,14 @@ const t = {
     appBannerTitle: 'Rûpelê wekî Application li ser Android dakêşîne: zûtir e û bêyî geroker dixebite.',
     appBannerYes: 'Dakêşe',
     pushBannerLater: 'Ne niha',
+    onbTitle: 'Dest pê bike: 3 gav di Rûpelê de',
+    onbS1: 'Xwe bi postekê bide nasîn',
+    onbS1Btn: 'Binivîse',
+    onbS2: 'Herî kêm 3 kesan bişopîne',
+    onbS3: 'Agahdariyan çalak bike',
+    onbS3Btn: 'Çalak bike',
+    onbIos: 'Li ser iPhone: Safari → Share ⎙ → Add to Home Screen',
+    onbHide: 'Veşêre',
     iosHintTitle: 'Ji bo agahdariyan, Rûpelê wekî Application saz bike: Safari → Share ⎙ → Add to Home Screen',
     iosHintSteps: '',
     stPushBlocked: 'Hatiye astengkirin',
@@ -1063,6 +1071,14 @@ const t = {
     appBannerTitle: 'ڕووپەڵ وەک Application بۆ ئەندرۆید دابگرە: خێراترە و بەبێ وێبگەڕ کار دەکات.',
     appBannerYes: 'دایبگرە',
     pushBannerLater: 'ئێستا نا',
+    onbTitle: 'دەستپێبکە: ٣ هەنگاو لە ڕووپەڵدا',
+    onbS1: 'خۆت بە پۆستێک بناسێنە',
+    onbS1Btn: 'بینووسە',
+    onbS2: 'لانی کەم ٣ کەس بەدوابکەوە',
+    onbS3: 'ئاگادارکردنەوە چالاک بکە',
+    onbS3Btn: 'چالاک بکە',
+    onbIos: 'لە iPhone: Safari ← Share ⎙ ← Add to Home Screen',
+    onbHide: 'بیشارەوە',
     iosHintTitle: 'بۆ ئاگادارکردنەوە، ڕووپەڵ وەک Application دابمەزرێنە: Safari ← Share ⎙ ← Add to Home Screen',
     iosHintSteps: '',
     stPushBlocked: 'ڕێگەپێنەدراوە',
@@ -2139,6 +2155,26 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       .catch(() => {});
   }, [VAPID_PUB, user?.id]);
   const [pushBanner, setPushBanner] = useState<'none' | 'enable' | 'ios'>('none');
+  // the member has written at least one post: the right moment to ask for notifications / install
+  const hasPosted = useMemo(
+    () => Boolean(user?.id) && posts.some((p: any) => String(p.user_id || '') === String(user.id)),
+    [posts, user?.id]
+  );
+  // the member came back on another day (counted per calendar day, kept locally)
+  const [returning, setReturning] = useState(false);
+  useEffect(() => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const days: string[] = JSON.parse(localStorage.getItem('rupel_visit_days') || '[]');
+      if (!days.includes(today)) days.push(today);
+      localStorage.setItem('rupel_visit_days', JSON.stringify(days.slice(-5)));
+      setReturning(days.length >= 2);
+    } catch {}
+  }, []);
+  const [onbHidden, setOnbHidden] = useState(false);
+  useEffect(() => {
+    try { setOnbHidden(localStorage.getItem('rupel_onb_hidden') === '1'); } catch {}
+  }, []);
   const dismissPushBanner = (kind: 'enable' | 'ios') => {
     setPushBanner('none');
     try {
@@ -2149,7 +2185,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     } catch {}
   };
   useEffect(() => {
-    if (typeof window === 'undefined' || !user?.id) return;
+    if (typeof window === 'undefined' || !user?.id || !(hasPosted || returning)) return;
     const ua = navigator.userAgent || '';
     const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
     const standalone = (navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -2169,7 +2205,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const k = kind;
     const timer = setTimeout(() => setPushBanner(k), 10000);
     return () => clearTimeout(timer);
-  }, [user?.id, pushState]);
+  }, [user?.id, pushState, hasPosted, returning]);
   const [siteCfg, setSiteCfg] = useState<{ maintenance?: any; signups_open?: boolean }>({});
   const [notices, setNotices] = useState<any[]>([]);
   const [ads, setAds] = useState<any[]>([]);
@@ -7908,6 +7944,73 @@ aria-label={dict.searchPlaceholder}
                   >
                     <X className="w-4 h-4" />
                   </button>
+                </div>
+              );
+            })()}
+
+            {user && !onbHidden && !selectedTag && !searchQuery && (() => {
+              if (typeof window === 'undefined') return null;
+              const ua = navigator.userAgent || '';
+              const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+              const standalone = (navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+              const iosNeedsInstall = isIOS && !standalone;
+              const d1 = hasPosted;
+              const d2 = myFollowingHandles.length >= 3;
+              const d3 = !iosNeedsInstall && (standalone || pushState === 'on' || pushState === 'unsupported' || pushState === 'denied');
+              if (d1 && d2 && d3) return null;
+              const mark = (done: boolean) => (
+                <span className={'w-5 h-5 shrink-0 rounded-full border flex items-center justify-center text-[11px] ' + (done ? 'bg-emerald-500 border-emerald-500 text-gray-950' : 'border-gray-600 text-transparent')}>✓</span>
+              );
+              const btn = 'shrink-0 px-3 h-8 rounded-full bg-amber-500 text-gray-950 text-xs font-semibold hover:bg-amber-400 transition';
+              return (
+                <div className="mb-4 bg-gray-900/60 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-amber-400" dir="auto">{dict.onbTitle}</p>
+                    <button
+                      type="button"
+                      onClick={() => { setOnbHidden(true); try { localStorage.setItem('rupel_onb_hidden', '1'); } catch {} }}
+                      className="text-xs text-gray-500 hover:text-gray-300"
+                    >
+                      {dict.onbHide}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {mark(d1)}
+                    <span className={'flex-1 text-sm ' + (d1 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS1}</span>
+                    {!d1 && (
+                      <button type="button" className={btn} onClick={() => { postTextareaRef.current?.focus(); postTextareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }}>
+                        {dict.onbS1Btn}
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {mark(d2)}
+                    <span className={'flex-1 text-sm ' + (d2 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS2} ({Math.min(3, myFollowingHandles.length)}/3)</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {mark(d3)}
+                    <span className={'flex-1 text-sm ' + (d3 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">
+                      {iosNeedsInstall ? dict.onbIos : dict.onbS3}
+                    </span>
+                    {!d3 && !iosNeedsInstall && pushState === 'off' && (
+                      <button type="button" className={btn} onClick={() => togglePush(true)}>{dict.onbS3Btn}</button>
+                    )}
+                  </div>
+                  {!d2 && (
+                    <SuggestedUsersCard
+                      getTier={(id: string, h: string) => getTierInfo(id, h).tier}
+                      dict={dict}
+                      profiles={discoverProfiles}
+                      follows={follows}
+                      currentUserId={user.id}
+                      myHandle={myHandle}
+                      onFollow={(handle, id) => handleToggleFollow(handle, id)}
+                      onInvite={() => shareInvite(myHandle)}
+                      inviteLabel={dict.inviteFriends}
+                      onOpenProfile={(handle, name) => openHandleProfile(handle, name)}
+                      limit={SUGGESTED_LIMITS.feed}
+                    />
+                  )}
                 </div>
               );
             })()}
