@@ -1,0 +1,19 @@
+# Rûpel
+
+> Rûpel (https://rupel.app) is a Kurdish social network, tora civakî ya kurdî / تۆڕی کۆمەڵایەتیی کوردی. It works in both Kurmancî and Soranî, is based in Austria, and is for Kurds everywhere. Access is currently by waitlist and invitation; the minimum age is 14.
+
+## What Rûpel offers
+- Posts, replies, reposts and quotes in Kurmancî and Soranî
+- Communities by Kurdish city, country and topic (hashtag-based)
+- Voice posts and song sharing
+- Installable as a web app (PWA) on phone and desktop
+- Moderation tools: report, block and mute
+
+## Pages
+- [About Rûpel (Kurmancî · سۆرانی · English)](https://rupel.app/about)
+- [Help / FAQ](https://rupel.app/help)
+- [Privacy](https://rupel.app/privacy)
+- [Terms](https://rupel.app/terms)
+
+## Contact
+info@rupel.app
