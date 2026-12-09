@@ -650,14 +650,23 @@ const t = {
     appBannerTitle: 'Rûpelê wekî Application li ser Android dakêşîne: zûtir e û bêyî geroker dixebite.',
     appBannerYes: 'Dakêşe',
     pushBannerLater: 'Ne niha',
-    onbTitle: 'Dest pê bike: 3 gav di Rûpelê de',
-    onbS1: 'Xwe bi postekê bide nasîn',
-    onbS1Btn: 'Binivîse',
+    onbTitle: 'Dest pê bike: 4 gav di Rûpelê de',
+    onbS0: 'Wêne û navê xwe temam bike',
+    onbS1: 'Silavekê bide: yekê bi dil bike, bersiv bide an xwe bide nasîn',
+    onbS1Btn: 'Xwe bide nasîn',
+    onbHello: 'Silav, ez nû me li Rûpelê 🌿',
     onbS2: 'Herî kêm 3 kesan bişopîne',
     onbS3: 'Agahdariyan çalak bike',
     onbS3Btn: 'Çalak bike',
     onbIos: 'Li ser iPhone: Safari → Share ⎙ → Add to Home Screen',
     onbHide: 'Veşêre',
+    regAgree1: 'Ez',
+    regTermsLink: 'Şertan',
+    regAnd: 'û',
+    regPrivacyLink: 'Parastina Nehêniyê',
+    regAgree2: 'qebûl dikim û temenê min 14 sal an jortir e.',
+    regTermsReq: 'Ji bo berdewamiyê divê tu Şert û Parastina Nehêniyê qebûl bikî.',
+    regDigest: 'Dixwazim kurteya hefteyî bi E-Mail bistînim (bijarte; her gav dikarî betal bikî).',
     iosHintTitle: 'Ji bo agahdariyan, Rûpelê wekî Application saz bike: Safari → Share ⎙ → Add to Home Screen',
     iosHintSteps: '',
     stPushBlocked: 'Hatiye astengkirin',
@@ -1071,14 +1080,23 @@ const t = {
     appBannerTitle: 'ڕووپەڵ وەک Application بۆ ئەندرۆید دابگرە: خێراترە و بەبێ وێبگەڕ کار دەکات.',
     appBannerYes: 'دایبگرە',
     pushBannerLater: 'ئێستا نا',
-    onbTitle: 'دەستپێبکە: ٣ هەنگاو لە ڕووپەڵدا',
-    onbS1: 'خۆت بە پۆستێک بناسێنە',
-    onbS1Btn: 'بینووسە',
+    onbTitle: 'دەستپێبکە: ٤ هەنگاو لە ڕووپەڵدا',
+    onbS0: 'وێنە و ناوی خۆت تەواو بکە',
+    onbS1: 'سڵاو بکە: لایکێک بکە، وەڵام بدەرەوە یان خۆت بناسێنە',
+    onbS1Btn: 'خۆت بناسێنە',
+    onbHello: 'سڵاو، من نوێم لە ڕووپەڵ 🌿',
     onbS2: 'لانی کەم ٣ کەس بەدوابکەوە',
     onbS3: 'ئاگادارکردنەوە چالاک بکە',
     onbS3Btn: 'چالاک بکە',
     onbIos: 'لە iPhone: Safari ← Share ⎙ ← Add to Home Screen',
     onbHide: 'بیشارەوە',
+    regAgree1: 'ڕەزامەندم لەسەر',
+    regTermsLink: 'مەرجەکان',
+    regAnd: 'و',
+    regPrivacyLink: 'تایبەتمەندی',
+    regAgree2: '، و تەمەنم ١٤ ساڵ یان زیاترە.',
+    regTermsReq: 'بۆ بەردەوامبوون دەبێت ڕەزامەندی لەسەر مەرج و تایبەتمەندی بدەیت.',
+    regDigest: 'دەمەوێت پوختەی هەفتانە بە E-Mail وەربگرم (ئارەزوومەندانە؛ هەمیشە دەتوانم هەڵیبوەشێنمەوە).',
     iosHintTitle: 'بۆ ئاگادارکردنەوە، ڕووپەڵ وەک Application دابمەزرێنە: Safari ← Share ⎙ ← Add to Home Screen',
     iosHintSteps: '',
     stPushBlocked: 'ڕێگەپێنەدراوە',
@@ -1510,6 +1528,8 @@ const pcYouTubeId = (url: string): string => {
   }
 };
 
+// bump when the terms/privacy texts change materially
+const TERMS_VERSION = '2026-12';
 const pcIsImageUrl = (url: string): boolean => {
   try {
     return /\.(jpe?g|png|gif|webp|avif)$/i.test(new URL(url).pathname);
@@ -2370,6 +2390,19 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     return () => { live = false; clearTimeout(t); };
   }, [username]);
   const [regInterests, setRegInterests] = useState<string[]>([]);
+  const [regTerms, setRegTerms] = useState(false);
+  const [regDigest, setRegDigest] = useState(false);
+  const [digestOn, setDigestOn] = useState(false);
+  useEffect(() => {
+    if (!user?.id) { setDigestOn(false); return; }
+    supabase.from('user_consents').select('digest_optin').eq('user_id', user.id).maybeSingle()
+      .then(({ data }) => setDigestOn(Boolean((data as any)?.digest_optin)));
+  }, [user?.id]);
+  const toggleDigest = async (v: boolean) => {
+    setDigestOn(v);
+    const { error } = await supabase.rpc('set_digest_optin', { p_on: v });
+    if (error) setDigestOn(!v);
+  };
   const [dzMode, setDzMode] = useState<'none' | 'deactivate' | 'delete'>('none');
   const [dzDays, setDzDays] = useState<'7' | '30' | 'date'>('7');
   const [dzDate, setDzDate] = useState('');
@@ -3873,6 +3906,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     e.preventDefault();
     if (isRegisterMode && regStep === 1) {
       if (unState === 'taken') { alert(dict.unTaken); return; }
+      if (!regTerms) { alert(dict.regTermsReq); return; }
       setRegStep(2);
       return;
     }
@@ -3890,6 +3924,9 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
             fullname: fullName.trim(),
             username: cleanUsername,
             interests: pickedInterests,
+            terms_accepted: regTerms,
+            terms_version: TERMS_VERSION,
+            digest_optin: regDigest,
             ...(inviteCode ? { invite: inviteCode } : {}),
           },
         },
@@ -3915,6 +3952,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
           setUsername('');
           setRegStep(1);
           setRegInterests([]);
+          setRegTerms(false);
+          setRegDigest(false);
           setAuthLoading(false);
           return;
         }
@@ -3935,6 +3974,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         setUsername('');
         setRegStep(1);
         setRegInterests([]);
+        setRegTerms(false);
+        setRegDigest(false);
         setInviteModalHandle(cleanUsername);
         setShowInviteModal(true);
       }
@@ -7238,6 +7279,24 @@ aria-label={dict.searchPlaceholder}
                   {dict.stForgot}
                 </button>
               )}
+              {isRegisterMode && regStep === 1 && (
+                <div className="space-y-2">
+                  <label className="flex items-start gap-2 text-xs text-gray-300 cursor-pointer" dir="auto">
+                    <input type="checkbox" checked={regTerms} onChange={(e) => setRegTerms(e.target.checked)} className="mt-0.5 accent-amber-500" />
+                    <span>
+                      {dict.regAgree1}{' '}
+                      <a href="/terms" target="_blank" rel="noreferrer" className="text-amber-400 underline">{dict.regTermsLink}</a>{' '}
+                      {dict.regAnd}{' '}
+                      <a href="/privacy" target="_blank" rel="noreferrer" className="text-amber-400 underline">{dict.regPrivacyLink}</a>{' '}
+                      {dict.regAgree2}
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2 text-xs text-gray-400 cursor-pointer" dir="auto">
+                    <input type="checkbox" checked={regDigest} onChange={(e) => setRegDigest(e.target.checked)} className="mt-0.5 accent-amber-500" />
+                    <span>{dict.regDigest}</span>
+                  </label>
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={authLoading}
@@ -7954,10 +8013,11 @@ aria-label={dict.searchPlaceholder}
               const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
               const standalone = (navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
               const iosNeedsInstall = isIOS && !standalone;
-              const d1 = hasPosted;
+              const d0 = Boolean(profile?.avatar_url);
+              const d1 = hasPosted || likedPostIds.length > 0;
               const d2 = myFollowingHandles.length >= 3;
               const d3 = !iosNeedsInstall && (standalone || pushState === 'on' || pushState === 'unsupported' || pushState === 'denied');
-              if (d1 && d2 && d3) return null;
+              if (d0 && d1 && d2 && d3) return null;
               const mark = (done: boolean) => (
                 <span className={'w-5 h-5 shrink-0 rounded-full border flex items-center justify-center text-[11px] ' + (done ? 'bg-emerald-500 border-emerald-500 text-gray-950' : 'border-gray-600 text-transparent')}>✓</span>
               );
@@ -7975,17 +8035,26 @@ aria-label={dict.searchPlaceholder}
                     </button>
                   </div>
                   <div className="flex items-center gap-3">
-                    {mark(d1)}
-                    <span className={'flex-1 text-sm ' + (d1 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS1}</span>
-                    {!d1 && (
-                      <button type="button" className={btn} onClick={() => { postTextareaRef.current?.focus(); postTextareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }}>
-                        {dict.onbS1Btn}
+                    {mark(d0)}
+                    <span className={'flex-1 text-sm ' + (d0 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS0}</span>
+                    {!d0 && (
+                      <button type="button" className={btn} onClick={() => { setViewedAuthor(null); setActiveSection('profile'); setIsEditingProfile(true); }}>
+                        {dict.editProfile}
                       </button>
                     )}
                   </div>
                   <div className="flex items-center gap-3">
                     {mark(d2)}
                     <span className={'flex-1 text-sm ' + (d2 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS2} ({Math.min(3, myFollowingHandles.length)}/3)</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {mark(d1)}
+                    <span className={'flex-1 text-sm ' + (d1 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS1}</span>
+                    {!d1 && (
+                      <button type="button" className={btn} onClick={() => { setContent((prev) => (prev.trim() ? prev : dict.onbHello)); postTextareaRef.current?.focus(); postTextareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }}>
+                        {dict.onbS1Btn}
+                      </button>
+                    )}
                   </div>
                   <div className="flex items-center gap-3">
                     {mark(d3)}
@@ -9376,6 +9445,9 @@ aria-label={dict.searchPlaceholder}
                       ) : (
                         <PcToggle on={pushState === 'on'} onChange={(v) => togglePush(v)} label={dict.stNPush} />
                       )
+                    ))}
+                    {row('digest', dict.regDigest, null, (
+                      <PcToggle on={digestOn} onChange={(v) => toggleDigest(v)} label={dict.regDigest} />
                     ))}
                   </div>
                 </>
