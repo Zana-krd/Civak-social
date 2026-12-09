@@ -7,7 +7,7 @@ import SuggestedUsersCard from './SuggestedUsersCard';
 import ComingSoon from './ComingSoon';
 import { convertScript, hasArabicScript } from '../lib/kurdishScript';
 import { VoiceCard, VoiceRecorderPanel, MicIcon, voiceOf, voiceToken, voiceT, type Recorded } from './VoiceParts';
-import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
+import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, mediaTokensOf, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
 import {
   Heart,
   Send,
@@ -4305,7 +4305,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       .replace(/[❝❞“”]/g, '')
       .replace(/@[A-Za-z0-9_.-]+\s*$/, '')
       .trim();
-    if (body.length > 200) body = body.slice(0, 200).replace(/\s+\S*$/, '') + '…';
+    if (body.length > 300) body = body.slice(0, 300).replace(/\s+\S*$/, '') + '…';
     const handle = String(
       parsed?.quotedHandle || post?.author_handle || (post?.author ? `@${post.author}` : '')
     )
@@ -4335,12 +4335,17 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (composerQuote) {
       const q = quotePartsOf(composerQuote);
       trimmedContent = `${trimmedContent} ❝${q.body}${q.handle ? ` @${q.handle}` : ''} ❞`.trim();
-      if (trimmedContent.length > MAX_POST_LENGTH) {
-        alert(dict.error + `${trimmedContent.length}/${MAX_POST_LENGTH}`);
+      if (trimmedContent.length > MAX_POST_LENGTH + 340) {
+        alert(dict.error + `${trimmedContent.length}/${MAX_POST_LENGTH + 340}`);
         return;
       }
     }
     if (composerSong) trimmedContent = (trimmedContent + '\n' + songToken(makeRef(composerSong.src, composerSong.id, composerSong.s, composerSong.e))).trim();
+    if (composerQuote && !composerSong && !composerVoice) {
+      // keep the quoted post's song / voice
+      const qm = mediaTokensOf(String(composerQuote.content_ku || composerQuote.content || ''));
+      if (qm.length) trimmedContent = (trimmedContent + '\n' + qm[0]).trim();
+    }
     let pollPayload: any = null;
     if (composerPoll) {
       const opts = composerPoll.options.map((o) => o.trim()).filter(Boolean);
@@ -4396,6 +4401,11 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         alert((dict.error || 'Error: ') + (err?.message || String(err)));
         return;
       }
+    }
+    if (composerQuote && !postImageFile && !imageUrl.trim() && composerQuote.image_url) {
+      // keep the quoted post's image(s)
+      cleanedImage = composerQuote.image_url;
+      if (Array.isArray(composerQuote.image_urls)) extraUrls.push(...composerQuote.image_urls.slice(1, 4));
     }
     const threadId: string | null =
       threadParts.length > 0
@@ -4527,9 +4537,12 @@ const handleRepost = async (post: any) => {
     const originalBody = stripSong(post.content_ku || post.content || '');
     const originalHandle =
       post.author_handle || (post.author ? `@${post.author}` : '');
-    const repostedText = originalHandle ? `${originalBody}\n\n🔁 ${originalHandle}` : originalBody;
+    const mediaToks = mediaTokensOf(String(post.content_ku || post.content || ''));
+    const repostedText =
+      (originalHandle ? `${originalBody}\n\n🔁 ${originalHandle}` : originalBody) + (mediaToks.length ? '\n' + mediaToks.join('\n') : '');
 
-    if (repostedText.length > MAX_POST_LENGTH) {
+    // the length limit is for what a person types; a repost may carry a full-length original
+    if (repostedText.length > MAX_POST_LENGTH * 3) {
       alert(dict.error + 'Post is too long to repost.');
       return;
     }
@@ -4546,6 +4559,8 @@ const handleRepost = async (post: any) => {
         content_ku: repostedText,
         category: 'Giştî',
         likes: 0,
+        ...(post.image_url ? { image_url: post.image_url } : {}),
+        ...(post.image_url && Array.isArray(post.image_urls) && post.image_urls.length > 1 ? { image_urls: post.image_urls.slice(0, 4) } : {}),
       },
     ]);
 
@@ -10214,13 +10229,16 @@ aria-label={dict.searchPlaceholder}
                   const composed = rawQ
                     ? `${commentText} ❝${bodyQ}${handleQ ? ` @${handleQ}` : ""} ❞`.trim()
                     : commentText;
-                  if (composed.length > MAX_POST_LENGTH) return;
+                  if (composed.length > MAX_POST_LENGTH + 340) return;
+                  const qMedia = mediaTokensOf(String(tp?.content_ku || tp?.content || ''));
                       const authorName = String((typeof profile !== "undefined" && (profile?.full_name || profile?.name || profile?.display_name || profile?.username)) || (typeof user !== "undefined" && (user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.username || user?.email?.split("@")[0])) || "Zana").trim();
                       const authorHandle = String((typeof profile !== "undefined" && (profile?.handle || profile?.username)) || (typeof user !== "undefined" && (user?.user_metadata?.handle || user?.user_metadata?.username || user?.email?.split("@")[0])) || "").replace(/^@/, "").trim();
                       const payload: any = {
-                        content_ku: composed,
+                        content_ku: qMedia.length ? `${composed}\n${qMedia[0]}` : composed,
                         author_name: authorName || "Zana",
                       };
+                      if (tp?.image_url) payload.image_url = tp.image_url;
+                      if (tp?.image_url && Array.isArray(tp?.image_urls) && tp.image_urls.length > 1) payload.image_urls = tp.image_urls.slice(0, 4);
                       if (authorHandle) payload.author_handle = '@' + authorHandle.toLowerCase().replace(/\s+/g, '');
                       if (typeof user !== "undefined" && user?.id) payload.user_id = user.id;
                   const { error } = await supabase.from("posts").insert([payload]);

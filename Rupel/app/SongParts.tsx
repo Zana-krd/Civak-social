@@ -33,6 +33,14 @@ export const SONG_REF_RE = new RegExp('^(?:' + REF_BODY + '|\\d{1,12}(?::\\d{1,2
 export const songIdOf = (s: string): string => (String(s || '').match(SONG_RE) || [])[1] || '';
 const VOICE_RE_G = /\n?\[\[voice:[A-Za-z0-9_\-/.]{5,120}:\d{1,3}\]\]/g;
 export const stripSong = (s: string): string => String(s || '').replace(SONG_RE_G, '').replace(VOICE_RE_G, '').trimEnd();
+// song + voice tokens found in a post's raw content (kept when the post is reposted or quoted)
+export const mediaTokensOf = (s: string): string[] => {
+  const t = String(s || '');
+  const out: string[] = [];
+  for (const m of t.matchAll(new RegExp(SONG_RE_G.source, 'g'))) out.push(m[0].trim());
+  for (const m of t.matchAll(new RegExp(VOICE_RE_G.source, 'g'))) out.push(m[0].trim());
+  return out.slice(0, 2);
+};
 export const songToken = (ref: number | string): string => `[[song:${ref}]]`;
 export const parseRef = (ref: string): { src: SongSrc; id: string; s: number; e: number } => {
   const m = String(ref).match(/^(?:(dz|it|yt):)?([A-Za-z0-9_-]{1,12})(?::(\d{1,2})-(\d{1,2}))?$/);
