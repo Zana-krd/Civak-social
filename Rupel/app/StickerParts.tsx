@@ -1,6 +1,6 @@
 'use client';
 import { Fragment, useState, type ReactNode } from 'react';
-import { STICKER_PACKS, splitStickers, stickerUrl, stickerCaption } from '../lib/stickers';
+import { STICKER_PACKS, splitStickers, stickerUrl, stickerCaption, stickerTokensOf } from '../lib/stickers';
 
 type Lang = 'ku' | 'so';
 const T = {
