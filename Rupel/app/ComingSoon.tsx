@@ -18,7 +18,7 @@ const T: Record<Lang, Record<string, string>> = {
     register: 'Tomar bibe',
     waiting: 'Hîn di rêzê de yî.',
     none: 'Ev E-Mail di rêzê de nîne.',
-    login: 'Hesabê te heye? Têkeve',
+    login: 'Hesabê te heye? Têkeviyê',
     doneTitle: 'Daxwaza te hat tomarkirin',
     doneText: 'Gava derî ji te re vebe, em ê E-Mailekê bişînin vir:',
     spam: 'E-Maila me dikare bikeve peldanka Spam: li wê jî binêre.',
