@@ -134,7 +134,13 @@ export default function ComingSoon({
     setBusy(false);
     if (r.error) return say(t.err, 'bad');
     if (r.data === 'ok') { rememberJoined(email); return say(''); }
-    if (r.data === 'already') { rememberJoined(email); return say(''); }
+    if (r.data === 'already') {
+      // the address is already on the list: if it was accepted, go straight to sign-up instead of the "you are on the list" screen
+      const st = await supabase.rpc('waitlist_status', { p_email: email });
+      if (!st.error && st.data === 'accepted') { say(t.accepted, 'ok', true); onRegister(email.trim().toLowerCase()); return; }
+      rememberJoined(email);
+      return say('');
+    }
     return say(t.bad, 'bad');
   };
 
