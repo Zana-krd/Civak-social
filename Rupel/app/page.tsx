@@ -655,6 +655,17 @@ const t = {
     onbS1: 'Silavekê bide: yekê bi dil bike, bersiv bide an xwe bide nasîn',
     onbS1Btn: 'Xwe bide nasîn',
     onbHello: 'Silav, ez nû me li Rûpelê 🌿',
+    wzProfileTitle: 'Profîla xwe saz bike',
+    wzProfileSub: 'Wêne û nav alîkar in ku kesên din te nas bikin.',
+    wzPhoto: 'Wêne hilbijêre',
+    wzFollowTitle: 'Kesan bişopîne',
+    wzFollowSub: 'Herî kêm 3 kesan hilbijêre ku rûpela te tijî bibe.',
+    wzPostTitle: 'Silavekê bide',
+    wzPostSub: 'Bijarte ye. Tu dikarî nivîsê biguherînî.',
+    wzPostBtn: 'Biweşîne',
+    wzNotifTitle: 'Agahdarî',
+    wzNotifSub: 'Bizanibe gava kesek bersiv dide an te dişopîne.',
+    wzDone: 'Biqede',
     onbS2: 'Herî kêm 3 kesan bişopîne',
     onbS3: 'Agahdariyan çalak bike',
     onbS3Btn: 'Çalak bike',
@@ -1085,6 +1096,17 @@ const t = {
     onbS1: 'سڵاو بکە: لایکێک بکە، وەڵام بدەرەوە یان خۆت بناسێنە',
     onbS1Btn: 'خۆت بناسێنە',
     onbHello: 'سڵاو، من نوێم لە ڕووپەڵ 🌿',
+    wzProfileTitle: 'پڕۆفایلەکەت ڕێکبخە',
+    wzProfileSub: 'وێنە و ناو یارمەتی خەڵک دەدات تۆ بناسنەوە.',
+    wzPhoto: 'وێنە هەڵبژێرە',
+    wzFollowTitle: 'کەسان بەدوابکەوە',
+    wzFollowSub: 'لانی کەم ٣ کەس هەڵبژێرە تا لاپەڕەکەت پڕ ببێت.',
+    wzPostTitle: 'سڵاوێک بکە',
+    wzPostSub: 'ئارەزوومەندانەیە. دەتوانیت دەقەکە بگۆڕیت.',
+    wzPostBtn: 'بڵاوی بکەرەوە',
+    wzNotifTitle: 'ئاگادارکردنەوە',
+    wzNotifSub: 'بزانە کاتێک کەسێک وەڵام دەداتەوە یان شوێنت دەکەوێت.',
+    wzDone: 'تەواو',
     onbS2: 'لانی کەم ٣ کەس بەدوابکەوە',
     onbS3: 'ئاگادارکردنەوە چالاک بکە',
     onbS3Btn: 'چالاک بکە',
@@ -2191,10 +2213,6 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setReturning(days.length >= 2);
     } catch {}
   }, []);
-  const [onbHidden, setOnbHidden] = useState(false);
-  useEffect(() => {
-    try { setOnbHidden(localStorage.getItem('rupel_onb_hidden') === '1'); } catch {}
-  }, []);
   const dismissPushBanner = (kind: 'enable' | 'ios') => {
     setPushBanner('none');
     try {
@@ -2489,6 +2507,29 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [editingPostContent, setEditingPostContent] = useState('');
 
   const [profile, setProfile] = useState<any>(null);
+  // ---- welcome wizard: full-screen steps for new members (profile -> follow -> hello post -> notifications) ----
+  const [wizOpen, setWizOpen] = useState(false);
+  const [wizStep, setWizStep] = useState(0);
+  const [wizName, setWizName] = useState('');
+  const [wizBusy, setWizBusy] = useState(false);
+  const wizFileRef = useRef<HTMLInputElement | null>(null);
+  const wizDoneKey = user?.id ? 'rupel_wiz_done_' + user.id : '';
+  const closeWizard = () => {
+    setWizOpen(false);
+    try { if (wizDoneKey) localStorage.setItem(wizDoneKey, '1'); } catch {}
+  };
+  useEffect(() => {
+    if (!user?.id || !profile?.id || wizOpen) return;
+    try {
+      if (localStorage.getItem(wizDoneKey)) return;
+    } catch { return; }
+    const created = Date.parse(String(user.created_at || ''));
+    if (!created || Date.now() - created > 30 * 24 * 3600 * 1000) return; // only for recent members
+    setWizName(String(profile.full_name || ''));
+    setWizStep(0);
+    setWizOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, profile?.id]);
   const [allProfiles, setAllProfiles] = useState<any[]>([]);
   const visibleProfiles = useMemo(
     () => allProfiles.filter((p: any) => !blockedIds.includes(String(p.id)) && !blockedMeIds.includes(String(p.id))),
@@ -8007,83 +8048,6 @@ aria-label={dict.searchPlaceholder}
               );
             })()}
 
-            {user && !onbHidden && !selectedTag && !searchQuery && (() => {
-              if (typeof window === 'undefined') return null;
-              const ua = navigator.userAgent || '';
-              const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
-              const standalone = (navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-              const iosNeedsInstall = isIOS && !standalone;
-              const d0 = Boolean(profile?.avatar_url);
-              const d1 = hasPosted || likedPostIds.length > 0;
-              const d2 = myFollowingHandles.length >= 3;
-              const d3 = !iosNeedsInstall && (standalone || pushState === 'on' || pushState === 'unsupported' || pushState === 'denied');
-              if (d0 && d1 && d2 && d3) return null;
-              const mark = (done: boolean) => (
-                <span className={'w-5 h-5 shrink-0 rounded-full border flex items-center justify-center text-[11px] ' + (done ? 'bg-emerald-500 border-emerald-500 text-gray-950' : 'border-gray-600 text-transparent')}>✓</span>
-              );
-              const btn = 'shrink-0 px-3 h-8 rounded-full bg-amber-500 text-gray-950 text-xs font-semibold hover:bg-amber-400 transition';
-              return (
-                <div className="mb-4 bg-gray-900/60 border border-amber-500/30 rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-amber-400" dir="auto">{dict.onbTitle}</p>
-                    <button
-                      type="button"
-                      onClick={() => { setOnbHidden(true); try { localStorage.setItem('rupel_onb_hidden', '1'); } catch {} }}
-                      className="text-xs text-gray-500 hover:text-gray-300"
-                    >
-                      {dict.onbHide}
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {mark(d0)}
-                    <span className={'flex-1 text-sm ' + (d0 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS0}</span>
-                    {!d0 && (
-                      <button type="button" className={btn} onClick={() => { setViewedAuthor(null); setActiveSection('profile'); setIsEditingProfile(true); }}>
-                        {dict.editProfile}
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {mark(d2)}
-                    <span className={'flex-1 text-sm ' + (d2 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS2} ({Math.min(3, myFollowingHandles.length)}/3)</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {mark(d1)}
-                    <span className={'flex-1 text-sm ' + (d1 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">{dict.onbS1}</span>
-                    {!d1 && (
-                      <button type="button" className={btn} onClick={() => { setContent((prev) => (prev.trim() ? prev : dict.onbHello)); postTextareaRef.current?.focus(); postTextareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }}>
-                        {dict.onbS1Btn}
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {mark(d3)}
-                    <span className={'flex-1 text-sm ' + (d3 ? 'text-gray-500 line-through' : 'text-gray-200')} dir="auto">
-                      {iosNeedsInstall ? dict.onbIos : dict.onbS3}
-                    </span>
-                    {!d3 && !iosNeedsInstall && pushState === 'off' && (
-                      <button type="button" className={btn} onClick={() => togglePush(true)}>{dict.onbS3Btn}</button>
-                    )}
-                  </div>
-                  {!d2 && (
-                    <SuggestedUsersCard
-                      getTier={(id: string, h: string) => getTierInfo(id, h).tier}
-                      dict={dict}
-                      profiles={discoverProfiles}
-                      follows={follows}
-                      currentUserId={user.id}
-                      myHandle={myHandle}
-                      onFollow={(handle, id) => handleToggleFollow(handle, id)}
-                      onInvite={() => shareInvite(myHandle)}
-                      inviteLabel={dict.inviteFriends}
-                      onOpenProfile={(handle, name) => openHandleProfile(handle, name)}
-                      limit={SUGGESTED_LIMITS.feed}
-                    />
-                  )}
-                </div>
-              );
-            })()}
-
             {filteredPosts.length === 0 ? (
               <div className="bg-gray-900/50 border border-gray-800 rounded-2xl p-8 text-center text-sm text-gray-400">
                 {selectedTag || searchQuery
@@ -10071,6 +10035,173 @@ aria-label={dict.searchPlaceholder}
           }}
         />
       )}
+
+      {/* Welcome wizard (new members): one full-screen step at a time, every step can be skipped */}
+      {wizOpen && user && (() => {
+        const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+        const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
+        const standalone = typeof window !== 'undefined' && ((navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches);
+        const iosNeedsInstall = isIOS && !standalone;
+        const total = 4;
+        const prim = 'flex-1 h-12 rounded-full bg-amber-500 text-gray-950 text-sm font-bold hover:bg-amber-400 transition disabled:opacity-50';
+        const ghost = 'h-12 px-5 rounded-full bg-gray-800 text-gray-200 text-sm font-semibold hover:bg-gray-700 transition';
+        const next = async () => {
+          if (wizStep === 0) {
+            setWizBusy(true);
+            const patch: Record<string, any> = { id: user.id };
+            if (wizName.trim()) patch.full_name = wizName.trim();
+            if (avatarUrl) patch.avatar_url = avatarUrl;
+            if (Object.keys(patch).length > 1) {
+              await supabase.from('profiles').upsert(patch, { onConflict: 'id' });
+              await fetchProfile();
+            }
+            setWizBusy(false);
+          }
+          if (wizStep >= total - 1) { closeWizard(); return; }
+          setWizStep((x) => x + 1);
+        };
+        const publish = async () => {
+          if (!content.trim()) { setWizStep((x) => x + 1); return; }
+          setWizBusy(true);
+          await handlePost({ preventDefault() {} } as any);
+          setWizBusy(false);
+          setWizStep((x) => x + 1);
+        };
+        return (
+          <div className="fixed inset-0 z-[65] bg-gray-950 flex flex-col" dir={lang === 'so' ? 'rtl' : 'ltr'}>
+            <div className="px-4 pt-4 pb-3 flex items-center justify-between max-w-lg w-full mx-auto">
+              <div className="flex items-center gap-1.5">
+                {Array.from({ length: total }).map((_, i) => (
+                  <span key={i} className={'h-1.5 rounded-full transition-all ' + (i === wizStep ? 'w-6 bg-amber-500' : i < wizStep ? 'w-3 bg-amber-500/60' : 'w-3 bg-gray-700')} />
+                ))}
+              </div>
+              <button type="button" onClick={closeWizard} aria-label="close" className="text-gray-400 hover:text-gray-200 p-1">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 pb-4 max-w-lg w-full mx-auto">
+              {wizStep === 0 && (
+                <div className="space-y-5">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-amber-400" dir="auto">{dict.wzProfileTitle}</h2>
+                    <p className="text-sm text-gray-400 mt-1" dir="auto">{dict.wzProfileSub}</p>
+                  </div>
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="w-28 h-28 rounded-full overflow-hidden bg-gray-800 border border-gray-700 flex items-center justify-center text-3xl font-bold text-gray-400">
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <span>{String(wizName || getUsername(user) || 'U').charAt(0).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <input
+                      ref={wizFileRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        if (f) setCropRequest({ file: f, kind: 'avatar' });
+                      }}
+                    />
+                    <button type="button" disabled={uploadingAvatar} onClick={() => wizFileRef.current?.click()} className="px-5 h-10 rounded-full border border-amber-500/60 text-amber-400 text-sm font-semibold hover:bg-amber-500/10 transition disabled:opacity-50">
+                      {uploadingAvatar ? '...' : dict.wzPhoto}
+                    </button>
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-400 mb-1">{dict.fullNameLabel}</label>
+                    <input
+                      type="text"
+                      value={wizName}
+                      onChange={(e) => setWizName(e.target.value)}
+                      maxLength={50}
+                      className="w-full bg-gray-900 border border-gray-800 p-3 rounded-xl text-white text-sm focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+              )}
+              {wizStep === 1 && (
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-amber-400" dir="auto">{dict.wzFollowTitle} ({Math.min(3, myFollowingHandles.length)}/3)</h2>
+                    <p className="text-sm text-gray-400 mt-1" dir="auto">{dict.wzFollowSub}</p>
+                  </div>
+                  <SuggestedUsersCard
+                    getTier={(id: string, h: string) => getTierInfo(id, h).tier}
+                    dict={dict}
+                    profiles={discoverProfiles}
+                    follows={follows}
+                    currentUserId={user.id}
+                    myHandle={myHandle}
+                    onFollow={(handle, id) => handleToggleFollow(handle, id)}
+                    onOpenProfile={() => {}}
+                    layout="list"
+                    limit={50}
+                  />
+                </div>
+              )}
+              {wizStep === 2 && (
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-amber-400" dir="auto">{dict.wzPostTitle}</h2>
+                    <p className="text-sm text-gray-400 mt-1" dir="auto">{dict.wzPostSub}</p>
+                  </div>
+                  <textarea
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    onFocus={() => { if (!content.trim()) setContent(dict.onbHello); }}
+                    maxLength={MAX_POST_LENGTH}
+                    rows={5}
+                    placeholder={dict.onbHello}
+                    dir="auto"
+                    className="w-full bg-gray-900 border border-gray-800 p-3 rounded-xl text-white text-base focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              )}
+              {wizStep === 3 && (
+                <div className="space-y-5">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-amber-400" dir="auto">{dict.wzNotifTitle}</h2>
+                    <p className="text-sm text-gray-400 mt-1" dir="auto">{dict.wzNotifSub}</p>
+                  </div>
+                  {iosNeedsInstall ? (
+                    <p className="text-sm text-gray-200 bg-gray-900 border border-gray-800 rounded-xl p-4" dir="auto">{dict.onbIos}</p>
+                  ) : pushState === 'off' ? (
+                    <button type="button" onClick={() => togglePush(true)} className="w-full h-12 rounded-full bg-amber-500 text-gray-950 text-sm font-bold hover:bg-amber-400 transition">
+                      {dict.onbS3Btn}
+                    </button>
+                  ) : pushState === 'on' ? (
+                    <p className="text-sm text-emerald-400 font-semibold">✓ {dict.stNPush}</p>
+                  ) : null}
+                  <label className="flex items-start gap-3 text-sm text-gray-300 cursor-pointer bg-gray-900 border border-gray-800 rounded-xl p-4" dir="auto">
+                    <input type="checkbox" checked={digestOn} onChange={(e) => toggleDigest(e.target.checked)} className="mt-0.5 accent-amber-500" />
+                    <span>{dict.regDigest}</span>
+                  </label>
+                </div>
+              )}
+            </div>
+            <div className="px-4 py-3 border-t border-gray-800">
+              <div className="max-w-lg w-full mx-auto flex gap-2">
+                {wizStep < total - 1 && (
+                  <button type="button" disabled={wizBusy} onClick={() => setWizStep((x) => x + 1)} className={ghost}>
+                    {dict.stSkip}
+                  </button>
+                )}
+                {wizStep === 2 ? (
+                  <button type="button" disabled={wizBusy} onClick={publish} className={prim}>
+                    {wizBusy ? '...' : dict.wzPostBtn}
+                  </button>
+                ) : (
+                  <button type="button" disabled={wizBusy || uploadingAvatar} onClick={next} className={prim}>
+                    {wizBusy ? '...' : wizStep === total - 1 ? dict.wzDone : dict.stNext}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Image cropper (cover / avatar) */}
       {cropRequest && (
