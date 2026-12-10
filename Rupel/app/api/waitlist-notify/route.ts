@@ -6,7 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 const TEXT = {
   ku: {
     subject: 'Tu hatî qebûlkirin li Rûpel',
-    body: 'Silav! Rê li ber te vebû. Niha dikarî li Rûpel tomar bibî, bi heman e-peyama ku te di rêzê de nivîsandibû.',
+    body: 'Silav! Rê li ber te vebû. Niha dikarî li Rûpel tomar bibî, bi heman E-Maila ku te di rêzê de nivîsandibû.',
     cta: 'Tomar bibe',
   },
   so: {
