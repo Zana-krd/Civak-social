@@ -40,7 +40,7 @@ const T = {
 
 const esc = (s: string) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c]);
 const clean = (t: string) =>
-  String(t || '').replace(/\[\[(img|song|voice)[^\]]*\]\]/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
+  String(t || '').replace(/\[\[(img|song|voice|stk)[^\]]*\]\]/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
 const cut = (t: string, n: number) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
 const langOfText = (s: string): Lang | null => {
   const ar = (String(s).match(/[؀-ۿݐ-ݿ]/g) || []).length;

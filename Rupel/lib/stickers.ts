@@ -1,0 +1,98 @@
+// Sticker packs (original characters Roj and Jîn). A sticker is stored in a post/comment as the text token [[stk:<pack>/<key>]].
+export type StickerPack = { id: string; name: string; items: [string, string][] };
+export const STICKER_PACKS: StickerPack[] = [
+ {
+  id: "roj",
+  name: "Roj",
+  items: [
+   ["ceyi", "Çawa yî?"],
+   ["baship", "Ez baş im"],
+   ["silav", "Silav!"],
+   ["rojbas", "Roj baş!"],
+   ["evarbas", "Êvar baş"],
+   ["sevbas", "Şev baş"],
+   ["xatire", "Xatirê te"],
+   ["spas", "Spas!"],
+   ["bibore", "Bibore!"],
+   ["jikerema", "Ji kerema xwe"],
+   ["bele", "Belê!"],
+   ["na", "Na na na!"],
+   ["dibe", "Dibe…"],
+   ["hmm", "Hmm…"],
+   ["nizanim", "Ez nizanim"],
+   ["cima", "Çima?"],
+   ["birci", "Ez birçî me"],
+   ["xwarin", "Xwarin amade ye!"],
+   ["cay", "Çay!"],
+   ["germ", "Germ e!"],
+   ["sar", "Sar e!"],
+   ["baran", "Baran dibare"],
+   ["dixwinim", "Ez dixwînim"],
+   ["kar", "Ez li kar im"],
+   ["xew", "Xewa min tê"],
+   ["destxwes", "Dest xweş!"],
+   ["piroz", "Pîroz be!"],
+   ["rojbun", "Rojbûna te pîroz be!"],
+   ["weylimin", "Wey li min!"],
+   ["zubi", "Zû be!"]
+  ]
+ },
+ {
+  id: "jin",
+  name: "Jîn",
+  items: [
+   ["canemin", "Canê min"],
+   ["dilemin", "Dilê min"],
+   ["hezdikim", "Hezdikim"],
+   ["rez", "Silav û rêz"],
+   ["silav", "Silav!"],
+   ["bixer", "Bi xêr hatî!"],
+   ["spas", "Gelek spas!"],
+   ["xwesik", "Xweşik e!"],
+   ["delal", "Delal e!"],
+   ["xemnexwe", "Xem nexwe!"],
+   ["webasbe", "Wê baş be!"],
+   ["bitere", "Ez bi te re me"],
+   ["sasmam", "Ez şaş mam!"],
+   ["pirxwes", "Pir xweş bû!"],
+   ["sad", "Ez şad bûm!"],
+   ["aferin", "Aferîn!"],
+   ["serkeftin", "Serkeftin!"],
+   ["cejn", "Cejna te pîroz be!"],
+   ["newroz", "Newroz pîroz be!"],
+   ["rojbun", "Rojbûna te pîroz be!"],
+   ["sevxwes", "Şev xweş"],
+   ["malem", "Ez li malê me"],
+   ["qehwe", "Qehwe?"],
+   ["dixwinim", "Ez dixwînim"],
+   ["nivisim", "Ez dinivîsim"],
+   ["westiyame", "Ez westiyame"],
+   ["xew", "Xewa min tê"],
+   ["bibore", "Bibore!"],
+   ["jikerema", "Ji kerema xwe"],
+   ["nizanim", "Ez nizanim"],
+   ["cibu", "Çi bû?"]
+  ]
+ }
+];
+
+const KNOWN = new Set(STICKER_PACKS.flatMap((p) => p.items.map(([k]) => p.id + '/' + k)));
+const CAPS = new Map(STICKER_PACKS.flatMap((p) => p.items.map(([k, c]) => [p.id + '/' + k, c] as [string, string])));
+export const stickerToken = (pack: string, key: string) => `[[stk:${pack}/${key}]]`;
+export const stickerUrl = (pack: string, key: string) => `/stickers/${pack}/${key}.webp`;
+export const stickerCaption = (pack: string, key: string) => CAPS.get(pack + '/' + key) || '';
+export const STK_SPLIT_RE = /(\[\[stk:[a-z0-9]+\/[a-z0-9]+\]\])/g;
+export type StkPart = { t: 'text'; v: string } | { t: 'stk'; pack: string; key: string };
+// splits a text into plain parts and known stickers (an unknown token stays as plain text)
+export const splitStickers = (text: string): StkPart[] => {
+  const out: StkPart[] = [];
+  for (const seg of String(text || '').split(STK_SPLIT_RE)) {
+    if (!seg) continue;
+    const m = seg.match(/^\[\[stk:([a-z0-9]+)\/([a-z0-9]+)\]\]$/);
+    if (m && KNOWN.has(m[1] + '/' + m[2])) out.push({ t: 'stk', pack: m[1], key: m[2] });
+    else out.push({ t: 'text', v: seg });
+  }
+  return out;
+};
+export const hasSticker = (text: string) => /\[\[stk:/.test(String(text || ''));
+export const stripStickers = (text: string) => String(text || '').replace(/\[\[stk:[a-z0-9]+\/[a-z0-9]+\]\]/g, ' ');

@@ -1,10 +1,12 @@
 'use client';
 
-import { Fragment, useState, useEffect, useRef, useMemo } from 'react';
+import { Fragment, useState, useEffect, useRef, useMemo, type ReactNode } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
 import ComingSoon from './ComingSoon';
+import { StickerPicker, StickerIcon, renderWithStickers } from './StickerParts';
+import { stickerToken, stripStickers } from '../lib/stickers';
 import { convertScript, hasArabicScript } from '../lib/kurdishScript';
 import { VoiceCard, VoiceRecorderPanel, MicIcon, voiceOf, voiceToken, voiceT, type Recorded } from './VoiceParts';
 import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, mediaTokensOf, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
@@ -533,6 +535,7 @@ const t = {
     cpPlaceFail: 'Nikarî cih nas bike.',
     cpPlaceDenied: 'Destûra cih nehat dayîn.',
     cpPoll: 'Dengdan',
+    stkTitle: 'Stîker',
     cpPollOpt: 'Vebijêrk',
     cpPollAdd: 'Vebijêrkek zêde bike',
     cpDay: 'roj',
@@ -974,6 +977,7 @@ const t = {
     cpPlaceFail: 'نەتوانرا شوێن دیاری بکرێت.',
     cpPlaceDenied: 'ڕێگەپێدانی شوێن نەدرا.',
     cpPoll: 'دەنگدان',
+    stkTitle: 'ستیکەر',
     cpPollOpt: 'هەڵبژاردە',
     cpPollAdd: 'هەڵبژاردەیەک زیاد بکە',
     cpDay: 'ڕۆژ',
@@ -1584,7 +1588,7 @@ const rsTagsOf = (text: string): string[] => {
 const rsHandle = (h: any): string => String(h || '').trim().replace(/^@+/, '');
 
 const rsSnippet = (text: string, qn: string, max = 160): string => {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  const clean = stripStickers(String(text || '')).replace(/\s+/g, ' ').trim();
   if (clean.length <= max) return clean;
   let at = 0;
   if (qn) {
@@ -2040,6 +2044,8 @@ useEffect(() => {
   const [voiceRecording, setVoiceRecording] = useState(false);
   const [composerMore, setComposerMore] = useState(false);
   const [showSongPicker, setShowSongPicker] = useState(false);
+  // sticker picker: opened for the post composer or for the comment box of one post
+  const [stkTarget, setStkTarget] = useState<{ kind: 'post' } | { kind: 'comment'; id: any } | null>(null);
   const [profileSongId, setProfileSongId] = useState('');
   const [profileSongDirty, setProfileSongDirty] = useState(false);
   const [showProfileSongPicker, setShowProfileSongPicker] = useState(false);
@@ -3820,7 +3826,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     try {
       const { makePostImage } = await import('../lib/shareImage');
       const handle = String(post?.author_handle || (post?.author ? `@${post.author}` : ''));
-      const text = stripSong(String(bodyText || '')).replace(/https?:\/\/\S+/g, '').trim();
+      const text = stripStickers(stripSong(String(bodyText || ''))).replace(/https?:\/\/\S+/g, '').trim();
       if (!text) return;
       const blob = await makePostImage({
         text,
@@ -5026,7 +5032,13 @@ const handleSaveEditedPost = async (id: number) => {
     });
   };
 
-  const renderContentWithTagsAndMentions = (text: string) => {
+  const renderContentWithTagsAndMentions = (text: string): ReactNode => {
+    if (!text) return null;
+    const alone = /^\s*\[\[stk:[^\]]+\]\]\s*$/.test(text);
+    return renderWithStickers(text, (s) => renderContentPlain(s), alone ? 160 : 96);
+  };
+
+  const renderContentPlain = (text: string) => {
     if (!text) return null;
     return pcSplitUrls(text).map((seg, si) => {
       if (seg.type === 'url') {
@@ -6050,7 +6062,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                           <>
                             {body && (
                               <p className="text-gray-200 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
-                                {body}
+                                {renderWithStickers(body, (s) => s, /^\s*\[\[stk:[^\]]+\]\]\s*$/.test(body) ? 120 : 72)}
                               </p>
                             )}
                             {m && (
@@ -6107,6 +6119,15 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                   }}
                 />
               </label>
+              <button
+                type="button"
+                onClick={() => setStkTarget({ kind: 'comment', id: post.id })}
+                className="w-9 h-9 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 flex items-center justify-center"
+                aria-label={dict.stkTitle}
+                title={dict.stkTitle}
+              >
+                <StickerIcon className="w-4 h-4" />
+              </button>
               <input
                 type="text"
                 data-cmt={String(post.id)}
@@ -7805,6 +7826,15 @@ aria-label={dict.searchPlaceholder}
                     </button>
                     <button
                       type="button"
+                      onClick={() => setStkTarget({ kind: 'post' })}
+                      className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
+                      aria-label={dict.stkTitle}
+                      title={dict.stkTitle}
+                    >
+                      <StickerIcon className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setShowSongPicker(true)}
                       className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerSong ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Song"
@@ -8600,7 +8630,7 @@ aria-label={dict.searchPlaceholder}
                               <p className="text-xs text-gray-500 mb-1">
                                 ↩ {dict.pcReplyingTo} <span dir="ltr" className="text-amber-400">{ph}</span>
                               </p>
-                              <p dir="auto" className="text-sm text-gray-100 whitespace-pre-wrap break-words">{c.content}</p>
+                              <p dir="auto" className="text-sm text-gray-100 whitespace-pre-wrap break-words">{renderWithStickers(String(c.content || ''), (s) => s, 72)}</p>
                               <p className="mt-1.5 text-xs text-gray-500 line-clamp-1">
                                 {rsSnippet(stripSong(parent.content_ku || parent.content || ''), '', 90)}
                               </p>
@@ -10324,6 +10354,26 @@ aria-label={dict.searchPlaceholder}
     lang={lang}
     onClose={() => setShowProfileSongPicker(false)}
     onPick={(sg) => { setProfileSongId(makeRef(sg.src, sg.id, sg.s, sg.e)); setProfileSongDirty(true); setShowProfileSongPicker(false); }}
+  />
+)}
+{stkTarget && (
+  <StickerPicker
+    lang={lang}
+    onClose={() => setStkTarget(null)}
+    onPick={(pk, k) => {
+      const tok = stickerToken(pk, k);
+      if (stkTarget.kind === 'post') {
+        setContent((prev) => {
+          const next = (prev.trimEnd() ? prev.trimEnd() + ' ' : '') + tok;
+          return next.length > MAX_POST_LENGTH ? prev : next;
+        });
+        setTimeout(() => postTextareaRef.current?.focus(), 0);
+      } else {
+        const id = stkTarget.id;
+        setCommentInputs((prev) => ({ ...prev, [id]: ((String(prev[id] || '').trimEnd() + ' ' + tok).trim()) }));
+      }
+      setStkTarget(null);
+    }}
   />
 )}
 {showSongPicker && (

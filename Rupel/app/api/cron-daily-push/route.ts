@@ -14,7 +14,7 @@ const TITLE: Record<'ku' | 'so', string> = { ku: 'Pirsa Rojê', so: 'پرسیا�
 
 const clean = (t: string) =>
   String(t || '')
-    .replace(/\[\[(img|song|voice):[^\]]*\]\]/g, ' ')
+    .replace(/\[\[(img|song|voice|stk):[^\]]*\]\]/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
