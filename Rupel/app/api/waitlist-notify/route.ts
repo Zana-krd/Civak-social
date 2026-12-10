@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     const html = `<div dir="${dir}" style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;text-align:center">
       <div style="font-size:42px;font-weight:800;color:#111827"><span style="color:#B45309">R</span>ûpel</div>
       <p style="font-size:16px;line-height:1.7;color:#374151">${t.body}</p>
-      <a href="https://rupel.app" style="display:inline-block;margin-top:12px;background:#B45309;color:#fff;text-decoration:none;font-weight:700;padding:12px 28px;border-radius:999px">${t.cta}</a></div>`;
+      <a href="https://rupel.app/?reg=${encodeURIComponent(email.toLowerCase())}&utm_source=email&utm_medium=waitlist&utm_campaign=accepted" style="display:inline-block;margin-top:12px;background:#B45309;color:#fff;text-decoration:none;font-weight:700;padding:12px 28px;border-radius:999px">${t.cta}</a></div>`;
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
