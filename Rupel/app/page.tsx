@@ -373,9 +373,9 @@ const t = {
     loginTitle: 'Têkeve Hesabê Xwe',
     fullNameLabel: 'Navê te',
     usernameLabel: 'Navê bikarhêner (@username)',
-    emailLabel: 'Email',
+    emailLabel: 'E-Mail',
     passwordLabel: 'Şîfre',
-    emailPlaceholder: 'Email...',
+    emailPlaceholder: 'E-Mail...',
     passPlaceholder: 'Şîfre (Password - herî kêm 6 tîp)...',
     loginPrompt: 'Ji bo weşandinê pêwîst e tu têkevî hesabê xwe.',
     hasAccount: 'Gelo hesabê te heye? Têkeve',
@@ -556,7 +556,7 @@ const t = {
     stIdentity: 'Nasname',
     stEditProfile: 'Profîlê sererast bike',
     stLogin: 'Têketin',
-    stEmail: 'Email',
+    stEmail: 'E-Mail',
     stProvider: 'Awayê têketinê',
     stPassword: 'Şîfreyê biguhere',
     stPass1: 'Şîfreya nû',
@@ -730,14 +730,14 @@ const t = {
     stPassCur: 'Şîfreya heyî',
     cfTitle: 'E-Maila xwe piştrast bike',
     cfBody: 'Hesabê te hat çêkirin. Me lînkek piştrastkirinê şand vir:',
-    cfNeed: 'Heta tu e-mailê piştrast nekî nikarî têkevî. Lînkê di e-mailê de bitikîne, paşê vegere vir û têkeve.',
+    cfNeed: 'Heta tu E-Mailê piştrast nekî nikarî têkevî. Lînkê di E-Mailê de bitikîne, paşê vegere vir û têkeve.',
     cfSpam: 'E-Mail nehat? Peldanka Spam jî binêre.',
     cfResend: 'Lînkê dîsa bişîne',
     cfResent: 'Lînk dîsa hat şandin.',
     cfClose: 'Baş e',
-    cfExists: 'Bi vê e-mailê hesabek heye. Têkeve an jî şîfreyê ji bîr kir bitikîne.',
-    rcCodeTitle: 'Koda ji e-maila xwe binivîse',
-    rcCodeHint: 'Me kodek 6-hejmarî şand e-maila te. Wê li vir binivîse.',
+    cfExists: 'Bi vê E-Mailê hesabek heye. Têkeve an jî şîfreyê ji bîr kir bitikîne.',
+    rcCodeTitle: 'Koda ji E-Maila xwe binivîse',
+    rcCodeHint: 'Me kodek 6-hejmarî şand E-Maila te. Wê li vir binivîse.',
     rcCodeBtn: 'Bidomîne',
     rcCodeBad: 'Kod şaş e an jî qediya. Ji nû ve bixwaze.',
     rcExpired: 'Lînka şîfreyê qediya an jî berê hatiye bikaranîn. Ji kerema xwe dîsa bixwaze (Şîfreyê ji bîr kir) û lînka nû di heman geroka ku tê de vedikî veke.',
@@ -748,7 +748,7 @@ const t = {
     unFree: 'Ev nav vala ye',
     stPassWrong: 'Şîfreya heyî şaş e.',
     stForgot: 'Şîfre ji bîr kir?',
-    stResetSent: 'Lînk hat şandin. Email-a xwe kontrol bike.',
+    stResetSent: 'Lînk hat şandin. E-Maila xwe kontrol bike.',
     stEnterEmail: 'Pêşî email-ê binivîse.',
     stRecoverTitle: 'Şîfreya nû diyar bike',
     stInterests: 'Mijarên min',
@@ -816,7 +816,7 @@ const t = {
     usernameLabel: 'ناوی بەکارهێنەر (@username)',
     emailLabel: 'ئیمەیڵ',
     passwordLabel: 'وشەی نهێنی',
-    emailPlaceholder: 'ئیمەیڵ (Email)...',
+    emailPlaceholder: 'ئیمەیڵ (E-Mail)...',
     passPlaceholder: 'وشەی نهێنی (لایکەم ٦ پیت)...',
     loginPrompt: 'بۆ بڵاوکردنەوەی بابەت پێویستە سەرەتا بچیتە ژوورەوە.',
     hasAccount: 'هەژمارت هەیە؟ بچۆ ژوورەوە',
@@ -7340,8 +7340,8 @@ aria-label={dict.searchPlaceholder}
               )}
               <button
                 type="submit"
-                disabled={authLoading}
-                className="w-full bg-amber-500 hover:bg-amber-400 text-gray-950 p-3 rounded-xl font-semibold text-sm transition disabled:opacity-50"
+                disabled={authLoading || (isRegisterMode && regStep === 1 && !regTerms)}
+                className="w-full bg-amber-500 hover:bg-amber-400 text-gray-950 p-3 rounded-xl font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-amber-500"
               >
                 {authLoading
                   ? '...'
