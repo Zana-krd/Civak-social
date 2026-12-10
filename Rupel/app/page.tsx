@@ -376,7 +376,7 @@ const t = {
     emailLabel: 'E-Mail',
     passwordLabel: 'Şîfre',
     emailPlaceholder: 'E-Mail...',
-    passPlaceholder: 'Şîfre (Password - herî kêm 6 tîp)...',
+    passPlaceholder: 'Şîfre (Password - herî kêm 8 tîp)...',
     loginPrompt: 'Ji bo weşandinê pêwîst e tu têkevî hesabê xwe.',
     hasAccount: 'Gelo hesabê te heye? Têkeviyê',
     noAccount: 'Hesabê te nîne? Xwe tomar bike',
@@ -817,7 +817,7 @@ const t = {
     emailLabel: 'ئیمەیڵ',
     passwordLabel: 'وشەی نهێنی',
     emailPlaceholder: 'ئیمەیڵ (E-Mail)...',
-    passPlaceholder: 'وشەی نهێنی (لایکەم ٦ پیت)...',
+    passPlaceholder: 'وشەی نهێنی (لایکەم ٨ پیت)...',
     loginPrompt: 'بۆ بڵاوکردنەوەی بابەت پێویستە سەرەتا بچیتە ژوورەوە.',
     hasAccount: 'هەژمارت هەیە؟ بچۆ ژوورەوە',
     noAccount: 'هەژمارت نییە؟ خۆت تۆمار بکە',
@@ -3953,6 +3953,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (isRegisterMode && regStep === 1) {
       if (unState === 'taken') { alert(dict.unTaken); return; }
       if (!regTerms) { alert(dict.regTermsReq); return; }
+      if (password.length < 8) { alert(dict.stPassShort); return; }
       setRegStep(2);
       return;
     }
@@ -7289,7 +7290,7 @@ aria-label={dict.searchPlaceholder}
                   <input
                     type={showAuthPass ? 'text' : 'password'}
                     required
-                    minLength={6}
+                    minLength={isRegisterMode ? 8 : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={dict.passPlaceholder}
