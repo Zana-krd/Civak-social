@@ -18,7 +18,7 @@ const T: Record<Lang, Record<string, string>> = {
     register: 'Tomar bibe',
     waiting: 'Hîn di rêzê de yî.',
     none: 'Ev E-Mail di rêzê de nîne.',
-    login: 'Hesabê te heye? Têkeve',
+    login: 'Hesabê te heye? Têkeviyê',
     doneTitle: 'Daxwaza te hat tomarkirin',
     doneText: 'Gava derî ji te re vebe, em ê E-Mailekê bişînin vir:',
     spam: 'E-Maila me dikare bikeve peldanka Spam: li wê jî binêre.',
@@ -253,7 +253,7 @@ export default function ComingSoon({
           <p style={{ marginTop: 18, fontSize: 14, fontWeight: 600, color: tone === 'ok' ? '#047857' : '#B91C1C' }}>{msg}</p>
         )}
         {canRegister && (
-          <button type="button" onClick={() => onRegister(email)} style={{ ...btn(true), marginTop: 8 }}>
+          <button type="button" onClick={() => onRegister(email)} style={{ ...btn(true), display: 'block', margin: '14px auto 0' }}>
             {t.register}
           </button>
         )}
@@ -261,7 +261,7 @@ export default function ComingSoon({
         <button
           type="button"
           onClick={onLogin}
-          style={{ marginTop: 40, background: 'none', border: 'none', color: '#B45309', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}
+          style={{ display: 'block', margin: '40px auto 0', background: 'none', border: 'none', color: '#B45309', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}
         >
           {t.login}
         </button>

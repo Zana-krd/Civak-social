@@ -376,9 +376,9 @@ const t = {
     emailLabel: 'E-Mail',
     passwordLabel: 'Şîfre',
     emailPlaceholder: 'E-Mail...',
-    passPlaceholder: 'Şîfre (Password - herî kêm 6 tîp)...',
+    passPlaceholder: 'Şîfre (Password - herî kêm 8 tîp)...',
     loginPrompt: 'Ji bo weşandinê pêwîst e tu têkevî hesabê xwe.',
-    hasAccount: 'Gelo hesabê te heye? Têkeve',
+    hasAccount: 'Gelo hesabê te heye? Têkeviyê',
     noAccount: 'Hesabê te nîne? Xwe tomar bike',
     noPosts: 'Hîn ti post nehatine weşandin.',
     noFollowingPosts: 'Kesên tu dişopînî hîn ti post neweşandine.',
@@ -391,7 +391,7 @@ const t = {
     locationLabel: 'Cih',
     avatarLabel: 'Lînka Wêneyê Profîlê (Avatar URL)',
     uploadPostImage: 'Wêneyî ji cîhazê bar bike',
-    uploadAvatarImage: 'Wêneyê profilê ji cîhazê bar bike',
+    uploadAvatarImage: 'Wêneyê profîlê ji cîhazê bar bike',
     uploadingLabel: 'Tê barkirin...',
     cancel: 'Betal bike',
     save: 'Tomar bike',
@@ -735,7 +735,7 @@ const t = {
     cfResend: 'Lînkê dîsa bişîne',
     cfResent: 'Lînk dîsa hat şandin.',
     cfClose: 'Baş e',
-    cfExists: 'Bi vê E-Mailê hesabek heye. Têkeve an jî şîfreyê ji bîr kir bitikîne.',
+    cfExists: 'Bi vê E-Mailê hesabek heye. Têkeviyê an jî şîfreyê ji bîr kir bitikîne.',
     rcCodeTitle: 'Koda ji E-Maila xwe binivîse',
     rcCodeHint: 'Me kodek 6-hejmarî şand E-Maila te. Wê li vir binivîse.',
     rcCodeBtn: 'Bidomîne',
@@ -749,7 +749,7 @@ const t = {
     stPassWrong: 'Şîfreya heyî şaş e.',
     stForgot: 'Şîfre ji bîr kir?',
     stResetSent: 'Lînk hat şandin. E-Maila xwe kontrol bike.',
-    stEnterEmail: 'Pêşî email-ê binivîse.',
+    stEnterEmail: 'Pêşî E-Mailê binivîse.',
     stRecoverTitle: 'Şîfreya nû diyar bike',
     stInterests: 'Mijarên min',
     stInterestsHint: 'Mijarên ku ji te re xweş in hilbijêre.',
@@ -817,7 +817,7 @@ const t = {
     emailLabel: 'ئیمەیڵ',
     passwordLabel: 'وشەی نهێنی',
     emailPlaceholder: 'ئیمەیڵ (E-Mail)...',
-    passPlaceholder: 'وشەی نهێنی (لایکەم ٦ پیت)...',
+    passPlaceholder: 'وشەی نهێنی (لایکەم ٨ پیت)...',
     loginPrompt: 'بۆ بڵاوکردنەوەی بابەت پێویستە سەرەتا بچیتە ژوورەوە.',
     hasAccount: 'هەژمارت هەیە؟ بچۆ ژوورەوە',
     noAccount: 'هەژمارت نییە؟ خۆت تۆمار بکە',
@@ -3953,6 +3953,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (isRegisterMode && regStep === 1) {
       if (unState === 'taken') { alert(dict.unTaken); return; }
       if (!regTerms) { alert(dict.regTermsReq); return; }
+      if (password.length < 8) { alert(dict.stPassShort); return; }
       setRegStep(2);
       return;
     }
@@ -7289,7 +7290,7 @@ aria-label={dict.searchPlaceholder}
                   <input
                     type={showAuthPass ? 'text' : 'password'}
                     required
-                    minLength={6}
+                    minLength={isRegisterMode ? 8 : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={dict.passPlaceholder}
