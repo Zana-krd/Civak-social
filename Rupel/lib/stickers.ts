@@ -96,3 +96,17 @@ export const splitStickers = (text: string): StkPart[] => {
 };
 export const hasSticker = (text: string) => /\[\[stk:/.test(String(text || ''));
 export const stripStickers = (text: string) => String(text || '').replace(/\[\[stk:[a-z0-9]+\/[a-z0-9]+\]\]/g, ' ');
+
+// Composer helpers: the text box shows only the words, stickers are shown as pictures next to it.
+const TOK_RE = /\[\[stk:([a-z0-9]+)\/([a-z0-9]+)\]\]/g;
+export const stickerTokensOf = (text: string): string[] =>
+  Array.from(String(text || '').matchAll(TOK_RE)).filter((m) => KNOWN.has(m[1] + '/' + m[2])).map((m) => m[0]);
+export const textWithoutStickers = (text: string) =>
+  String(text || '').replace(TOK_RE, (t, p, k) => (KNOWN.has(p + '/' + k) ? '' : t)).replace(/[ \t]+$/g, '');
+export const joinStickers = (text: string, tokens: string[]) =>
+  tokens.length ? (String(text).trimEnd() ? String(text).trimEnd() + ' ' : '') + tokens.join(' ') : String(text);
+export const removeStickerAt = (text: string, index: number) => {
+  const toks = stickerTokensOf(text);
+  toks.splice(index, 1);
+  return joinStickers(textWithoutStickers(text), toks);
+};

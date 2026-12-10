@@ -5,8 +5,8 @@ import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
 import ComingSoon from './ComingSoon';
-import { StickerPicker, StickerIcon, renderWithStickers } from './StickerParts';
-import { stickerToken, stripStickers } from '../lib/stickers';
+import { StickerPicker, StickerIcon, StickerStrip, renderWithStickers } from './StickerParts';
+import { stickerToken, stripStickers, stickerTokensOf, textWithoutStickers, joinStickers, removeStickerAt } from '../lib/stickers';
 import { convertScript, hasArabicScript } from '../lib/kurdishScript';
 import { VoiceCard, VoiceRecorderPanel, MicIcon, voiceOf, voiceToken, voiceT, type Recorded } from './VoiceParts';
 import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, mediaTokensOf, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
@@ -5619,13 +5619,14 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         {editingPostId === post.id ? (
           <div className="space-y-2">
             <textarea
-              value={editingPostContent}
-              onChange={(e) => setEditingPostContent(e.target.value)}
+              value={textWithoutStickers(editingPostContent)}
+              onChange={(e) => setEditingPostContent(joinStickers(e.target.value, stickerTokensOf(editingPostContent)))}
               maxLength={MAX_POST_LENGTH}
               rows={3}
               className="w-full bg-gray-950 border border-gray-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
               dir="auto"
             />
+            <StickerStrip value={editingPostContent} onRemove={(i) => setEditingPostContent((prev) => removeStickerAt(prev, i))} size={48} />
                       {(() => { const qInfo = splitEditableQuote(stripSong(String(post?.content_ku || post?.content || ""))); if (!qInfo.isQuoted) return null; return (<div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
                             <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">{qInfo.quotedBody}</div>
                             {qInfo.quotedHandle && (<div className="text-xs font-semibold text-amber-400">@{qInfo.quotedHandle}</div>)}
@@ -6131,11 +6132,11 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
               <input
                 type="text"
                 data-cmt={String(post.id)}
-                value={commentInputs[post.id] || ''}
+                value={textWithoutStickers(commentInputs[post.id] || '')}
                 onChange={(e) =>
                   setCommentInputs((prev) => ({
                     ...prev,
-                    [post.id]: e.target.value,
+                    [post.id]: joinStickers(e.target.value, stickerTokensOf(prev[post.id] || '')),
                   }))
                 }
                 placeholder={dict.commentPlaceholder}
@@ -6149,6 +6150,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 {dict.commentSend}
               </button>
             </form>
+            <StickerStrip value={commentInputs[post.id] || ''} size={48} onRemove={(i) => setCommentInputs((prev) => ({ ...prev, [post.id]: removeStickerAt(prev[post.id] || '', i) }))} />
             <MentionList
               text={commentInputs[post.id] || ''}
               profiles={discoverProfiles}
@@ -7479,8 +7481,8 @@ aria-label={dict.searchPlaceholder}
                     <div className="text-xs text-amber-400 font-medium">@{getUsername(user)}</div>
                     <textarea
                       ref={postTextareaRef}
-                      value={content}
-                      onChange={(e) => setContent(e.target.value)}
+                      value={textWithoutStickers(content)}
+                      onChange={(e) => setContent(joinStickers(e.target.value, stickerTokensOf(content)))}
                       maxLength={MAX_POST_LENGTH}
                       placeholder={dict.placeholder}
                       rows={2}
@@ -7497,6 +7499,7 @@ aria-label={dict.searchPlaceholder}
                       className={`w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none mt-1 text-base leading-relaxed ${composerOpen ? 'max-h-none' : 'min-h-[56px] max-h-56'}`}
                       dir="auto"
                     />
+                    <StickerStrip value={content} onRemove={(i) => setContent((prev) => removeStickerAt(prev, i))} />
                     <MentionList
                       text={content}
                       profiles={discoverProfiles}
