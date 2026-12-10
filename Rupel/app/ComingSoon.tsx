@@ -25,6 +25,7 @@ const T: Record<Lang, Record<string, string>> = {
     noNeed: 'Pêdivî nake dîsa tomar bikî.',
     wrong: 'E-Mail şaş e? Biguhere',
     err: 'Tiştek şaş çû. Dîsa biceribîne.',
+    hint: 'Hatî qebûlkirin? E-Maila xwe binivîse û “Kontrol bike” bitikîne.',
   },
   so: {
     title: 'Rûpel نزیکە',
@@ -46,6 +47,7 @@ const T: Record<Lang, Record<string, string>> = {
     noNeed: 'پێویست ناکات دووبارە خۆت تۆمار بکەیت.',
     wrong: 'ئیمەیڵەکە هەڵەیە؟ بیگۆڕە',
     err: 'هەڵەیەک ڕوویدا. دووبارە هەوڵ بدەرەوە.',
+    hint: 'قبووڵ کراویت؟ ئیمەیڵەکەت بنووسە و «پشکنین» دابگرە.',
   },
 };
 
@@ -78,6 +80,20 @@ export default function ComingSoon({
     supabase.rpc('waitlist_status', { p_email: saved }).then((r) => {
       if (r.error) return;
       if (r.data === 'accepted') { setMsg(T[lang].accepted); setTone('ok'); setCanRegister(true); }
+      else if (r.data === 'waiting') { setMsg(T[lang].waiting); setTone('ok'); }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // link from the acceptance e-mail: https://rupel.app/?reg=<email> -> check the status and open the sign-up right away
+  useEffect(() => {
+    let em = '';
+    try { em = (new URLSearchParams(window.location.search).get('reg') || '').trim().toLowerCase(); } catch {}
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return;
+    setEmail(em);
+    supabase.rpc('waitlist_status', { p_email: em }).then((r) => {
+      if (r.error) return;
+      if (r.data === 'accepted') { setMsg(T[lang].accepted); setTone('ok'); setCanRegister(true); onRegister(em); }
       else if (r.data === 'waiting') { setMsg(T[lang].waiting); setTone('ok'); }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -194,6 +210,7 @@ export default function ComingSoon({
           </div>
         ) : (
           <>
+        <p style={{ fontSize: 13.5, color: '#6B7280', lineHeight: 1.7, margin: '0 0 10px' }}>{t.hint}</p>
         <input
             type="email"
             inputMode="email"
