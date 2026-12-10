@@ -73,6 +73,19 @@ export const STICKER_PACKS: StickerPack[] = [
    ["nizanim", "Ez nizanim"],
    ["cibu", "Çi bû?"]
   ]
+ },
+ {
+  id: "kawa",
+  name: "Kawa",
+  items: [
+   ["silav", "Silav!"],
+   ["bihez", "Bi hêz be!"],
+   ["serkeftin", "Serkeftin!"],
+   ["ezbihez", "Ez bihêz im!"],
+   ["hesin", "Hesin germ e!"],
+   ["newroz", "Newroz pîroz be!"],
+   ["spas", "Spas!"]
+  ]
  }
 ];
 
