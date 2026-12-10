@@ -2514,6 +2514,11 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [wizBusy, setWizBusy] = useState(false);
   const wizFileRef = useRef<HTMLInputElement | null>(null);
   const wizDoneKey = user?.id ? 'rupel_wiz_done_' + user.id : '';
+  // entering the hello step: put the ready-made greeting into the box (a placeholder alone would never be posted)
+  useEffect(() => {
+    if (wizOpen && wizStep === 2) setContent((prev) => (prev.trim() ? prev : dict.onbHello));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wizOpen, wizStep]);
   const closeWizard = () => {
     setWizOpen(false);
     try { if (wizDoneKey) localStorage.setItem(wizDoneKey, '1'); } catch {}
