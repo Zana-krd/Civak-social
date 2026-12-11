@@ -2275,6 +2275,15 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [promos, setPromos] = useState<{ id: number; post_id: string }[]>([]);
   const [myBan, setMyBan] = useState<{ until: string | null; reason: string | null; permanent: boolean } | null>(null);
   const [noticeHidden, setNoticeHidden] = useState<number[]>([]);
+  const [modHidden, setModHidden] = useState<Array<number | string>>([]);
+  useEffect(() => {
+    try { setModHidden(JSON.parse(localStorage.getItem('rupel_modnotice_hidden') || '[]')); } catch {}
+  }, []);
+  const hideModNotice = (id: number | string) => {
+    const next = [...modHidden, id];
+    setModHidden(next);
+    try { localStorage.setItem('rupel_modnotice_hidden', JSON.stringify(next.slice(-200))); } catch {}
+  };
   const [appBanner, setAppBanner] = useState(false);
   const [siteCfgLoaded, setSiteCfgLoaded] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
@@ -6852,9 +6861,9 @@ aria-label={dict.searchPlaceholder}
               <Bell className="w-4 h-4" />
               <span>{dict.notificationsTitle}</span>
             </h2>
-            {modNotices.length > 0 && (
+            {modNotices.filter((m) => !modHidden.includes(m.id) && (!m.is_read || modNewIds.has(m.id) || Date.now() - (Date.parse(String(m.created_at || '')) || 0) < 3 * 86400000)).length > 0 && (
               <div className="space-y-2 max-h-[30vh] overflow-y-auto">
-                {modNotices.map((m) => {
+                {modNotices.filter((m) => !modHidden.includes(m.id) && (!m.is_read || modNewIds.has(m.id) || Date.now() - (Date.parse(String(m.created_at || '')) || 0) < 3 * 86400000)).map((m) => {
                   const msg =
                     m.kind === 'post_removed' ? dict.modPostRemoved
                     : m.kind === 'comment_removed' ? dict.modCommentRemoved
@@ -6872,18 +6881,26 @@ aria-label={dict.searchPlaceholder}
                     <div key={m.id} className={`rounded-xl border p-3 text-xs space-y-1 ${removed ? 'bg-red-500/10 border-red-500/40' : good ? 'bg-yellow-400/10 border-yellow-400/60' : 'bg-amber-500/10 border-amber-500/40'} ${modNewIds.has(m.id) ? 'ring-1 ring-amber-400' : ''}`}>
                       <div className="flex items-center justify-between gap-2 text-[10px] text-gray-400">
                         <span className="font-bold text-gray-300">{dict.modTitle}</span>
-                        <span>{pcFormatTimeAgo(m.created_at, dict)}</span>
+                        <span className="flex items-center gap-2">
+                          <span>{pcFormatTimeAgo(m.created_at, dict)}</span>
+                          <button type="button" onClick={() => hideModNotice(m.id)} aria-label="Close" className="text-gray-400 hover:text-gray-200">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </span>
                       </div>
                       <p className="text-gray-100" dir="auto">{msg}</p>
                       {reasonText && <p className="text-gray-300" dir="auto">{dict.modReason}: {reasonText}</p>}
-                      {m.preview && <p className="text-gray-500 line-clamp-2 break-words" dir="auto">« {m.preview} »</p>}
+                      {(() => {
+                        const pv = stripStickers(stripSong(String(m.preview || ''))).trim();
+                        return pv ? <p className="text-gray-500 line-clamp-2 break-words" dir="auto">« {pv} »</p> : null;
+                      })()}
                     </div>
                   );
                 })}
               </div>
             )}
             {myNotifications.length === 0 ? (
-              modNotices.length === 0 && (
+              modNotices.filter((m) => !modHidden.includes(m.id) && (!m.is_read || modNewIds.has(m.id) || Date.now() - (Date.parse(String(m.created_at || '')) || 0) < 3 * 86400000)).length === 0 && (
                 <p className="text-xs text-gray-400 py-4 text-center">
                   {dict.noNotifications}
                 </p>
