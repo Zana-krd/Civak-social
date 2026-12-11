@@ -636,6 +636,7 @@ const t = {
     verInfoOfficial: 'Ev hejmara fermî ya Rûpelê ye.',
     verInfoFounder: 'Ev hejmara damezrînerê Rûpelê ye.',
     founderTag: 'Damezrîner',
+    friendTag: 'Hevalê Rûpelê',
     verInfoClose: 'Baş e',
     modReason: 'Sedem',
     modR_abuse: 'Zordarî an bêrêzî',
@@ -1078,6 +1079,7 @@ const t = {
     verInfoOfficial: 'ئەمە هەژماری فەرمیی Rûpel ە.',
     verInfoFounder: 'ئەمە هەژماری دامەزرێنەری Rûpel ە.',
     founderTag: 'دامەزرێنەر',
+    friendTag: 'Hevalê Rûpelê',
     verInfoClose: 'باشە',
     modReason: 'هۆکار',
     modR_abuse: 'ئازاردان، جنێودان یان سووکایەتیکردن',
@@ -2576,6 +2578,15 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     });
     return m;
   }, [allProfiles]);
+  const friendSet = useMemo(() => {
+    const st = new Set<string>();
+    allProfiles.forEach((p: any) => {
+      const h = String(p?.username || '').replace(/^@+/, '').toLowerCase();
+      if (h && p.friend === true) st.add(h);
+    });
+    return st;
+  }, [allProfiles]);
+  const isFriend = (handle: string) => friendSet.has(String(handle || '').replace(/^@+/, '').toLowerCase());
   const badgeOf = (handle: string) => verifiedMap.get(String(handle || '').replace(/^@+/, '').toLowerCase()) || null;
   const [verInfo, setVerInfo] = useState<'official' | 'founder' | 'verified' | null>(null);
   // Official-account posts get top priority only until the reader has seen them PRIO_MAX_VIEWS times (counted on this device).
@@ -8528,6 +8539,11 @@ aria-label={dict.searchPlaceholder}
                       <PcTierBadge tier={tierInfo.tier} d={dict} />
                     </div>
                     <p className="text-base font-semibold text-amber-500">{pfHandle}</p>
+                    {isFriend(pfHandle) && (
+                      <p className="inline-flex items-center gap-2 rounded-lg bg-amber-400/15 px-3 py-1.5 text-sm font-bold text-amber-500">
+                        <span aria-hidden="true">🤝</span>{dict.friendTag}
+                      </p>
+                    )}
                     {pfBio && (
                       <p dir="auto" className="text-base text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                         {pfBio}
