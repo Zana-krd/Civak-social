@@ -7829,15 +7829,6 @@ aria-label={dict.searchPlaceholder}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setStkTarget({ kind: 'post' })}
-                      className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
-                      aria-label={dict.stkTitle}
-                      title={dict.stkTitle}
-                    >
-                      <StickerIcon className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => setShowSongPicker(true)}
                       className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerSong ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Song"
@@ -7917,6 +7908,15 @@ aria-label={dict.searchPlaceholder}
                 </div>
                 {composerMore && (
                   <div className="flex flex-wrap items-center gap-2 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setStkTarget({ kind: 'post' })}
+                      className="inline-flex items-center gap-1.5 px-3 h-8 rounded-full border border-gray-800 bg-gray-950 text-xs font-semibold text-gray-300 hover:text-amber-400 transition"
+                      aria-label={dict.stkTitle}
+                    >
+                      <StickerIcon className="w-3.5 h-3.5" />
+                      <span>{dict.stkTitle}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => { if (!composerQuote) setShowQuotePicker(true); }}
