@@ -4,7 +4,6 @@ import { Fragment, useState, useEffect, useRef, useMemo, type ReactNode } from '
 import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
-import ComingSoon from './ComingSoon';
 import { StickerPicker, StickerIcon, StickerStrip, renderWithStickers } from './StickerParts';
 import { stickerToken, stripStickers, stickerTokensOf, textWithoutStickers, joinStickers, removeStickerAt } from '../lib/stickers';
 import { convertScript, hasArabicScript } from '../lib/kurdishScript';
@@ -372,6 +371,8 @@ const t = {
     loginBtn: 'Têketin',
     logoutBtn: 'Derketin',
     registerBtn: 'Tomar bibe',
+    guestTitle: 'Tora civakî ya kurdî',
+    guestSub: 'Bi Kurmancî û Soranî binivîse, hevalên nû bibîne û bi hev re bipeyive.',
     registerTitle: 'Hesabekî Nû Veke',
     loginTitle: 'Têkeve Hesabê Xwe',
     fullNameLabel: 'Navê te',
@@ -820,6 +821,8 @@ const t = {
     loginBtn: 'چوونەژوورەوە',
     logoutBtn: 'دەرچوون',
     registerBtn: 'خۆتۆمارکردن',
+    guestTitle: 'تۆڕی کۆمەڵایەتیی کوردی',
+    guestSub: 'بە کرمانجی و سۆرانی بنووسە، هاوڕێی نوێ بدۆزەرەوە و گفتوگۆ بکە.',
     registerTitle: 'دروستکردنی هەژماری نوێ',
     loginTitle: 'چوونەژوورەوە بۆ هەژمارەکەت',
     fullNameLabel: 'ناوی تەواو',
@@ -2748,6 +2751,34 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setShowAuthModal(true);
     })();
   }, []);
+
+  // Link from the old waitlist acceptance e-mail: /?reg=<email> opens the sign-up with the address filled in
+  useEffect(() => {
+    if (!authReady || user) return;
+    try {
+      const em = (new URLSearchParams(window.location.search).get('reg') || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return;
+      setEmail(em);
+      setIsRegisterMode(true);
+      setRegStep(1);
+      setShowAuthModal(true);
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, user?.id]);
+
+  // Count guest visits (no personal data). Kept under the old 'coming_soon' key so the admin overview chart continues.
+  useEffect(() => {
+    if (!authReady || user) return;
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const isNewToday = window.localStorage.getItem('rupel_cs_day') !== today;
+      window.localStorage.setItem('rupel_cs_day', today);
+      supabase.rpc('track_visit', { p_page: 'coming_soon', p_unique: isNewToday }).then(() => {}, () => {});
+    } catch {
+      supabase.rpc('track_visit', { p_page: 'coming_soon', p_unique: false }).then(() => {}, () => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, user?.id]);
 
   // Deep link: ?u=handle opens that profile
   useEffect(() => {
@@ -6344,29 +6375,9 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       className="min-h-screen bg-gray-950 text-gray-100"
       dir={lang === 'so' ? 'rtl' : 'ltr'}
     >
-      {/* Site closed to the public: "coming soon" + waitlist (signed-in users and valid invites pass) */}
-      {(!authReady || !siteCfgLoaded || recoveryPending) && !user ? (
+      {/* Hold the screen blank for a moment while the session is checked, so a guest never sees a flash of the member view */}
+      {(!authReady || !siteCfgLoaded || recoveryPending) && !user && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 45, background: '#F3F4F6' }} />
-      ) : (
-        authReady && !user && siteCfg.signups_open === false && !inviteCode && (
-          <ComingSoon
-            lang={lang}
-            setLang={(l) => {
-              setLang(l);
-              try { window.localStorage.setItem(LANG_STORAGE_KEY, l); } catch {}
-            }}
-            onLogin={() => {
-              setIsRegisterMode(false);
-              setShowAuthModal(true);
-            }}
-            onRegister={(em) => {
-              setEmail(em);
-              setIsRegisterMode(true);
-              setRegStep(1);
-              setShowAuthModal(true);
-            }}
-          />
-        )
       )}
       {/* Şerîta Jorîn (Top Bar): Sidebar button on one side, Rûpel centered, Notifications on the other side */}
       <header className="sticky top-0 z-30 bg-gray-950/90 backdrop-blur-md border-b border-gray-800 px-4 py-3 mb-6">
@@ -7592,6 +7603,35 @@ aria-label={dict.searchPlaceholder}
       <div className="max-w-2xl mx-auto px-4 pb-12 space-y-6">
         {activeSection === 'feed' && (
           <>
+            {authReady && !user && (
+              <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-5 text-center space-y-3">
+                <h2 className="text-lg font-extrabold text-gray-100">{dict.guestTitle}</h2>
+                <p className="text-sm text-gray-300 leading-relaxed" dir="auto">{dict.guestSub}</p>
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsRegisterMode(true);
+                      setRegStep(1);
+                      setShowAuthModal(true);
+                    }}
+                    className="px-5 h-10 rounded-full bg-amber-500 hover:bg-amber-400 text-gray-950 text-sm font-bold transition"
+                  >
+                    {dict.registerBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsRegisterMode(false);
+                      setShowAuthModal(true);
+                    }}
+                    className="px-5 h-10 rounded-full border border-gray-700 text-gray-200 text-sm font-semibold hover:bg-gray-800 transition"
+                  >
+                    {dict.loginBtn}
+                  </button>
+                </div>
+              </section>
+            )}
             {selectedTag && (
               <div className="flex sm:hidden items-center justify-between bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-xs text-amber-400">
                 <span>#{selectedTag}</span>
