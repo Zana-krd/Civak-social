@@ -6215,7 +6215,11 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                       {(() => {
                         const raw = String(c.content || '');
                         const m = raw.match(/\[\[img:(https?:\/\/[^\]\s]+)\]\]/);
-                        const body = raw.replace(/\n?\[\[img:[^\]]*\]\]/, '').trim();
+                        const body0 = raw.replace(/\n?\[\[img:[^\]]*\]\]/, '').trim();
+                        const cFlipped = scriptFlipped.includes('c:' + String(c.id));
+                        const body = cFlipped
+                          ? body0.split(/(\[\[stk:[^\]]+\]\])/).map((part) => (part.startsWith('[[stk:') ? part : convertScript(part))).join('')
+                          : body0;
                         return (
                           <>
                             {body && (
@@ -6233,31 +6237,50 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                         const likers = commentLikes[String(c.id)] || [];
                         const liked = !!user && likers.includes(String(user.id));
                         return (
-                          <div className="mt-1 flex items-center gap-4 text-[11px] text-gray-500">
+                          <div className="mt-2 pt-2 border-t border-gray-800/80 flex items-center gap-1.5 flex-wrap text-xs">
                             <button
                               type="button"
                               onClick={() => toggleCommentLike(c)}
                               aria-pressed={liked}
                               aria-label="like"
-                              className={`inline-flex items-center gap-1 transition ${liked ? 'text-red-500' : 'hover:text-red-400'}`}
+                              className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full font-semibold transition ${liked ? 'bg-red-500/15 text-red-500' : 'bg-gray-800/70 text-gray-300 hover:text-red-400'}`}
                             >
-                              <Heart className="w-3.5 h-3.5" fill={liked ? '#ef4444' : 'none'} />
+                              <Heart className="w-4 h-4" fill={liked ? '#ef4444' : 'none'} />
                               {likers.length > 0 && <span>{likers.length}</span>}
                             </button>
                             <button
                               type="button"
                               onClick={() => startReply(post.id, c)}
-                              className="font-semibold hover:text-amber-400 transition"
+                              className="inline-flex items-center h-7 px-2.5 rounded-full bg-gray-800/70 text-gray-300 font-semibold hover:text-amber-400 transition"
                             >
                               {dict.cmReply}
                             </button>
+                            {prefs.showTranslate && (() => {
+                              const plain = String(c.content || '').replace(/\[\[(?:stk|img):[^\]]*\]\]/g, '').trim();
+                              if (!plain) return null;
+                              const ck = 'c:' + String(c.id);
+                              const cNow = scriptFlipped.includes(ck);
+                              const label = cNow ? dict.pcScriptBack : hasArabicScript(plain) ? dict.pcTranslateKu : dict.pcTranslateSo;
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => setScriptFlipped((prev) => (prev.includes(ck) ? prev.filter((x) => x !== ck) : [...prev, ck]))}
+                                  aria-label={label}
+                                  title={label}
+                                  aria-pressed={cNow}
+                                  className={`inline-flex items-center justify-center w-7 h-7 rounded-full transition ${cNow ? 'bg-indigo-500 text-white' : 'bg-indigo-500/15 text-indigo-500 hover:bg-indigo-500/25'}`}
+                                >
+                                  <Languages className="w-4 h-4" />
+                                </button>
+                              );
+                            })()}
                             {c.user_id && String(c.user_id) !== String(user?.id || '') && (
                               <button
                                 type="button"
                                 onClick={() => openReport('comment', c.id, c.user_id)}
-                                className="inline-flex items-center gap-1 hover:text-amber-400 transition"
+                                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-gray-800/70 text-gray-300 font-semibold hover:text-amber-400 transition"
                               >
-                                <Flag className="w-3 h-3" />
+                                <Flag className="w-3.5 h-3.5" />
                                 <span>{dict.pcReport}</span>
                               </button>
                             )}
