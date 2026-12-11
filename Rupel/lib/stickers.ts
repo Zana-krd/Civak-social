@@ -98,6 +98,26 @@ export const STICKER_PACKS: StickerPack[] = [
    ["hers", "Hêrs im!"],
    ["spas", "Spas!"]
   ]
+ },
+ {
+  id: "sah",
+  name: "Şahmaran",
+  items: [
+   ["silav", "Silav û rêz"],
+   ["dixwinim", "Ez dixwînim"],
+   ["derman", "Derman e!"],
+   ["hmm", "Hmm…"],
+   ["sad", "Ez şad im!"],
+   ["spas", "Spas!"],
+   ["bixer", "Bi xêr hatî!"],
+   ["sasmam", "Ez şaş mam!"],
+   ["xatire", "Xatirê te"],
+   ["newroz", "Newroz pîroz be!"],
+   ["xemnexwe", "Xem nexwe!"],
+   ["asiti", "Aştî!"],
+   ["na", "Na!"],
+   ["sevxwes", "Şev xweş"]
+  ]
  }
 ];
 
