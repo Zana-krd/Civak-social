@@ -20,7 +20,7 @@ const T: Record<Lang, Record<string, string>> = {
     f4t: 'Civak',
     f4d: 'Li gorî mijar û herêmê civakan bibîne.',
     apkT: 'Rûpel ji bo Android',
-    apkD: 'Appê dakêşe û rasterast vekir.',
+    apkD: 'Appê dakêşe û rasterast veke.',
     apkB: 'APK',
     privacy: 'Parastin',
     terms: 'Şert',
