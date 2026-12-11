@@ -83,6 +83,7 @@ export const STICKER_PACKS: StickerPack[] = [
    ["bihez", "Bi hêz be!"],
    ["serkeftin", "Serkeftin!"],
    ["ezbihez", "Ez bihêz im!"],
+   ["seri", "Serî natewînim!"],
    ["zordesti", "Zordestî dawî tê!"],
    ["hesin", "Hesin germ e!"],
    ["newroz", "Newroz pîroz be!"],
