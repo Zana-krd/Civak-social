@@ -103,7 +103,8 @@ export const STICKER_PACKS: StickerPack[] = [
   id: "sah",
   name: "Şahmaran",
   items: [
-   ["silav", "Silav û rêz"]
+   ["silav", "Silav û rêz"],
+   ["dixwinim", "Ez dixwînim"]
   ]
  }
 ];
