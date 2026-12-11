@@ -106,7 +106,8 @@ export const STICKER_PACKS: StickerPack[] = [
    ["silav", "Silav û rêz"],
    ["dixwinim", "Ez dixwînim"],
    ["derman", "Derman e!"],
-   ["hmm", "Hmm…"]
+   ["hmm", "Hmm…"],
+   ["sad", "Ez şad im!"]
   ]
  }
 ];
