@@ -520,6 +520,8 @@ const t = {
     cmSortNew: 'Nûtirîn',
     cmSortOld: 'Kevintirîn',
     cmReply: 'Bersiv bide',
+    cmReplyShort: 'Bersiv',
+    pcReportShort: 'Gilî',
     cmReplyTo: 'Bersiv ji bo',
     cmReplyCancel: 'Betal bike',
     cmRepliesWord: 'bersiv',
@@ -968,6 +970,8 @@ const t = {
     cmSortNew: 'نوێترین',
     cmSortOld: 'کۆنترین',
     cmReply: 'وەڵام بدەوە',
+    cmReplyShort: 'وەڵام',
+    pcReportShort: 'ڕاپۆرت',
     cmReplyTo: 'وەڵام بۆ',
     cmReplyCancel: 'هەڵوەشاندنەوە',
     cmRepliesWord: 'وەڵام',
@@ -6253,7 +6257,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                               onClick={() => toggleCommentLike(c)}
                               aria-pressed={liked}
                               aria-label="like"
-                              className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full font-semibold transition ${liked ? 'bg-red-500/15 text-red-500' : 'bg-gray-800/70 text-gray-300 hover:text-red-400'}`}
+                              className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full font-semibold transition ${liked ? 'bg-[#fee2e2] text-[#dc2626]' : 'bg-[#e5e7eb] text-[#374151] hover:text-red-500'}`}
                             >
                               <Heart className="w-4 h-4" fill={liked ? '#ef4444' : 'none'} />
                               {likers.length > 0 && <span>{likers.length}</span>}
@@ -6261,9 +6265,9 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                             <button
                               type="button"
                               onClick={() => startReply(post.id, c)}
-                              className="inline-flex items-center h-7 px-2.5 rounded-full bg-gray-800/70 text-gray-300 font-semibold hover:text-amber-400 transition"
+                              className="inline-flex items-center h-7 px-2.5 rounded-full bg-[#e5e7eb] text-[#374151] font-semibold hover:text-amber-600 transition"
                             >
-                              {dict.cmReply}
+                              {dict.cmReplyShort}
                             </button>
                             {prefs.showTranslate && (() => {
                               const plain = String(c.content || '').replace(/\[\[(?:stk|img):[^\]]*\]\]/g, '').trim();
@@ -6278,7 +6282,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                                   aria-label={label}
                                   title={label}
                                   aria-pressed={cNow}
-                                  className={`inline-flex items-center justify-center w-7 h-7 rounded-full transition ${cNow ? 'bg-indigo-500 text-white' : 'bg-indigo-500/15 text-indigo-500 hover:bg-indigo-500/25'}`}
+                                  className={`inline-flex items-center justify-center w-7 h-7 rounded-full transition ${cNow ? 'bg-indigo-500 text-white' : 'bg-[#e0e7ff] text-[#4f46e5] hover:bg-[#c7d2fe]'}`}
                                 >
                                   <Languages className="w-4 h-4" />
                                 </button>
@@ -6288,10 +6292,10 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                               <button
                                 type="button"
                                 onClick={() => openReport('comment', c.id, c.user_id)}
-                                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-gray-800/70 text-gray-300 font-semibold hover:text-amber-400 transition"
+                                className="ms-auto inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-[#e5e7eb] text-[#374151] font-semibold hover:text-amber-600 transition"
                               >
                                 <Flag className="w-3.5 h-3.5" />
-                                <span>{dict.pcReport}</span>
+                                <span>{dict.pcReportShort}</span>
                               </button>
                             )}
                           </div>
