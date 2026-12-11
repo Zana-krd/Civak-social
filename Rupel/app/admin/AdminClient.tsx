@@ -133,7 +133,7 @@ const GROUPS: { title: string; items: [string, string, string][] }[] = [
   { title: 'الرئيسية', items: [['overview', 'نظرة عامة', '📊']] },
   { title: 'المجتمع', items: [['reports', 'البلاغات', '🚩'], ['users', 'المستخدمون', '👥'], ['content', 'المحتوى', '📝']] },
   { title: 'الأتمتة والحسابات', items: [['official', 'حسابات رسمية', '✅'], ['news', 'الأخبار', '📰'], ['bots', 'البوتات', '🤖']] },
-  { title: 'النمو', items: [['waitlist', 'الانتظار والدعوات', '🎟️'], ['notices', 'إعلانات رسمية', '📢'], ['ads', 'إعلانات تجارية', '💰']] },
+  { title: 'النمو', items: [['waitlist', 'الدعوات', '🎟️'], ['notices', 'إعلانات رسمية', '📢'], ['ads', 'إعلانات تجارية', '💰']] },
   { title: 'النظام', items: [['settings', 'الإعدادات', '⚙️']] },
 ];
 const TABS: [string, string][] = GROUPS.flatMap((g) => g.items.map(([k, l]) => [k, l] as [string, string]));
@@ -192,7 +192,7 @@ export default function AdminClient() {
     </div>
   );
 
-  const badgeOf = (k: string) => (k === 'reports' ? newReports : k === 'waitlist' ? waitPending : 0);
+  const badgeOf = (k: string) => (k === 'reports' ? newReports : 0);
   const go = (k: string) => { setTab(k); window.scrollTo(0, 0); };
   return (
     <div className={wrap} dir="rtl">

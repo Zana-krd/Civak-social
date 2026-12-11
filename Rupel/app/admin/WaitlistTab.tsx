@@ -7,7 +7,6 @@ type W = { id: string; email: string; lang: string; status: string; created_at: 
 type Inv = { code: string; label: string; batch: string | null; created_at: string; revoked: boolean; used_by: string | null; used_at: string | null; used_name: string | null };
 
 export default function WaitlistTab() {
-  const [open, setOpen] = useState<boolean | null>(null);
   const [wl, setWl] = useState<W[]>([]);
   const [inv, setInv] = useState<Inv[]>([]);
   const [sel, setSel] = useState<string[]>([]);
@@ -21,8 +20,6 @@ export default function WaitlistTab() {
   const [copyBox, setCopyBox] = useState('');
 
   const load = useCallback(async () => {
-    const s = await supabase.rpc('site_settings_public');
-    if (!s.error && s.data) setOpen((s.data as any).signups_open !== false);
     const w = await supabase.rpc('admin_waitlist_list');
     if (w.error) setError(w.error.message); else { setError(''); setWl((w.data as W[]) || []); }
     const i = await supabase.rpc('admin_invite_list');
@@ -33,12 +30,6 @@ export default function WaitlistTab() {
   const link = (code: string) => `${window.location.origin}/join/${code}`;
   const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); setMsg('تم النسخ.'); } catch { setCopyBox(t); } };
 
-  const setGate = async (v: boolean) => {
-    setBusy(true); setMsg('');
-    const r = await supabase.rpc('admin_set_setting', { p_key: 'signups_open', p_value: v });
-    setBusy(false);
-    if (r.error) setError(r.error.message); else { setOpen(v); setMsg(v ? 'التسجيل مفتوح للجميع.' : 'تم إغلاق الموقع: تظهر صفحة «قريباً».'); }
-  };
 
   const createInvite = async () => {
     setBusy(true); setMsg(''); setError('');
@@ -126,18 +117,8 @@ export default function WaitlistTab() {
       {copyBox && <textarea readOnly value={copyBox} rows={4} className={inputCls} onFocus={(e) => e.currentTarget.select()} />}
 
       <Card>
-        <div className="font-bold mb-1">حالة الموقع</div>
-        <p className="text-sm text-gray-600 mb-3">
-          {open === null ? '…' : open ? 'التسجيل مفتوح للجميع.' : 'الموقع مغلق أمام العامة: تظهر صفحة «قريباً»، ويدخل فقط أصحاب الحسابات والمدعوون والمقبولون.'}
-        </p>
-        {open === false
-          ? <Btn disabled={busy} onClick={() => setGate(true)}>فتح التسجيل للجميع</Btn>
-          : <Btn kind="dangerSolid" disabled={busy} onClick={() => setGate(false)}>إغلاق الموقع (صفحة قريباً)</Btn>}
-      </Card>
-
-      <Card>
         <div className="font-bold mb-1">روابط الدعوة الفردية</div>
-        <p className="text-sm text-gray-600 mb-3">كل رابط يُستعمل مرة واحدة لشخص واحد، ويتجاوز قائمة الانتظار.</p>
+        <p className="text-sm text-gray-600 mb-3">كل رابط يُستعمل مرة واحدة لشخص واحد. التسجيل الآن مفتوح للجميع، فالدعوات اختيارية.</p>
         <div className="grid grid-cols-2 gap-2 mb-3">
           <Field label="اسم الشخص (للتذكير)"><input className={inputCls} value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
           <Field label="الدفعة"><input className={inputCls} value={invBatch} onChange={(e) => setInvBatch(e.target.value)} dir="ltr" /></Field>
@@ -162,7 +143,8 @@ export default function WaitlistTab() {
       </Card>
 
       <Card>
-        <div className="font-bold mb-1">قائمة الانتظار ({waiting.length} ينتظر · {accepted.length} مقبول)</div>
+        <div className="font-bold mb-1">قائمة الانتظار القديمة ({waiting.length} ينتظر · {accepted.length} مقبول)</div>
+        <p className="text-sm text-gray-600 mb-3">لم تعد القائمة مستعملة بعد فتح التسجيل. أصحابها يستطيعون إنشاء حساب مباشرة، ويمكنك إعلامهم بذلك عبر «قبول المحدّدين» فيصلهم بريد.</p>
         <div className="flex flex-wrap items-end gap-2 mb-3">
           <Field label="أول كم شخصاً"><input className={inputCls + ' w-24'} value={firstN} onChange={(e) => setFirstN(e.target.value)} inputMode="numeric" /></Field>
           <Btn onClick={pickFirst}>تحديد الأوائل</Btn>

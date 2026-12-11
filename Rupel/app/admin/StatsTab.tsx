@@ -53,7 +53,6 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
   // things that need attention, most important first
   const alerts: { text: string; go?: string }[] = [];
   if (stats?.reports_new) alerts.push({ text: `${stats.reports_new} بلاغ جديد ينتظر المراجعة`, go: 'reports' });
-  if (ov?.health.waitlistPending) alerts.push({ text: `${ov.health.waitlistPending} في قائمة الانتظار`, go: 'waitlist' });
   if (ov?.health.news && ov.health.news.active > 0) {
     const h = ov.health.news.lastPost ? (Date.now() - Date.parse(ov.health.news.lastPost)) / 3600000 : 999;
     if (h > 8) alerts.push({ text: `لم يُنشر خبر منذ ${h > 100 ? 'مدة طويلة' : Math.round(h) + ' ساعة'} — تحقق من الجدولة`, go: 'news' });
@@ -191,18 +190,18 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
               const rate = (su: number, un: number) => (un > 0 ? Math.min(100, Math.round((su / un) * 100)) + '%' : '—');
               return (
                 <div className={panel}>
-                  <div className="text-sm font-bold mb-2">صفحة «قريباً»: من زارها ومن سجّل؟</div>
+                  <div className="text-sm font-bold mb-2">الصفحة الترحيبية: من زارها ومن أنشأ حساباً؟</div>
                   <div className="grid grid-cols-3 gap-3 text-center">
                     <div><div className="text-xl font-extrabold text-amber-600">{v.uniques7}</div><div className="text-xs text-gray-500">أجهزة زارت (7 أيام)</div></div>
-                    <div><div className="text-xl font-extrabold text-amber-600">{v.signups7}</div><div className="text-xs text-gray-500">سجّلوا في القائمة</div></div>
+                    <div><div className="text-xl font-extrabold text-amber-600">{v.signups7}</div><div className="text-xs text-gray-500">حسابات جديدة (7 أيام)</div></div>
                     <div><div className="text-xl font-extrabold text-amber-600">{rate(v.signups7, v.uniques7)}</div><div className="text-xs text-gray-500">نسبة التسجيل</div></div>
                   </div>
-                  <p className="text-xs text-gray-400 mt-2">مرات الفتح: {v.views7} (7 أيام) · {v.viewsAll} (الكل) · أجهزة: {v.uniquesAll} · مسجّلون: {v.signupsAll}. العدّ يبدأ من تشغيل visit_stats.sql.</p>
+                  <p className="text-xs text-gray-400 mt-2">مرات الفتح: {v.views7} (7 أيام) · {v.viewsAll} (الكل) · أجهزة: {v.uniquesAll} · حسابات جديدة منذ بدء العدّ: {v.signupsAll}. العدّ يبدأ من تشغيل visit_stats.sql، والحسابات تشمل من جاؤوا بدعوة أو من غير الصفحة الترحيبية.</p>
                 </div>
               );
             })() : (
               <div className={panel}>
-                <div className="text-sm font-bold mb-1">صفحة «قريباً»</div>
+                <div className="text-sm font-bold mb-1">الصفحة الترحيبية</div>
                 <p className="text-xs text-gray-500">لتفعيل عدّ الزيارات شغّل ملف visit_stats.sql في Supabase.</p>
               </div>
             )}
@@ -247,7 +246,6 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
                   <li>📰 مصادر الأخبار: <b>{ov.health.news ? ov.health.news.active : '—'}</b> · آخر خبر: {ago(ov.health.news?.lastPost)}</li>
                   <li>🤖 البوتات: <b>{ov.health.bots ? ov.health.bots.active : 'غير مفعّلة'}</b> · آخر نشر: {ago(ov.health.bots?.lastPost)}</li>
                   <li>✅ حسابات رسمية: <b>{ov.totals.officials}</b></li>
-                  <li>🎟️ في الانتظار: <b>{ov.health.waitlistPending}</b></li>
                 </ul>
               </div>
               <div className={panel}>

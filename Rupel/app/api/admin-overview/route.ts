@@ -51,16 +51,17 @@ export async function POST(req: Request) {
     safe(async () => { const r = await admin.from('news_sources').select('active,last_run,last_status'); return r.error ? null : (r.data as any[]); }, null),
   ]);
 
-  // coming-soon page: visits vs waiting-list sign-ups (needs visit_stats.sql; skipped when the table does not exist)
+  // landing page: visits vs new accounts (needs visit_stats.sql; skipped when the table does not exist)
   const day7 = new Date(now - 6 * 24 * H + 3 * H).toISOString().slice(0, 10);
   const visitsRows = await safe(async () => { const r = await admin.from('page_visits').select('day,views,uniques').eq('page', 'coming_soon').order('day'); return r.error ? null : ((r.data as any[]) || []); }, null);
-  const signupsRows = await safe(async () => (await admin.from('signup_waitlist').select('created_at')).data as any[] | null, null);
+  const signupsRows = await safe(async () => (await admin.from('profiles').select('created_at').limit(5000)).data as any[] | null, null);
   const sum = (rows: any[], k: string) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
   const v7 = (visitsRows || []).filter((r) => String(r.day) >= day7);
   const su7 = (signupsRows || []).filter((r) => String(r.created_at) >= since7).length;
   const visits = visitsRows ? {
     views7: sum(v7, 'views'), uniques7: sum(v7, 'uniques'), signups7: su7,
-    viewsAll: sum(visitsRows, 'views'), uniquesAll: sum(visitsRows, 'uniques'), signupsAll: (signupsRows || []).length,
+    viewsAll: sum(visitsRows, 'views'), uniquesAll: sum(visitsRows, 'uniques'),
+    signupsAll: (signupsRows || []).filter((r) => !visitsRows.length || String(r.created_at).slice(0, 10) >= String(visitsRows[0].day)).length,
   } : null;
 
   const plist = posts || [];
