@@ -77,7 +77,7 @@ export function StickerPicker({ onPick, onClose, lang = 'ku' }: { onPick: (pack:
           </div>
           <button type="button" onClick={onClose} aria-label={t.close} className="text-xs px-2.5 py-1 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700">✕</button>
         </div>
-        <div className="overflow-y-auto p-3 grid grid-cols-4 sm:grid-cols-5 gap-2" dir="ltr">
+        <div className="overflow-y-auto p-3 grid grid-cols-3 sm:grid-cols-4 gap-2" dir="ltr">
           {pack.items.map(([key, cap]) => (
             <button
               key={key}
