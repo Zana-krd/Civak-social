@@ -2754,7 +2754,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   useEffect(() => {
     try {
       const sp = new URLSearchParams(window.location.search);
-      const deep = ['p', 'u', 'invite', 'reg'].some((k) => sp.get(k)) || window.location.pathname !== '/';
+      const deep = ['p', 'u', 'reg'].some((k) => sp.get(k)) || window.location.pathname !== '/';
       setShowLanding(!deep);
     } catch {}
   }, []);
