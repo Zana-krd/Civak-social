@@ -327,6 +327,7 @@ interface CommentItem {
   author_handle: string;
   content: string;
   created_at?: string;
+  parent_id?: number | string | null;
 }
 
 interface NotificationItem {
@@ -518,6 +519,11 @@ const t = {
     modShowLess: 'Kêmtir',
     cmSortNew: 'Nûtirîn',
     cmSortOld: 'Kevintirîn',
+    cmReply: 'Bersiv bide',
+    cmReplyTo: 'Bersiv ji bo',
+    cmReplyCancel: 'Betal bike',
+    cmRepliesWord: 'bersiv',
+    cmHideReplies: 'Bersivan veşêre',
     ppTitle: 'Nivîs',
     ppNotFound: 'Ev nivîs nehat dîtin an nayê nîşandan.',
     ppShare: 'Lînkê kopî bike',
@@ -961,6 +967,11 @@ const t = {
     modShowLess: 'کەمتر',
     cmSortNew: 'نوێترین',
     cmSortOld: 'کۆنترین',
+    cmReply: 'وەڵام بدەوە',
+    cmReplyTo: 'وەڵام بۆ',
+    cmReplyCancel: 'هەڵوەشاندنەوە',
+    cmRepliesWord: 'وەڵام',
+    cmHideReplies: 'شاردنەوەی وەڵامەکان',
     ppTitle: 'پۆست',
     ppNotFound: 'ئەم پۆستە نەدۆزرایەوە یان نیشان نادرێت.',
     ppShare: 'کۆپیکردنی بەستەر',
@@ -2150,6 +2161,9 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [savedPostIds, setSavedPostIds] = useState<number[]>([]);
 
   const [commentsByPost, setCommentsByPost] = useState<Record<number, CommentItem[]>>({});
+  const [commentLikes, setCommentLikes] = useState<Record<string, string[]>>({});
+  const [replyTo, setReplyTo] = useState<Record<number, { id: number | string; handle: string } | null>>({});
+  const [openReplies, setOpenReplies] = useState<Record<string, boolean>>({});
   const [openCommentsPostId, setOpenCommentsPostId] = useState<number | null>(null);
   const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
   const [commentImgs, setCommentImgs] = useState<Record<number, File | null>>({});
@@ -2681,6 +2695,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     fetchProfile();
     fetchFollows();
     fetchComments();
+    fetchCommentLikes();
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
@@ -2966,6 +2981,50 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       });
       setCommentsByPost(grouped);
     }
+  };
+
+  const fetchCommentLikes = async () => {
+    const { data, error } = await supabase.from('comment_likes').select('comment_id, user_id');
+    if (error || !data) return;
+    const m: Record<string, string[]> = {};
+    data.forEach((r: any) => {
+      const k = String(r.comment_id);
+      (m[k] = m[k] || []).push(String(r.user_id));
+    });
+    setCommentLikes(m);
+  };
+
+  const toggleCommentLike = async (c: any) => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    if (!/^\d+$/.test(String(c.id))) return;
+    const k = String(c.id);
+    const uid = String(user.id);
+    const had = (commentLikes[k] || []).includes(uid);
+    setCommentLikes((prev) => ({
+      ...prev,
+      [k]: had ? (prev[k] || []).filter((x) => x !== uid) : [...(prev[k] || []), uid],
+    }));
+    const r = had
+      ? await supabase.from('comment_likes').delete().eq('comment_id', c.id).eq('user_id', user.id)
+      : await supabase.from('comment_likes').insert([{ comment_id: c.id, user_id: user.id }]);
+    if (r.error) fetchCommentLikes();
+  };
+
+  const startReply = (postId: number, c: any) => {
+    const rootId = c.parent_id || c.id;
+    const h = String(c.author_handle || '');
+    setReplyTo((prev) => ({ ...prev, [postId]: { id: rootId, handle: h } }));
+    if (c.parent_id && h) {
+      setCommentInputs((prev) => ((prev[postId] || '').trim() ? prev : { ...prev, [postId]: h + ' ' }));
+    }
+    setTimeout(() => {
+      try {
+        (document.querySelector(`[data-cmt="${postId}"]`) as HTMLInputElement | null)?.focus();
+      } catch {}
+    }, 60);
   };
 
   const fetchFollows = async () => {
@@ -4799,6 +4858,7 @@ const handleRepost = async (post: any) => {
     const authorName =
       profile?.full_name || user?.user_metadata?.fullname || getUsername(user);
     const handleStr = myHandle || `@${getUsername(user)}`;
+    const rt = replyTo[postId] || null;
 
     const optimisticComment: CommentItem = {
       id: Date.now(),
@@ -4808,6 +4868,7 @@ const handleRepost = async (post: any) => {
       author_handle: handleStr,
       content: text,
       created_at: new Date().toISOString(),
+      ...(rt ? { parent_id: rt.id } : {}),
     };
 
     setCommentsByPost((prev) => ({
@@ -4815,6 +4876,7 @@ const handleRepost = async (post: any) => {
       [postId]: [...(prev[postId] || []), optimisticComment],
     }));
     setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
+    setReplyTo((prev) => ({ ...prev, [postId]: null }));
 
     const targetPost = posts.find((p) => p.id === postId);
     const targetHandle = (
@@ -4830,7 +4892,17 @@ const handleRepost = async (post: any) => {
         preview: text.replace(/\n?\[\[img:[^\]]*\]\]/, ' 🖼️').slice(0, 60),
       });
     }
-    notifyMentions(text, postId, [targetHandle]);
+    const rtHandle = String(rt?.handle || '').toLowerCase();
+    if (rtHandle && rtHandle !== myHandle && rtHandle !== targetHandle) {
+      pushNotification({
+        type: 'comment',
+        actorHandle: handleStr,
+        targetHandle: rtHandle,
+        postId,
+        preview: text.replace(/\n?\[\[img:[^\]]*\]\]/, ' 🖼️').slice(0, 60),
+      });
+    }
+    notifyMentions(text, postId, [targetHandle, rtHandle]);
 
     const { error } = await supabase.from('comments').insert([
       {
@@ -4839,6 +4911,7 @@ const handleRepost = async (post: any) => {
         author_name: authorName,
         author_handle: handleStr,
         content: text,
+        ...(rt ? { parent_id: rt.id } : {}),
       },
     ]);
 
@@ -4852,7 +4925,7 @@ const handleRepost = async (post: any) => {
 
     setCommentsByPost((prev) => ({
       ...prev,
-      [postId]: (prev[postId] || []).filter((c) => c.id !== commentId),
+      [postId]: (prev[postId] || []).filter((c) => c.id !== commentId && String(c.parent_id ?? '') !== String(commentId)),
     }));
 
     if (typeof commentId === 'number') {
@@ -6025,13 +6098,13 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
               <p className="text-xs text-gray-500">{dict.noComments}</p>
             ) : (
               <div className="space-y-2">
-                {[...postComments]
-                  .sort((a: any, b: any) => {
-                    const d = (Date.parse(String(a.created_at || '')) || 0) - (Date.parse(String(b.created_at || '')) || 0);
-                    return commentSort === 'new' ? -d : d;
-                  })
-                  .map((c) => {
-                  const canDeleteComment =
+                {(() => {
+                  const all: any[] = [...postComments];
+                  const byAsc = (x: any, y: any) => (Date.parse(String(x.created_at || '')) || 0) - (Date.parse(String(y.created_at || '')) || 0);
+                  const tops = all.filter((c: any) => !c.parent_id || !all.some((x: any) => String(x.id) === String(c.parent_id)));
+                  const repliesOf = (id: any) => all.filter((c: any) => String(c.parent_id ?? '') === String(id)).sort(byAsc);
+                  const renderOne = (c: any) => {
+                    const canDeleteComment =
                     user &&
                     ((c.user_id && c.user_id === user.id) ||
                       (c.author_handle || '').toLowerCase() === myHandle);
@@ -6102,22 +6175,88 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                           </>
                         );
                       })()}
-                      {c.user_id && String(c.user_id) !== String(user?.id || '') && (
-                        <button
-                          type="button"
-                          onClick={() => openReport('comment', c.id, c.user_id)}
-                          className="mt-1 inline-flex items-center gap-1 text-[10px] text-gray-500 hover:text-amber-400 transition"
-                        >
-                          <Flag className="w-3 h-3" />
-                          <span>{dict.pcReport}</span>
-                        </button>
-                      )}
+                      {(() => {
+                        const likers = commentLikes[String(c.id)] || [];
+                        const liked = !!user && likers.includes(String(user.id));
+                        return (
+                          <div className="mt-1 flex items-center gap-4 text-[11px] text-gray-500">
+                            <button
+                              type="button"
+                              onClick={() => toggleCommentLike(c)}
+                              aria-pressed={liked}
+                              aria-label="like"
+                              className={`inline-flex items-center gap-1 transition ${liked ? 'text-red-500' : 'hover:text-red-400'}`}
+                            >
+                              <Heart className="w-3.5 h-3.5" fill={liked ? '#ef4444' : 'none'} />
+                              {likers.length > 0 && <span>{likers.length}</span>}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startReply(post.id, c)}
+                              className="font-semibold hover:text-amber-400 transition"
+                            >
+                              {dict.cmReply}
+                            </button>
+                            {c.user_id && String(c.user_id) !== String(user?.id || '') && (
+                              <button
+                                type="button"
+                                onClick={() => openReport('comment', c.id, c.user_id)}
+                                className="inline-flex items-center gap-1 hover:text-amber-400 transition"
+                              >
+                                <Flag className="w-3 h-3" />
+                                <span>{dict.pcReport}</span>
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
-                })}
+                  };
+                  return tops
+                    .sort((x: any, y: any) => (commentSort === 'new' ? -byAsc(x, y) : byAsc(x, y)))
+                    .map((c: any) => {
+                      const reps = repliesOf(c.id);
+                      const open = reps.length <= 1 || !!openReplies[String(c.id)];
+                      return (
+                        <div key={c.id} className="space-y-1.5">
+                          {renderOne(c)}
+                          {reps.length > 0 && (
+                            <div className="ms-6 space-y-1.5 border-s border-gray-800 ps-2">
+                              {open && reps.map((r: any) => renderOne(r))}
+                              {reps.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenReplies((prev) => ({ ...prev, [String(c.id)]: !prev[String(c.id)] }))}
+                                  className="text-[11px] font-semibold text-gray-400 hover:text-amber-400 transition"
+                                >
+                                  {open ? dict.cmHideReplies : `${reps.length} ${dict.cmRepliesWord}`}
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    });
+                })()}
               </div>
             )}
 
+            {replyTo[post.id] && (
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-gray-900 border border-gray-800 px-3 py-1.5 text-[11px] text-gray-300">
+                <span dir="auto">
+                  {dict.cmReplyTo} <b className="text-amber-400" dir="ltr">{replyTo[post.id]?.handle}</b>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setReplyTo((prev) => ({ ...prev, [post.id]: null }))}
+                  aria-label={dict.cmReplyCancel}
+                  className="text-gray-400 hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
             <form
               onSubmit={(e) => handleAddComment(post.id, e)}
               className="flex items-center gap-2 flex-wrap"
