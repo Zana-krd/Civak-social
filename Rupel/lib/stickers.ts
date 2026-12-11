@@ -79,6 +79,7 @@ export const STICKER_PACKS: StickerPack[] = [
   name: "Kawa",
   items: [
    ["silav", "Silav!"],
+   ["rojbas", "Roj baş!"],
    ["bixer", "Bi xêr hatî!"],
    ["bihez", "Bi hêz be!"],
    ["serkeftin", "Serkeftin!"],
