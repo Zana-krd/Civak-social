@@ -1,6 +1,6 @@
 'use client';
 import { Fragment, useState, type ReactNode } from 'react';
-import { STICKER_PACKS, splitStickers, stickerUrl, stickerCaption } from '../lib/stickers';
+import { STICKER_PACKS, splitStickers, stickerUrl, stickerCaption, stickerTokensOf } from '../lib/stickers';
 
 type Lang = 'ku' | 'so';
 const T = {
@@ -67,12 +67,11 @@ export function StickerPicker({ onPick, onClose, lang = 'ku' }: { onPick: (pack:
                 type="button"
                 onClick={() => setTab(p.id)}
                 aria-label={p.name}
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                className={`flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-semibold transition ${
                   tab === p.id ? 'border-amber-500 bg-amber-500/15 text-amber-300' : 'border-gray-700 bg-gray-950 text-gray-300 hover:text-amber-400'
                 }`}
               >
-                <img src={stickerUrl(p.id, p.items[0][0])} alt="" width={22} height={22} className="w-[22px] h-[22px]" />
-                {p.name}
+                <img src={stickerUrl(p.id, p.items[0][0])} alt="" width={28} height={28} className="w-[28px] h-[28px]" />
               </button>
             ))}
           </div>
@@ -93,6 +92,26 @@ export function StickerPicker({ onPick, onClose, lang = 'ku' }: { onPick: (pack:
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+// shows the stickers attached to a text being written, as pictures with a small remove button
+export function StickerStrip({ value, onRemove, size = 64 }: { value: string; onRemove: (index: number) => void; size?: number }) {
+  const toks = stickerTokensOf(value);
+  if (!toks.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2 py-1">
+      {toks.map((tok, i) => {
+        const m = tok.match(/^\[\[stk:([a-z0-9]+)\/([a-z0-9]+)\]\]$/);
+        if (!m) return null;
+        return (
+          <div key={i + tok} className="relative" style={{ width: size, height: size }}>
+            <img src={stickerUrl(m[1], m[2])} alt="" draggable={false} className="w-full h-full object-contain" />
+            <button type="button" onClick={() => onRemove(i)} aria-label="✕" className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gray-800 border border-gray-600 text-[11px] leading-none text-gray-200 hover:bg-gray-700">✕</button>
+          </div>
+        );
+      })}
     </div>
   );
 }
