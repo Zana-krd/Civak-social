@@ -111,7 +111,8 @@ export const STICKER_PACKS: StickerPack[] = [
    ["spas", "Spas!"],
    ["bixer", "Bi xêr hatî!"],
    ["sasmam", "Ez şaş mam!"],
-   ["xatire", "Xatirê te"]
+   ["xatire", "Xatirê te"],
+   ["newroz", "Newroz pîroz be!"]
   ]
  }
 ];
