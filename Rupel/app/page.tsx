@@ -2525,6 +2525,25 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (wizOpen && wizStep === 2) setContent((prev) => (prev.trim() ? prev : dict.onbHello));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wizOpen, wizStep]);
+  // one welcome e-mail for brand-new members (the server decides: confirmed, created in the last 3 days, never twice)
+  useEffect(() => {
+    if (!user?.id || !profile?.id) return;
+    const k = 'rupel_welcome_mail_' + user.id;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch { return; }
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const tok = data.session?.access_token;
+        if (!tok) return;
+        await fetch('/api/welcome-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({ lang, name: profile?.display_name || profile?.username || '' }),
+        });
+      } catch {}
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, profile?.id]);
   const closeWizard = () => {
     setWizOpen(false);
     try { if (wizDoneKey) localStorage.setItem(wizDoneKey, '1'); } catch {}
