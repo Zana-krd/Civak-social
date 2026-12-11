@@ -332,7 +332,7 @@ interface CommentItem {
 
 interface NotificationItem {
   id: string;
-  type: 'like' | 'comment' | 'repost' | 'follow' | 'mention';
+  type: 'like' | 'comment' | 'repost' | 'follow' | 'mention' | 'reply' | 'comment_like';
   actorHandle: string;
   targetHandle: string;
   postId?: number;
@@ -728,6 +728,8 @@ const t = {
     inviteSkip: 'Derbas bike',
     invitedBy: '{name} tu vexwendî Rûpelê',
     notifMention: 'behsa te kir',
+    notifReply: 'bersiv da şîroveya te',
+    notifCommentLike: 'şîroveya te hez kir',
     stNMention: 'Behskirin (@)',
     stUsername: 'Navê bikarhêner',
     stUsernameHint: 'Tu dikarî her 30 rojan carekê biguherînî.',
@@ -1178,6 +1180,8 @@ const t = {
     inviteSkip: 'تێپەڕە',
     invitedBy: '{name} بانگهێشتی کردوویت بۆ ڕووپەڵ',
     notifMention: 'ئاماژەی بۆ کردیت',
+    notifReply: 'وەڵامی کۆمێنتەکەی تۆی دایەوە',
+    notifCommentLike: 'کۆمێنتەکەتی بەدڵ بوو',
     stNMention: 'ئاماژەپێکردن (@)',
     stUsername: 'ناوی بەکارهێنەر',
     stUsernameHint: 'دەتوانیت هەر ٣٠ ڕۆژ جارێک بیگۆڕیت.',
@@ -2523,8 +2527,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       rawNotifications.filter((n: any) => {
         const a = n.actorId ? String(n.actorId) : '';
         if (a && (blockedIds.includes(a) || blockedMeIds.includes(a))) return false;
-        if (n.type === 'like' && !prefs.nLike) return false;
-        if (n.type === 'comment' && !prefs.nComment) return false;
+        if ((n.type === 'like' || n.type === 'comment_like') && !prefs.nLike) return false;
+        if ((n.type === 'comment' || n.type === 'reply') && !prefs.nComment) return false;
         if (n.type === 'repost' && !prefs.nRepost) return false;
         if (n.type === 'follow' && !prefs.nFollow) return false;
         if (n.type === 'mention' && !prefs.nMention) return false;
@@ -2904,6 +2908,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       actorHandle: resolvedActor,
       targetHandle: resolvedTarget,
       postId: row.post_id ?? undefined,
+      preview: (row.type === 'reply' || row.type === 'comment_like') && row.message ? String(row.message) : undefined,
       createdAt: row.created_at ?? new Date().toISOString(),
       isRead: row.is_read === true,
       recipientId,
@@ -2973,18 +2978,24 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         ? `${actor} liked your post`
         : `${actor} interacted with your post`);
 
-    const { data, error } = await supabase
-      .from("notifications")
-      .insert([{
-        recipient_id: recipientId,
-        actor_id: actorId,
-        type: item.type,
-        post_id: item.postId ?? null,
-        message: msg,
-        is_read: false,
-      }])
-      .select()
-      .single();
+    const insertNotif = (type: string) =>
+      supabase
+        .from("notifications")
+        .insert([{
+          recipient_id: recipientId,
+          actor_id: actorId,
+          type,
+          post_id: item.postId ?? null,
+          message: msg,
+          is_read: false,
+        }])
+        .select()
+        .single();
+    let { data, error } = await insertNotif(item.type);
+    // if the database does not know the new types yet (notifications_types.sql not run), fall back to the old ones
+    if (error && (item.type === 'reply' || item.type === 'comment_like')) {
+      ({ data, error } = await insertNotif(item.type === 'reply' ? 'comment' : 'like'));
+    }
 
     if (error) {
       console.error("Notification insert failed:", error.message);
@@ -3045,6 +3056,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setCommentLikes(m);
   };
 
+  const cmLikeNotified = useRef<Set<string>>(new Set());
   const toggleCommentLike = async (c: any) => {
     if (!user) {
       setShowAuthModal(true);
@@ -3061,7 +3073,22 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const r = had
       ? await supabase.from('comment_likes').delete().eq('comment_id', c.id).eq('user_id', user.id)
       : await supabase.from('comment_likes').insert([{ comment_id: c.id, user_id: user.id }]);
-    if (r.error) fetchCommentLikes();
+    if (r.error) { fetchCommentLikes(); return; }
+    if (!had && c.user_id && String(c.user_id) !== uid && c.author_handle) {
+      const nk = 'cl:' + k;
+      if (!cmLikeNotified.current.has(nk)) {
+        cmLikeNotified.current.add(nk);
+        pushNotification({
+          type: 'comment_like',
+          actorHandle: myHandle,
+          targetHandle: String(c.author_handle).toLowerCase(),
+          recipientId: String(c.user_id),
+          postId: Number(c.post_id),
+          preview: String(c.content || '').replace(/\[\[(?:stk|img):[^\]]*\]\]/g, ' ').trim().slice(0, 60),
+          message: String(c.content || '').replace(/\[\[(?:stk|img):[^\]]*\]\]/g, ' ').trim().slice(0, 60),
+        });
+      }
+    }
   };
 
   const startReply = (postId: number, c: any) => {
@@ -4938,24 +4965,14 @@ const handleRepost = async (post: any) => {
       targetPost?.author_handle ||
       (targetPost?.author ? `@${targetPost.author}` : '')
     ).toLowerCase();
-    if (targetHandle && targetHandle !== myHandle) {
-      pushNotification({
-        type: 'comment',
-        actorHandle: handleStr,
-        targetHandle,
-        postId,
-        preview: text.replace(/\n?\[\[img:[^\]]*\]\]/, ' 🖼️').slice(0, 60),
-      });
-    }
     const rtHandle = String(rt?.handle || '').toLowerCase();
-    if (rtHandle && rtHandle !== myHandle && rtHandle !== targetHandle) {
-      pushNotification({
-        type: 'comment',
-        actorHandle: handleStr,
-        targetHandle: rtHandle,
-        postId,
-        preview: text.replace(/\n?\[\[img:[^\]]*\]\]/, ' 🖼️').slice(0, 60),
-      });
+    const cmPrev = text.replace(/\n?\[\[img:[^\]]*\]\]/, ' 🖼️').slice(0, 60);
+    // the person replied to gets a "reply" notification; the post author gets a normal "comment" one (unless they are the same person)
+    if (rtHandle && rtHandle !== myHandle) {
+      pushNotification({ type: 'reply', actorHandle: handleStr, targetHandle: rtHandle, postId, preview: cmPrev, message: cmPrev });
+    }
+    if (targetHandle && targetHandle !== myHandle && targetHandle !== rtHandle) {
+      pushNotification({ type: 'comment', actorHandle: handleStr, targetHandle, postId, preview: cmPrev });
     }
     notifyMentions(text, postId, [targetHandle, rtHandle]);
 
@@ -6948,7 +6965,11 @@ aria-label={dict.searchPlaceholder}
                   const label =
                     n.type === 'like'
                       ? dict.notifLike
-                      : n.type === 'comment'
+                      : n.type === 'comment_like'
+                        ? dict.notifCommentLike
+                        : n.type === 'reply'
+                          ? dict.notifReply
+                          : n.type === 'comment'
                         ? dict.notifComment
                         : n.type === 'repost'
                           ? dict.notifRepost

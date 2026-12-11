@@ -9,6 +9,8 @@ const TEXT: Record<string, Record<string, string>> = {
   ku: {
     like: 'ji postê te hez kir',
     comment: 'bersiv da te',
+    reply: 'bersiv da şîroveya te',
+    comment_like: 'şîroveya te hez kir',
     repost: 'nivîsa te dubare kir',
     follow: 'te şopand',
     mention: 'behsa te kir',
@@ -17,6 +19,8 @@ const TEXT: Record<string, Record<string, string>> = {
   so: {
     like: 'پۆستەکەتی بەدڵ بوو',
     comment: 'وەڵامی دایتەوە',
+    reply: 'وەڵامی کۆمێنتەکەی تۆی دایەوە',
+    comment_like: 'کۆمێنتەکەتی بەدڵ بوو',
     repost: 'پۆستەکەتی دووبارە بڵاوکردەوە',
     follow: 'شوێنت کەوت',
     mention: 'ئاماژەی بۆ کردیت',
@@ -65,7 +69,7 @@ export async function POST(req: Request) {
   await Promise.all(
     subs.map(async (s: any) => {
       const tx = TEXT[s.lang === 'so' ? 'so' : 'ku'];
-      const payload = { title: 'Rûpel', body: `${who} ${tx[n.type] || tx.fallback}`, url: '/', tag: `n-${n.id}` };
+      const payload = { title: 'Rûpel', body: `${who} ${tx[n.type] || tx.fallback}`, url: n.post_id ? `/?p=${n.post_id}` : '/', tag: `n-${n.id}` };
       try {
         const status = await sendPush(s, payload, { publicKey: pub, privateKey: prv, subject: 'mailto:info@rupel.app' });
         if (status === 404 || status === 410) dead.push(s.id);
