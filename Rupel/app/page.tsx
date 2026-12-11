@@ -48,6 +48,7 @@ import {
   Copy,
   Star,
 } from 'lucide-react';
+import { RIcon } from './RupelIcon';
 
 // Captured before the Supabase client starts and strips the URL hash (password-recovery links arrive as #access_token=...&type=recovery)
 const BOOT_HASH = typeof window !== 'undefined' ? window.location.hash || '' : '';
@@ -1642,7 +1643,7 @@ function PcStreakChip({ userId, label }: { userId: string; label: string }) {
   if (n < 2) return null;
   return (
     <span className="inline-flex items-center gap-1 text-sm font-semibold text-amber-400" title={label}>
-      🔥 {n} {label}
+      <RIcon name="flame" className="w-4 h-4" active /> {n} {label}
     </span>
   );
 }
@@ -6017,7 +6018,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold"
                 style={{ color: '#6366f1' }}
               >
-                <Languages className="w-4 h-4" />
+                <RIcon name="alphabet" className="w-4 h-4" />
                 <span>{flippedNow ? dict.pcScriptBack : isAr ? dict.pcTranslateKu : dict.pcTranslateSo}</span>
               </button>
               {flippedNow && <span className="text-[11px] text-gray-500">{dict.pcScriptNote}</span>}
@@ -6301,7 +6302,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                                   aria-pressed={cNow}
                                   className={`inline-flex items-center justify-center w-7 h-7 rounded-full transition ${cNow ? 'bg-indigo-500 text-white' : 'bg-[#e0e7ff] text-[#4f46e5] hover:bg-[#c7d2fe]'}`}
                                 >
-                                  <Languages className="w-4 h-4" />
+                                  <RIcon name="alphabet" className="w-4 h-4" />
                                 </button>
                               );
                             })()}
@@ -6379,7 +6380,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 </div>
               )}
               <label className="w-9 h-9 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 flex items-center justify-center cursor-pointer">
-                <ImageIcon className="w-4 h-4" />
+                <RIcon name="image" className="w-[18px] h-[18px]" />
                 <input
                   type="file"
                   accept="image/*"
@@ -6404,7 +6405,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 aria-label={dict.stkTitle}
                 title={dict.stkTitle}
               >
-                <StickerIcon className="w-4 h-4" />
+                <RIcon name="sticker" className="w-[18px] h-[18px]" />
               </button>
               <input
                 type="text"
@@ -6485,7 +6486,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
               className="p-2 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-200 transition"
               aria-label="Menû"
             >
-              ☰
+              <RIcon name="menu" className="w-5 h-5" />
             </button>
           </div>
 
@@ -6521,7 +6522,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
 className="flex items-center justify-center bg-gray-900 hover:bg-gray-800 border border-gray-700 hover:border-amber-400/50 text-amber-400 w-9 h-9 rounded-xl transition shrink-0"
 aria-label={dict.searchPlaceholder}
 >
-<span className="text-base font-bold leading-none">🔍</span>
+<RIcon name="search" className="w-5 h-5" />
 </button>
           </div>
         </div>
@@ -6543,7 +6544,7 @@ aria-label={dict.searchPlaceholder}
           <div className="max-w-2xl mx-auto px-4 space-y-2 mb-4">
             {adminNew > 0 && (
               <a href="/admin" className="block rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-300" dir="auto">
-                🚩 {dict.adminReportsChip.replace('{n}', String(adminNew))}
+                <RIcon name="flag" className="w-4 h-4 inline-block align-[-3px] me-1" /> {dict.adminReportsChip.replace('{n}', String(adminNew))}
               </a>
             )}
             {maintText && (
@@ -6685,12 +6686,12 @@ aria-label={dict.searchPlaceholder}
                         activeSection === 'profile' && !viewedAuthor ? 'bg-amber-500/15' : ''
                       }`}
                     >
-                      <User className="w-5 h-5" style={{ color: '#0ea5e9' }} />
+                      <RIcon name="user" />
                       <span className="flex-1 truncate">{dict.sbProfile}</span>
                     </button>
 
                     <button type="button" onClick={handleNewPostShortcut} className={sbRow}>
-                      <SquarePen className="w-5 h-5" style={{ color: '#f59e0b' }} />
+                      <RIcon name="newpost" />
                       <span className="flex-1 truncate">{dict.newPostNav}</span>
                     </button>
 
@@ -6703,7 +6704,7 @@ aria-label={dict.searchPlaceholder}
                       }}
                       className={`${sbRow} ${activeSection === 'bookmarks' ? 'bg-amber-500/15' : ''}`}
                     >
-                      <Bookmark className="w-5 h-5" style={{ color: '#14b8a6' }} />
+                      <RIcon name="bookmark" />
                       <span className="flex-1 truncate">{dict.bookmarksNav}</span>
                       <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
                         {bookmarkedPosts.length}
@@ -6722,7 +6723,7 @@ aria-label={dict.searchPlaceholder}
                       }}
                       className={sbRow}
                     >
-                      <Share2 className="w-5 h-5" style={{ color: '#8b5cf6' }} />
+                      <RIcon name="invite" />
                       <span className="flex-1 truncate">{dict.inviteFriends}</span>
                     </button>
 
@@ -6734,7 +6735,7 @@ aria-label={dict.searchPlaceholder}
                       }}
                       className={sbRow}
                     >
-                      <Users className="w-5 h-5" style={{ color: '#ec4899' }} />
+                      <RIcon name="komele" />
                       <span className="flex-1 truncate">{dict.comNav}</span>
                     </button>
                   </nav>
@@ -6748,7 +6749,7 @@ aria-label={dict.searchPlaceholder}
                     aria-expanded={sidebarSettingsOpen}
                     className={sbRow}
                   >
-                    <Settings className="w-5 h-5 text-gray-400" />
+                    <RIcon name="settings" />
                     <span className="flex-1 truncate">{dict.settingsNav}</span>
                     <ChevronDown
                       className={`w-4 h-4 text-gray-400 transition-transform ${
@@ -6764,7 +6765,7 @@ aria-label={dict.searchPlaceholder}
                         onClick={() => openPrefs('account')}
                         className={`${sbSub} ${activeSection === 'prefs' && prefsPage === 'account' ? 'bg-amber-500/15' : ''}`}
                       >
-                        <SbAccountIcon className="w-5 h-5 text-gray-400" />
+                        <RIcon name="account" />
                         <span className="flex-1 truncate">{dict.stAccount}</span>
                       </button>
 
@@ -6773,7 +6774,7 @@ aria-label={dict.searchPlaceholder}
                         onClick={() => changeLanguage(lang === 'ku' ? 'so' : 'ku')}
                         className={sbSub}
                       >
-                        <Languages className="w-5 h-5" style={{ color: '#6366f1' }} />
+                        <RIcon name="alphabet" />
                         <span className="flex-1 truncate">{dict.sbLangTranslate}</span>
                         <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-gray-800 text-gray-300">
                           {lang.toUpperCase()}
@@ -6785,7 +6786,7 @@ aria-label={dict.searchPlaceholder}
                         onClick={() => openPrefs('content')}
                         className={`${sbSub} ${activeSection === 'prefs' && (prefsPage === 'content' || prefsPage === 'bijare') ? 'bg-amber-500/15' : ''}`}
                       >
-                        <SbSlidersIcon className="w-5 h-5" />
+                        <RIcon name="filter" />
                         <span className="flex-1 truncate">{dict.stContent}</span>
                       </button>
 
@@ -6794,7 +6795,7 @@ aria-label={dict.searchPlaceholder}
                         onClick={() => openPrefs('notifs')}
                         className={`${sbSub} ${activeSection === 'prefs' && prefsPage === 'notifs' ? 'bg-amber-500/15' : ''}`}
                       >
-                        <Bell className="w-5 h-5" style={{ color: '#ef4444' }} />
+                        <RIcon name="bell" />
                         <span className="flex-1 truncate">{dict.stNotif}</span>
                       </button>
 
@@ -6811,7 +6812,7 @@ aria-label={dict.searchPlaceholder}
                         }}
                         className={`${sbSub} ${activeSection === 'blocked' ? 'bg-amber-500/15' : ''}`}
                       >
-                        <Ban className="w-5 h-5" style={{ color: '#ef4444' }} />
+                        <RIcon name="block" />
                         <span className="flex-1 truncate">{dict.sbBlocked}</span>
                       </button>
 
@@ -6823,9 +6824,9 @@ aria-label={dict.searchPlaceholder}
                         className={sbSub}
                       >
                         {theme === 'light' ? (
-                          <Sun className="w-5 h-5" style={{ color: '#f59e0b' }} />
+                          <RIcon name="sun" />
                         ) : (
-                          <Moon className="w-5 h-5" style={{ color: '#f59e0b' }} />
+                          <RIcon name="moon" />
                         )}
                         <span className="flex-1 truncate">{dict.sbLightMode}</span>
                         <span
@@ -6846,15 +6847,15 @@ aria-label={dict.searchPlaceholder}
                   <div className="my-3 border-t border-gray-800" />
 
                   <a href="/app" className={sbRow}>
-                    <Smartphone className="w-5 h-5" style={{ color: '#f59e0b' }} />
+                    <RIcon name="phone" />
                     <span className="flex-1 truncate">{dict.stApp}</span>
                   </a>
                   <a href="/privacy" className={sbRow}>
-                    <ShieldCheck className="w-5 h-5" style={{ color: '#14b8a6' }} />
+                    <RIcon name="shield" />
                     <span className="flex-1 truncate">{dict.sbPrivacy}</span>
                   </a>
                   <a href="/help" className={sbRow}>
-                    <SbHelpIcon className="w-5 h-5" />
+                    <RIcon name="help" />
                     <span className="flex-1 truncate">{dict.sbHelp}</span>
                   </a>
 
@@ -7358,7 +7359,7 @@ aria-label={dict.searchPlaceholder}
       {confirmEmail && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[62]">
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-3 text-center">
-            <div className="mx-auto w-14 h-14 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-2xl">✉️</div>
+            <div className="mx-auto w-14 h-14 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-500"><RIcon name="mail" className="w-7 h-7" /></div>
             <h2 className="text-lg font-bold text-amber-400">{dict.cfTitle}</h2>
             <p className="text-sm text-gray-300">{dict.cfBody}</p>
             <p className="text-sm font-semibold text-white break-all" dir="ltr">{confirmEmail}</p>
@@ -8001,7 +8002,7 @@ aria-label={dict.searchPlaceholder}
                     ))}
                     {extraImages.length < 3 && (
                       <label className="w-20 h-20 rounded-lg border border-dashed border-gray-700 text-gray-400 hover:text-amber-400 hover:border-amber-500/60 flex flex-col items-center justify-center gap-1 cursor-pointer text-[10px] text-center px-1">
-                        <ImageIcon className="w-4 h-4" />
+                        <RIcon name="image" className="w-[18px] h-[18px]" />
                         <span>{dict.rzMoreImg}</span>
                         <input
                           type="file"
@@ -8062,7 +8063,7 @@ aria-label={dict.searchPlaceholder}
                         />
                       ) : (
                         <label className="w-9 h-9 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 flex items-center justify-center cursor-pointer">
-                          <ImageIcon className="w-4 h-4" />
+                          <RIcon name="image" className="w-[18px] h-[18px]" />
                           <input
                             type="file"
                             accept="image/*"
@@ -8113,7 +8114,7 @@ aria-label={dict.searchPlaceholder}
                       className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
                       aria-label="Add image"
                     >
-                      <ImageIcon className="w-4 h-4" />
+                      <RIcon name="image" className="w-[18px] h-[18px]" />
                     </button>
                     <button
                       type="button"
@@ -8203,7 +8204,7 @@ aria-label={dict.searchPlaceholder}
                       aria-label={dict.stkTitle}
                       title={dict.stkTitle}
                     >
-                      <StickerIcon className="w-4 h-4" />
+                      <RIcon name="sticker" className="w-[18px] h-[18px]" />
                     </button>
                     <button
                       type="button"
@@ -8213,7 +8214,7 @@ aria-label={dict.searchPlaceholder}
                       aria-label={dict.cpQuote}
                       title={dict.cpQuote}
                     >
-                      <Repeat2 className="w-4 h-4" />
+                      <RIcon name="quote" className="w-5 h-5" />
                     </button>
                     <button
                       type="button"
@@ -8222,7 +8223,7 @@ aria-label={dict.searchPlaceholder}
                       aria-label={dict.cpPlace}
                       title={dict.cpPlace}
                     >
-                      <PcPinIcon className="w-4 h-4" />
+                      <RIcon name="pin" className="w-[18px] h-[18px]" />
                     </button>
                     <button
                       type="button"
@@ -8231,7 +8232,7 @@ aria-label={dict.searchPlaceholder}
                       aria-label={dict.cpPoll}
                       title={dict.cpPoll}
                     >
-                      <PcPollIcon className="w-4 h-4" />
+                      <RIcon name="poll" className="w-[18px] h-[18px]" />
                     </button>
                   </div>
                 )}
@@ -8801,7 +8802,7 @@ aria-label={dict.searchPlaceholder}
                     <p className="text-base font-semibold text-amber-500">{pfHandle}</p>
                     {isFriend(pfHandle) && (
                       <p className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-600">
-                        <span className="text-[11px]" aria-hidden="true">🤝</span>{dict.friendTag}
+                        <RIcon name="friend" className="w-4 h-4" />{dict.friendTag}
                       </p>
                     )}
                     {pfBio && (
@@ -8814,8 +8815,8 @@ aria-label={dict.searchPlaceholder}
                       return SONG_REF_RE.test(sid) ? <SongCard id={sid} lang={lang} /> : null;
                     })()}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-400">
-                      {pfLocation && <span>📍 {pfLocation}</span>}
-                      {pfJoined && <span>📅 {pfJoined}</span>}
+                      {pfLocation && <span className="inline-flex items-center gap-1.5"><RIcon name="pin" className="w-4 h-4" />{pfLocation}</span>}
+                      {pfJoined && <span className="inline-flex items-center gap-1.5"><RIcon name="calendar" className="w-4 h-4" />{pfJoined}</span>}
                       {pfUserId && <PcStreakChip userId={pfUserId} label={dict.pcStreakDays} />}
                     </div>
                     <div className="flex items-center gap-5 pt-1 text-base">
@@ -9773,7 +9774,7 @@ aria-label={dict.searchPlaceholder}
                 onClick={() => changeLanguage(lang === 'ku' ? 'so' : 'ku')}
                 className="flex items-center gap-1.5 px-3.5 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs text-amber-400 rounded-xl transition"
               >
-                <Languages className="w-3.5 h-3.5" />
+                <RIcon name="alphabet" className="w-4 h-4" />
                 <span>{dict.switchLang}</span>
               </button>
             </div>
@@ -9943,7 +9944,7 @@ aria-label={dict.searchPlaceholder}
             className="relative flex flex-col w-full items-center justify-center gap-0.5 py-1 text-gray-400 hover:text-amber-400 transition"
           >
             <span className="relative inline-flex items-center justify-center text-base">
-              🔔
+              <RIcon name="bell" className="w-6 h-6" />
               {user && unreadNotifCount > 0 && (
                 <span className="ms-1 px-1.5 py-0.2 bg-amber-400 text-gray-950 rounded-full text-[10px] font-bold">
                   {unreadNotifCount}
@@ -9964,7 +9965,10 @@ aria-label={dict.searchPlaceholder}
               activeSection === 'feed' && !viewedAuthor ? 'text-amber-400' : 'text-gray-400 hover:text-amber-400'
             }`}
           >
-            <span className="text-base">🏠</span>
+            <span className="relative inline-flex flex-col items-center">
+              <RIcon name="home" className="w-6 h-6" active={activeSection === 'feed' && !viewedAuthor} />
+              {activeSection === 'feed' && !viewedAuthor && <span className="absolute -bottom-1.5 w-1 h-1 rounded-full" style={{ background: 'var(--ri-a, #B45309)' }} />}
+            </span>
             <span className="text-[11px] font-medium truncate max-w-[92px]">{dict.mainFeed}</span>
           </button>
 
@@ -9973,7 +9977,7 @@ aria-label={dict.searchPlaceholder}
             onClick={() => setShowSuggestedModal(true)}
             className="flex flex-col w-full items-center justify-center gap-0.5 py-1 text-gray-400 hover:text-amber-400 transition"
           >
-            <span className="text-base">👥</span>
+            <RIcon name="explore" className="w-6 h-6" />
             <span className="text-[11px] font-medium truncate max-w-[92px]">{dict.exploreNav}</span>
           </button>
 
@@ -10716,7 +10720,7 @@ aria-label={dict.searchPlaceholder}
         onClick={useMyLocation}
         className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-sm font-semibold text-amber-400 hover:border-amber-400/40 disabled:opacity-60"
       >
-        <PcPinIcon className="w-4 h-4" />
+        <RIcon name="pin" className="w-[18px] h-[18px]" />
         <span>{placeBusy ? '...' : dict.cpPlaceMine}</span>
       </button>
       <div className="overflow-y-auto space-y-1">
