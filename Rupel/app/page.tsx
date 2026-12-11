@@ -6197,6 +6197,16 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                               {c.author_handle}
                             </span>
                           </button>
+                          {(() => {
+                            const cb = badgeOf(c.author_handle);
+                            return cb ? (
+                              <span role="button" tabIndex={0} onClick={() => setVerInfo(cb)} className="inline-flex items-center gap-1 cursor-pointer shrink-0">
+                                <PcVerifiedIcon className="w-3.5 h-3.5" />
+                                {cb === 'official' && <span className="text-[10px] font-bold text-amber-400 border border-amber-400/50 rounded-full px-1.5 leading-4">{dict.officialChip}</span>}
+                                {cb === 'founder' && <PcFounderTag label={dict.founderTag} size="sm" />}
+                              </span>
+                            ) : null;
+                          })()}
                           {c.created_at && (
                             <span className="text-[10px] text-gray-500 shrink-0">• {pcFormatTimeAgo(c.created_at, dict)}</span>
                           )}
