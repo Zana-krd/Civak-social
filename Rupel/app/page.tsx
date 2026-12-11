@@ -3142,6 +3142,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         });
         const have = new Set(prev.map((n) => n.id));
         const add = rows.filter((r) => !have.has(String(r.id))).map((r) => mapDbNotification(r, map));
+        // a member who joined after this page loaded is not in the cached profile list yet: reload profiles so the name shows instead of the id
+        if (add.some((n: any) => n.actorId && String(n.actorId) !== uid && !map.has(String(n.actorId)))) {
+          setTimeout(() => { fetchNotifications().catch(() => {}); }, 0);
+        }
         if (add.length === 0) return changed ? next : prev;
         return [...add, ...next].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
       });
@@ -5452,6 +5456,9 @@ const handleSaveEditedPost = async (id: number) => {
   const modUnread = modNotices.filter((m) => !m.is_read).length;
   const unreadNotifCount = myNotifications.filter((n) => !n.isRead && Date.parse(n.createdAt) > notifSeenAt).length + modUnread;
   const openNotifications = () => {
+    if (myNotifications.some((n: any) => n.actorId && !allProfilesRef.current.some((p: any) => String(p?.id) === String(n.actorId)) && String(n.actorId) !== String(user?.id || ''))) {
+      fetchNotifications().catch(() => {});
+    }
     const unread = myNotifications.filter((n) => !n.isRead && Date.parse(n.createdAt) > notifSeenAt);
     setNotifNewIds(new Set(unread.map((n) => n.id)));
     setNotifVisible(20);
