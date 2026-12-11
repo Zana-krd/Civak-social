@@ -94,6 +94,7 @@ export const STICKER_PACKS: StickerPack[] = [
    ["destxwes", "Dest xweş!"],
    ["jikerema", "Ji kerema xwe!"],
    ["zubi", "Zû be!"],
+   ["hmm", "Hmm…"],
    ["spas", "Spas!"]
   ]
  }
