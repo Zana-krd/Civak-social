@@ -9,7 +9,7 @@ const T: Record<Lang, Record<string, string>> = {
     headline: 'Zimanê te, dengê te, civaka te.',
     sub: 'Rûpel tora civakî ya kurdî ye — bi Kurmancî û Soranî.',
     register: 'Tomar bibe',
-    login: 'Têketin',
+    login: 'Têkeve',
     note: 'Ji 14 saliyê ve. Bi E-Mailekê tomar bibe.',
     f1t: 'Du alfabe',
     f1d: 'Kurmancî û Soranî, bi yek tikandinê.',
