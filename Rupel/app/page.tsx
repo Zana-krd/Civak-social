@@ -4,6 +4,7 @@ import { Fragment, useState, useEffect, useRef, useMemo, type ReactNode } from '
 import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
+import Landing from './Landing';
 import { StickerPicker, StickerIcon, StickerStrip, renderWithStickers } from './StickerParts';
 import { stickerToken, stripStickers, stickerTokensOf, textWithoutStickers, joinStickers, removeStickerAt } from '../lib/stickers';
 import { convertScript, hasArabicScript } from '../lib/kurdishScript';
@@ -371,8 +372,6 @@ const t = {
     loginBtn: 'Têketin',
     logoutBtn: 'Derketin',
     registerBtn: 'Tomar bibe',
-    guestTitle: 'Tora civakî ya kurdî',
-    guestSub: 'Bi Kurmancî û Soranî binivîse, hevalên nû bibîne û bi hev re bipeyive.',
     registerTitle: 'Hesabekî Nû Veke',
     loginTitle: 'Têkeve Hesabê Xwe',
     fullNameLabel: 'Navê te',
@@ -821,8 +820,6 @@ const t = {
     loginBtn: 'چوونەژوورەوە',
     logoutBtn: 'دەرچوون',
     registerBtn: 'خۆتۆمارکردن',
-    guestTitle: 'تۆڕی کۆمەڵایەتیی کوردی',
-    guestSub: 'بە کرمانجی و سۆرانی بنووسە، هاوڕێی نوێ بدۆزەرەوە و گفتوگۆ بکە.',
     registerTitle: 'دروستکردنی هەژماری نوێ',
     loginTitle: 'چوونەژوورەوە بۆ هەژمارەکەت',
     fullNameLabel: 'ناوی تەواو',
@@ -2750,6 +2747,16 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setIsRegisterMode(true);
       setShowAuthModal(true);
     })();
+  }, []);
+
+  // The landing page is for guests on the bare home address; shared posts, profiles, invites and sign-up links skip it
+  const [showLanding, setShowLanding] = useState(false);
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const deep = ['p', 'u', 'invite', 'reg'].some((k) => sp.get(k)) || window.location.pathname !== '/';
+      setShowLanding(!deep);
+    } catch {}
   }, []);
 
   // Link from the old waitlist acceptance e-mail: /?reg=<email> opens the sign-up with the address filled in
@@ -6376,8 +6383,27 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       dir={lang === 'so' ? 'rtl' : 'ltr'}
     >
       {/* Hold the screen blank for a moment while the session is checked, so a guest never sees a flash of the member view */}
-      {(!authReady || !siteCfgLoaded || recoveryPending) && !user && (
+      {(!authReady || !siteCfgLoaded || recoveryPending) && !user ? (
         <div style={{ position: 'fixed', inset: 0, zIndex: 45, background: '#F3F4F6' }} />
+      ) : (
+        authReady && !user && showLanding && !inviteCode && (
+          <Landing
+            lang={lang}
+            setLang={(l) => {
+              setLang(l);
+              try { window.localStorage.setItem(LANG_STORAGE_KEY, l); } catch {}
+            }}
+            onLogin={() => {
+              setIsRegisterMode(false);
+              setShowAuthModal(true);
+            }}
+            onRegister={() => {
+              setIsRegisterMode(true);
+              setRegStep(1);
+              setShowAuthModal(true);
+            }}
+          />
+        )
       )}
       {/* Şerîta Jorîn (Top Bar): Sidebar button on one side, Rûpel centered, Notifications on the other side */}
       <header className="sticky top-0 z-30 bg-gray-950/90 backdrop-blur-md border-b border-gray-800 px-4 py-3 mb-6">
@@ -7603,35 +7629,6 @@ aria-label={dict.searchPlaceholder}
       <div className="max-w-2xl mx-auto px-4 pb-12 space-y-6">
         {activeSection === 'feed' && (
           <>
-            {authReady && !user && (
-              <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-5 text-center space-y-3">
-                <h2 className="text-lg font-extrabold text-gray-100">{dict.guestTitle}</h2>
-                <p className="text-sm text-gray-300 leading-relaxed" dir="auto">{dict.guestSub}</p>
-                <div className="flex items-center justify-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsRegisterMode(true);
-                      setRegStep(1);
-                      setShowAuthModal(true);
-                    }}
-                    className="px-5 h-10 rounded-full bg-amber-500 hover:bg-amber-400 text-gray-950 text-sm font-bold transition"
-                  >
-                    {dict.registerBtn}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsRegisterMode(false);
-                      setShowAuthModal(true);
-                    }}
-                    className="px-5 h-10 rounded-full border border-gray-700 text-gray-200 text-sm font-semibold hover:bg-gray-800 transition"
-                  >
-                    {dict.loginBtn}
-                  </button>
-                </div>
-              </section>
-            )}
             {selectedTag && (
               <div className="flex sm:hidden items-center justify-between bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-xs text-amber-400">
                 <span>#{selectedTag}</span>

@@ -10,7 +10,7 @@ const EN: QA[] = [
   { q: 'What is Rûpel?', a: 'Rûpel (rupel.app) is a Kurdish social network. People post, reply, repost and quote in Kurmancî and Soranî, join communities by Kurdish city, country or topic, and share voice posts and songs.' },
   { q: 'Is there a Kurdish social media platform?', a: 'Yes. Rûpel is a social network built for Kurds, with an interface in both Kurmancî (Latin script) and Soranî (Arabic script). It is based in Austria and open to Kurds worldwide.' },
   { q: 'Which Kurdish dialects does Rûpel support?', a: 'Kurmancî and Soranî, including the interface language, which each user can switch at any time.' },
-  { q: 'Who can join?', a: 'Rûpel is currently opening in waves through a waitlist and personal invitations. The minimum age is 14. You can join the waitlist at rupel.app.' },
+  { q: 'Who can join?', a: 'Anyone aged 14 or older can sign up at rupel.app with an e-mail address. Members can also invite friends with personal invitation links.' },
   { q: 'Does Rûpel work on phones?', a: 'Yes. Rûpel runs in the browser and can be installed as an app (PWA) on Android, iOS and desktop.' },
   { q: 'Who runs Rûpel?', a: 'Rûpel is an independent project from Austria. Contact: info@rupel.app.' },
 ]
@@ -18,13 +18,13 @@ const EN: QA[] = [
 const KU: QA[] = [
   { q: 'Rûpel çi ye?', a: 'Rûpel (rupel.app) tora civakî ya kurdî ye. Mirov bi Kurmancî û Soranî post dinivîsin, bersiv didin, ji nû ve parve dikin, tev civakên bajar, welat û mijaran dibin û dengê xwe û stranan parve dikin.' },
   { q: 'Rûpel bi kîjan zaravayan e?', a: 'Bi Kurmancî û Soranî. Zimanê navrûyê jî her gav dikare were guhertin.' },
-  { q: 'Kî dikare tev bibe?', a: 'Rûpel niha bi nobeya hêvîdariyê û vexwendinê, qonax bi qonax vedibe. Kêmtirîn temen 14 e.' },
+  { q: 'Kî dikare tev bibe?', a: 'Her kesê ji 14 saliyê mezintir dikare li rupel.app bi E-Mailekê tomar bibe. Endam dikarin bi lînka vexwendinê hevalên xwe jî vexwînin.' },
 ]
 
 const SO: QA[] = [
   { q: 'ڕووپەڵ چییە؟', a: 'ڕووپەڵ (rupel.app) تۆڕی کۆمەڵایەتیی کوردییە. خەڵک بە کرمانجی و سۆرانی پۆست دەنووسن، وەڵام دەدەنەوە، دووبارە بڵاودەکەنەوە، دەبنە ئەندامی کۆمەڵگەی شار و وڵات و بابەت، و دەنگ و گۆرانی هاوبەش دەکەن.' },
   { q: 'ڕووپەڵ کام شێوەزار پشتگیری دەکات؟', a: 'کرمانجی و سۆرانی. زمانی ڕووکارەکەش هەمیشە دەتوانرێت بگۆڕدرێت.' },
-  { q: 'کێ دەتوانێت بەشداربێت؟', a: 'ڕووپەڵ ئێستا بە لیستی چاوەڕوانی و بانگهێشتکردن، قۆناغ بە قۆناغ دەکرێتەوە. کەمترین تەمەن ١٤ ساڵە.' },
+  { q: 'کێ دەتوانێت بەشداربێت؟', a: 'هەموو کەسێک کە تەمەنی ١٤ ساڵ یان زیاتر بێت دەتوانێت لە rupel.app بە ئیمەیڵێک خۆی تۆمار بکات. ئەندامان دەتوانن بە بەستەری بانگهێشت هاوڕێیانیشیان بانگ بکەن.' },
 ]
 
 export default function AboutPage() {
