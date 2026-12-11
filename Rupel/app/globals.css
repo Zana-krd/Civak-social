@@ -34,3 +34,9 @@ body {
     font-size: 16px;
   }
 }
+
+/* Rûpel icon set (app/RupelIcon.tsx): accent = the orange of the logo's "R" */
+:root { --ri-a: #B45309; }
+html[data-theme='dark'] { --ri-a: #F59E0B; }
+.ri .ri-a { stroke: var(--ri-a, #B45309); }
+.ri .ri-a[fill='currentColor'] { fill: var(--ri-a, #B45309); }
