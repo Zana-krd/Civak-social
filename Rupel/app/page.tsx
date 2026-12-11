@@ -751,6 +751,18 @@ const t = {
     cfResent: 'Lînk dîsa hat şandin.',
     cfClose: 'Baş e',
     cfExists: 'Bi vê E-Mailê hesabek heye. Têkeviyê an jî şîfreyê ji bîr kir bitikîne.',
+    evTitle: 'E-Maila xwe piştrast bike',
+    evBody: 'Tu dikarî niha jî Rûpelê bi kar bînî. Ji bo ku nivîsandin berdewam bike, di nav {d} rojan de E-Maila xwe piştrast bike.',
+    evBodyLate: 'Ji bo nivîsandin û bersivdanê, pêşî E-Maila xwe piştrast bike.',
+    evCodePh: 'Koda 6-hejmarî',
+    evCheck: 'Piştrast bike',
+    evSend: 'Kodê bişîne',
+    evResend: 'Dîsa bişîne',
+    evSent: 'Kod hat şandin. E-Mailê û peldanka Spam binêre.',
+    evBad: 'Kod şaş e.',
+    evWait: 'Hinekî li bendê be, paşê dîsa biceribîne.',
+    evDone: 'E-Mail hat piştrastkirin. Spas!',
+    evLocked: 'Ji bo nivîsandinê pêşî E-Maila xwe piştrast bike.',
     rcCodeTitle: 'Koda ji E-Maila xwe binivîse',
     rcCodeHint: 'Me kodek 6-hejmarî şand E-Maila te. Wê li vir binivîse.',
     rcCodeBtn: 'Bidomîne',
@@ -1203,6 +1215,18 @@ const t = {
     cfResent: 'بەستەرەکە دووبارە نێردرایەوە.',
     cfClose: 'باشە',
     cfExists: 'بەم ئیمەیڵە هەژمارێک هەیە. بچۆ ژوورەوە یان «وشەی نهێنیم بیرچووە» دابگرە.',
+    evTitle: 'ئیمەیڵەکەت پشتڕاست بکەرەوە',
+    evBody: 'دەتوانیت ئێستاش ڕووپەڵ بەکاربهێنیت. بۆ ئەوەی نووسین بەردەوام بێت، لە ماوەی {d} ڕۆژدا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
+    evBodyLate: 'بۆ نووسین و وەڵامدانەوە، سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
+    evCodePh: 'کۆدی 6 ژمارەیی',
+    evCheck: 'پشتڕاستی بکەرەوە',
+    evSend: 'کۆد بنێرە',
+    evResend: 'دووبارە بنێرە',
+    evSent: 'کۆد نێردرا. ئیمەیڵ و Spam ببینە.',
+    evBad: 'کۆدەکە هەڵەیە.',
+    evWait: 'کەمێک چاوەڕێ بکە و دووبارە هەوڵ بدەرەوە.',
+    evDone: 'ئیمەیڵەکەت پشتڕاست کرایەوە. سوپاس!',
+    evLocked: 'بۆ نووسین سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
     rcCodeTitle: 'کۆدی ئیمەیڵەکەت بنووسە',
     rcCodeHint: 'کۆدێکی ٦ ژمارەییمان بۆ ئیمەیڵەکەت نارد. لێرە بینووسە.',
     rcCodeBtn: 'بەردەوام بە',
@@ -2578,6 +2602,67 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, profile?.id]);
+  // ---- e-mail confirmation with a 3-day grace period (SQL: email_grace.sql) ----
+  const [emailSt, setEmailSt] = useState<{ verified: boolean; deadline: string | null } | null>(null);
+  const [evCode, setEvCode] = useState('');
+  const [evBusy, setEvBusy] = useState(false);
+  const [evOpen, setEvOpen] = useState(true);
+  const evToken = async () => (await supabase.auth.getSession()).data.session?.access_token || '';
+  const loadEmailStatus = async () => {
+    try {
+      const r = await supabase.rpc('my_email_status');
+      if (!r.error && r.data) setEmailSt({ verified: !!(r.data as any).verified, deadline: (r.data as any).deadline || null });
+    } catch {}
+  };
+  useEffect(() => {
+    if (!user?.id) { setEmailSt(null); return; }
+    loadEmailStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+  const emailLeftDays = emailSt?.deadline ? Math.ceil((Date.parse(emailSt.deadline) - Date.now()) / 86400000) : 0;
+  const emailLocked = !!(emailSt && !emailSt.verified && emailSt.deadline && Date.now() > Date.parse(emailSt.deadline));
+  const sendVerifyCode = async () => {
+    if (evBusy) return;
+    setEvBusy(true);
+    try {
+      const tok = await evToken();
+      const r = await fetch('/api/email-verify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify({ action: 'send' }) });
+      if (r.status === 429) setToastMsg(dict.evWait);
+      else if (r.ok) { setEvOpen(true); setToastMsg(dict.evSent); }
+      else setToastMsg(dict.error + r.status);
+    } catch {}
+    setEvBusy(false);
+  };
+  const checkVerifyCode = async () => {
+    if (evBusy || evCode.replace(/\D/g, '').length !== 6) return;
+    setEvBusy(true);
+    try {
+      const tok = await evToken();
+      const r = await fetch('/api/email-verify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify({ action: 'check', code: evCode }) });
+      if (r.ok) { setEmailSt((p) => (p ? { ...p, verified: true } : p)); setEvCode(''); setEvOpen(false); setToastMsg(dict.evDone); }
+      else setToastMsg(dict.evBad);
+    } catch {}
+    setEvBusy(false);
+  };
+  // the link in the e-mail brings people back with ?verified=1
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('verified') === '1') { setToastMsg(dict.evDone); loadEmailStatus(); }
+      if (q.has('verified')) { q.delete('verified'); const qs = q.toString(); window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '')); }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // a brand-new unverified member gets the first code automatically (once per device)
+  useEffect(() => {
+    if (!user?.id || !emailSt || emailSt.verified) return;
+    const k = 'rupel_verify_sent_' + user.id;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch { return; }
+    const created = Date.parse(String(user.created_at || ''));
+    if (!created || Date.now() - created > 24 * 3600 * 1000) return;
+    sendVerifyCode();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, emailSt?.verified]);
   const closeWizard = () => {
     setWizOpen(false);
     try { if (wizDoneKey) localStorage.setItem(wizDoneKey, '1'); } catch {}
@@ -4629,6 +4714,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if ((!content.trim() && !composerSong && !composerVoice) || !user || content.length > MAX_POST_LENGTH) return;
+    if (emailLocked) { setToastMsg(dict.evLocked); return; }
 
     const authorName =
       profile?.full_name || user?.user_metadata?.fullname || getUsername(user);
@@ -4915,6 +5001,7 @@ const handleRepost = async (post: any) => {
       setShowAuthModal(true);
       return;
     }
+    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     if (text) {
       setCommentSending(true);
       const blocked = await wordBlocked(text);
@@ -6534,7 +6621,8 @@ aria-label={dict.searchPlaceholder}
         const maintText = maint?.on ? pick(maint.ku, maint.so) : '';
         const shown = notices.filter((n) => !noticeHidden.includes(n.id));
         const fmt = (v: string) => new Date(v).toLocaleDateString(lang === 'so' ? 'ckb' : 'ku');
-        if (!maintText && !myBan && shown.length === 0 && adminNew === 0) return null;
+        const needVerify = !!(user && emailSt && !emailSt.verified);
+        if (!maintText && !myBan && shown.length === 0 && adminNew === 0 && !needVerify) return null;
         const tone: Record<string, string> = {
           info: 'bg-sky-500/10 border-sky-500/40',
           warning: 'bg-amber-500/10 border-amber-500/50',
@@ -6542,6 +6630,29 @@ aria-label={dict.searchPlaceholder}
         };
         return (
           <div className="max-w-2xl mx-auto px-4 space-y-2 mb-4">
+            {needVerify && (
+              <div className="rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-gray-100 space-y-2" dir="auto">
+                <p className="font-semibold text-amber-300">{dict.evTitle}</p>
+                <p className="text-xs text-gray-300">{emailLocked ? dict.evBodyLate : dict.evBody.replace('{d}', String(Math.max(1, emailLeftDays)))}</p>
+                {evOpen ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={evCode}
+                      onChange={(e) => setEvCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder={dict.evCodePh}
+                      dir="ltr"
+                      className="w-36 rounded-xl border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-center tracking-widest text-gray-100"
+                    />
+                    <button type="button" onClick={checkVerifyCode} disabled={evBusy || evCode.length !== 6} className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 disabled:opacity-50">{dict.evCheck}</button>
+                    <button type="button" onClick={sendVerifyCode} disabled={evBusy} className="text-xs font-semibold text-amber-500 hover:underline">{dict.evResend}</button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={sendVerifyCode} disabled={evBusy} className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 disabled:opacity-50">{dict.evSend}</button>
+                )}
+              </div>
+            )}
             {adminNew > 0 && (
               <a href="/admin" className="block rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-300" dir="auto">
                 <RIcon name="flag" className="w-4 h-4 inline-block align-[-3px] me-1" /> {dict.adminReportsChip.replace('{n}', String(adminNew))}
