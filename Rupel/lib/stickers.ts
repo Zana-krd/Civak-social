@@ -109,7 +109,8 @@ export const STICKER_PACKS: StickerPack[] = [
    ["hmm", "Hmm…"],
    ["sad", "Ez şad im!"],
    ["spas", "Spas!"],
-   ["bixer", "Bi xêr hatî!"]
+   ["bixer", "Bi xêr hatî!"],
+   ["sasmam", "Ez şaş mam!"]
   ]
  }
 ];
