@@ -8540,8 +8540,8 @@ aria-label={dict.searchPlaceholder}
                     </div>
                     <p className="text-base font-semibold text-amber-500">{pfHandle}</p>
                     {isFriend(pfHandle) && (
-                      <p className="inline-flex items-center gap-2 rounded-lg bg-amber-400/15 px-3 py-1.5 text-sm font-bold text-amber-500">
-                        <span aria-hidden="true">🤝</span>{dict.friendTag}
+                      <p className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-600">
+                        <span className="text-[11px]" aria-hidden="true">🤝</span>{dict.friendTag}
                       </p>
                     )}
                     {pfBio && (
