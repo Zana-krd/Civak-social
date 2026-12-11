@@ -8141,7 +8141,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setStkTarget({ kind: 'post' })}
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-800 bg-gray-950  text-gray-300 hover:text-amber-400 transition"
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-gray-800 bg-gray-950  text-gray-300 hover:text-amber-400 transition"
                       aria-label={dict.stkTitle}
                       title={dict.stkTitle}
                     >
@@ -8151,7 +8151,7 @@ aria-label={dict.searchPlaceholder}
                       type="button"
                       onClick={() => { if (!composerQuote) setShowQuotePicker(true); }}
                       disabled={Boolean(composerQuote)}
-                      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border bg-gray-950  disabled:opacity-60 transition ${composerQuote ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
+                      className={`inline-flex items-center justify-center w-8 h-8 rounded-full border bg-gray-950  disabled:opacity-60 transition ${composerQuote ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
                       aria-label={dict.cpQuote}
                       title={dict.cpQuote}
                     >
@@ -8160,7 +8160,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setShowPlacePicker(true)}
-                      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border bg-gray-950  transition ${composerPlace ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
+                      className={`inline-flex items-center justify-center w-8 h-8 rounded-full border bg-gray-950  transition ${composerPlace ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
                       aria-label={dict.cpPlace}
                       title={dict.cpPlace}
                     >
@@ -8169,7 +8169,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setComposerPoll((p) => (p ? null : { options: ['', ''], days: 1 }))}
-                      className={`inline-flex items-center justify-center w-9 h-9 rounded-full border bg-gray-950  transition ${composerPoll ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
+                      className={`inline-flex items-center justify-center w-8 h-8 rounded-full border bg-gray-950  transition ${composerPoll ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
                       aria-label={dict.cpPoll}
                       title={dict.cpPoll}
                     >
