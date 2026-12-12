@@ -5986,21 +5986,35 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     const cleanHandle = rawHandle.replace(/^@/, "").trim();
     return (
       <div className="space-y-1.5 select-none">
-        {cleanHandle && (
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
-            <Repeat2 className="w-3.5 h-3.5 shrink-0" />
+        {cleanHandle && (() => {
+          const op: any = (allProfiles || []).find(
+            (x: any) => String(x?.username || '').toLowerCase().replace(/^@+/, '') === cleanHandle.toLowerCase()
+          );
+          const opName = String(op?.full_name || '').trim();
+          const opAv = op?.avatar_url || '';
+          return (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                openHandleProfile(cleanHandle);
+                openHandleProfile(cleanHandle, opName || undefined);
               }}
-              className="hover:underline cursor-pointer"
+              className="flex items-center gap-2.5 text-start cursor-pointer group max-w-full"
             >
-              @{cleanHandle}
+              {opAv ? (
+                <img src={opAv} alt="" loading="lazy" className="w-8 h-8 rounded-full object-cover shrink-0" />
+              ) : (
+                <span className="w-8 h-8 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center text-[13px] font-bold shrink-0">
+                  {(opName || cleanHandle).charAt(0).toUpperCase()}
+                </span>
+              )}
+              <span className="min-w-0 leading-tight">
+                {opName && <span className="block text-sm font-bold text-gray-100 truncate group-hover:underline">{opName}</span>}
+                <span className={`block text-xs text-gray-400 truncate ${opName ? '' : 'group-hover:underline'}`}>@{cleanHandle}</span>
+              </span>
             </button>
-          </div>
-        )}
+          );
+        })()}
         <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
           {renderContentWithTagsAndMentions(rawBody)}
         </div>
