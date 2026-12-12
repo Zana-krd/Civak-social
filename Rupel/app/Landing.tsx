@@ -1,6 +1,6 @@
 'use client';
 import type { CSSProperties, ReactNode } from 'react';
-import { Languages, Smile, MessagesSquare, Users, Smartphone } from 'lucide-react';
+import { RIcon, type RupelIconName } from './RupelIcon';
 
 type Lang = 'ku' | 'so';
 
@@ -10,7 +10,6 @@ const T: Record<Lang, Record<string, string>> = {
     sub: 'Rûpel tora civakî ya kurdî ye — bi Kurmancî û Soranî.',
     register: 'Tomar bibe',
     login: 'Têkeve',
-    note: 'Ji 14 saliyê ve. Bi E-Mailekê tomar bibe.',
     f1t: 'Du alfabe',
     f1d: 'Kurmancî û Soranî, bi yek tikandinê.',
     f2t: 'Stîkerên kurdî',
@@ -32,7 +31,6 @@ const T: Record<Lang, Record<string, string>> = {
     sub: 'ڕووپەڵ تۆڕی کۆمەڵایەتیی کوردییە — بە کرمانجی و سۆرانی.',
     register: 'خۆتۆمارکردن',
     login: 'چوونەژوورەوە',
-    note: 'لە ١٤ ساڵییەوە. بە ئیمەیڵێک خۆت تۆمار بکە.',
     f1t: 'دوو ئەلفوبێ',
     f1d: 'کرمانجی و سۆرانی، بە یەک کرتە.',
     f2t: 'ستیکەری کوردی',
@@ -50,6 +48,52 @@ const T: Record<Lang, Record<string, string>> = {
     about: 'دەربارەی ئێمە',
   },
 };
+
+
+type Deco = { k: 's' | 'e' | 'i'; v: string; side: 'l' | 'r'; x: number; y: number; r: number };
+// Faint background: stickers, emoji and icons from the site. Sits in the side margins so text stays readable.
+const DECO: Deco[] = [
+  { k: 's', v: 'kawa/silav', side: 'l', x: -14, y: 70, r: -10 },
+  { k: 'e', v: '☕', side: 'r', x: 4, y: 90, r: 8 },
+  { k: 'i', v: 'alphabet', side: 'l', x: 8, y: 170, r: -12 },
+  { k: 's', v: 'sah/silav', side: 'r', x: -16, y: 190, r: 12 },
+  { k: 'e', v: '🎶', side: 'l', x: 0, y: 260, r: -8 },
+  { k: 's', v: 'kawa/newroz', side: 'r', x: -12, y: 300, r: -8 },
+  { k: 'i', v: 'sticker', side: 'l', x: 12, y: 360, r: 10 },
+  { k: 'e', v: '🔥', side: 'r', x: 6, y: 410, r: 6 },
+  { k: 's', v: 'sah/dixwinim', side: 'l', x: -16, y: 430, r: 8 },
+  { k: 'i', v: 'komele', side: 'r', x: 10, y: 500, r: -10 },
+  { k: 'e', v: '🌄', side: 'l', x: 6, y: 560, r: -6 },
+  { k: 's', v: 'kawa/zordesti', side: 'r', x: -14, y: 590, r: 10 },
+  { k: 'i', v: 'pin', side: 'l', x: 10, y: 650, r: 8 },
+  { k: 'e', v: '✨', side: 'r', x: 4, y: 700, r: 0 },
+  { k: 's', v: 'sah/derman', side: 'l', x: -14, y: 720, r: -10 },
+  { k: 'e', v: '🕊️', side: 'r', x: 8, y: 790, r: -8 },
+  { k: 'i', v: 'newpost', side: 'l', x: 14, y: 830, r: 12 },
+  { k: 's', v: 'sah/newroz', side: 'r', x: -14, y: 860, r: -6 },
+  { k: 'e', v: '📚', side: 'l', x: 4, y: 920, r: 8 },
+  { k: 's', v: 'kawa/rabe', side: 'l', x: -12, y: 990, r: -8 },
+  { k: 'e', v: '🌿', side: 'r', x: 8, y: 980, r: 10 },
+];
+
+function Backdrop() {
+  return (
+    <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: -1 }}>
+      {DECO.map((d, i) => {
+        const pos: CSSProperties = { position: 'absolute', top: d.y, ...(d.side === 'l' ? { left: d.x } : { right: d.x }), transform: `rotate(${d.r}deg)` };
+        if (d.k === 's')
+          // eslint-disable-next-line @next/next/no-img-element
+          return <img key={i} src={`/stickers/${d.v}.webp`} alt="" width={60} height={60} loading="lazy" style={{ ...pos, opacity: 0.12 }} />;
+        if (d.k === 'e') return <span key={i} style={{ ...pos, fontSize: 28, opacity: 0.18, lineHeight: 1 }}>{d.v}</span>;
+        return (
+          <span key={i} style={{ ...pos, color: '#B45309', opacity: 0.2, lineHeight: 0 }}>
+            <RIcon name={d.v as RupelIconName} className="w-7 h-7" />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Landing({
   lang,
@@ -92,15 +136,16 @@ export default function Landing({
     </div>
   );
   const features = [
-    { i: <Languages size={20} />, t: t.f1t, d: t.f1d },
-    { i: <Smile size={20} />, t: t.f2t, d: t.f2d },
-    { i: <MessagesSquare size={20} />, t: t.f3t, d: t.f3d },
-    { i: <Users size={20} />, t: t.f4t, d: t.f4d },
+    { i: <RIcon name="alphabet" className="w-5 h-5" />, t: t.f1t, d: t.f1d },
+    { i: <RIcon name="sticker" className="w-5 h-5" />, t: t.f2t, d: t.f2d },
+    { i: <RIcon name="comment" className="w-5 h-5" />, t: t.f3t, d: t.f3d },
+    { i: <RIcon name="komele" className="w-5 h-5" />, t: t.f4t, d: t.f4d },
   ];
 
   return (
-    <div dir={dir} style={{ position: 'fixed', inset: 0, zIndex: 45, overflowY: 'auto', background: '#F3F4F6', color: '#111827' }}>
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '20px 18px 40px', textAlign: 'center' }}>
+    <div dir={dir} style={{ position: 'fixed', inset: 0, zIndex: 45, overflowY: 'auto', background: '#F3F4F6', color: '#111827', overflowX: 'hidden' }}>
+      <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto', padding: '20px 18px 40px', textAlign: 'center' }}>
+        <Backdrop />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 8 }}>
             {(['ku', 'so'] as Lang[]).map((l) => (
@@ -123,26 +168,20 @@ export default function Landing({
               </button>
             ))}
           </div>
-          <button type="button" onClick={onLogin} style={{ background: 'none', border: 'none', color: '#B45309', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-            {t.login}
-          </button>
         </div>
 
-        <div style={{ fontSize: 76, fontWeight: 800, letterSpacing: -2, lineHeight: 1, margin: '40px 0 16px' }} dir="ltr">
+        <div style={{ fontSize: 76, fontWeight: 800, letterSpacing: -2, lineHeight: 1, margin: '52px 0 18px' }} dir="ltr">
           <span style={{ color: '#B45309' }}>R</span>ûpel
         </div>
-        <h1 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 10px', lineHeight: 1.3 }}>{t.headline}</h1>
-        <p style={{ fontSize: 15.5, color: '#4B5563', lineHeight: 1.7, margin: '0 0 22px' }}>{t.sub}</p>
+        <h1 style={{ fontSize: 19, fontWeight: 700, margin: '0 0 6px', lineHeight: 1.3 }}>{t.headline}</h1>
+        <p style={{ fontSize: 13.5, color: '#6B7280', lineHeight: 1.6, margin: '0 0 20px' }}>{t.sub}</p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
           <button type="button" onClick={onRegister} style={btn(true)}>{t.register}</button>
           <button type="button" onClick={onLogin} style={btn(false)}>{t.login}</button>
         </div>
-        <p style={{ fontSize: 12.5, color: '#6B7280', margin: '10px 0 0' }}>{t.note}</p>
 
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/stickers/kawa/bixer.webp" alt="" width={150} height={150} style={{ display: 'block', margin: '22px auto 0' }} />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginTop: 22 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginTop: 40 }}>
           {features.map((f) => (
             <div key={f.t} style={card}>
               {icon(f.i)}
@@ -153,17 +192,13 @@ export default function Landing({
         </div>
 
         <a href="/app" style={{ ...card, marginTop: 12, display: 'flex', alignItems: 'center', gap: 12, color: 'inherit', textDecoration: 'none' }}>
-          {icon(<Smartphone size={24} />, 44)}
+          {icon(<RIcon name="phone" className="w-6 h-6" />, 44)}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 700, fontSize: 14 }}>{t.apkT}</div>
             <div style={{ fontSize: 12.5, color: '#4B5563', marginTop: 2 }}>{t.apkD}</div>
           </div>
           <span style={{ ...btn(true), height: 36, padding: '0 16px', fontSize: 13 }}>{t.apkB}</span>
         </a>
-
-        <div style={{ marginTop: 26 }}>
-          <button type="button" onClick={onRegister} style={btn(true)}>{t.register}</button>
-        </div>
 
         <div style={{ marginTop: 28, fontSize: 12.5, color: '#6B7280', display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
           <a href="/privacy" style={{ color: 'inherit' }}>{t.privacy}</a>
