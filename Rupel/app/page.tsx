@@ -1350,19 +1350,19 @@ const PC_PLACES: [string, string][] = [
 const PcSunPen = ({ className = 'w-16 h-16' }: { className?: string }) => {
   const rays = Array.from({ length: 21 }, (_, i) => {
     const a = (i * 360) / 21 - 90;
-    const half = 4.2;
+    const half = 3.4;
     const pt = (r: number, d: number) => {
       const t = ((a + d) * Math.PI) / 180;
       return `${(50 + r * Math.cos(t)).toFixed(2)},${(50 + r * Math.sin(t)).toFixed(2)}`;
     };
-    return `${pt(34, -half)} ${pt(49, 0)} ${pt(34, half)}`;
+    return `${pt(40, -half)} ${pt(49, 0)} ${pt(40, half)}`;
   });
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
       {rays.map((p, i) => (
         <polygon key={i} points={p} fill="#F59E0B" />
       ))}
-      <circle cx="50" cy="50" r="31" fill="#FBBF24" stroke="#D97706" strokeWidth="2.5" />
+      <circle cx="50" cy="50" r="34" fill="#FBBF24" />
       <g fill="none" stroke="#1F2937" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M37 64l2.2-9.4L58 36.2a4.2 4.2 0 0 1 6 0l1.8 1.8a4.2 4.2 0 0 1 0 6L47 62.8z" />
         <path d="M54.2 40l5.8 5.8" />
@@ -10074,10 +10074,10 @@ aria-label={dict.searchPlaceholder}
           onClick={openComposer}
           aria-label="Write"
           title={dict.publish}
-          className="fixed z-30 right-3 transition active:scale-95 hover:scale-105 drop-shadow-lg"
+          className="fixed z-30 right-3 transition active:scale-95 hover:scale-105 drop-shadow-md opacity-90"
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 68px)' }}
         >
-          <PcSunPen className="w-14 h-14" />
+          <PcSunPen className="w-[46px] h-[46px]" />
         </button>
       )}
 
