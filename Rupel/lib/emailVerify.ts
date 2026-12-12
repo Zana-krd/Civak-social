@@ -13,20 +13,19 @@ export async function issueAndSend(admin: any, user: { id: string; email: string
   const token = randomBytes(24).toString('hex');
   const now = new Date();
   const up = await admin.from('email_verifications').upsert(
-    { user_id: user.id, code, token, attempts: 0, last_sent_at: now.toISOString(), expires_at: new Date(now.getTime() + 24 * 3600 * 1000).toISOString() },
+    { user_id: user.id, code, token, attempts: 0, last_sent_at: now.toISOString(), expires_at: new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString() },
     { onConflict: 'user_id' }
   );
   if (up.error) return { ok: false as const, error: 'db' };
   const link = `${siteUrl()}/api/email-verify?t=${token}`;
-  const subject = reminder ? 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە' : 'Rûpel · Koda piştrastkirinê · کۆدی پشتڕاستکردنەوە';
+  const subject = reminder ? 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە' : 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە';
   const intro = reminder
     ? ['Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Heta tu piştrast nekî, nikarî tiştekî bi nivîsî biweşînî.', 'هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. تا پشتڕاستی نەکەیتەوە ناتوانیت شتێک بنووسیت.']
-    : ['Ji bo piştrastkirina E-Maila xwe, kodê li Rûpelê binivîse an jî bişkojkê bitikîne.', 'بۆ پشتڕاستکردنەوەی ئیمەیڵەکەت، کۆدەکە لە رووپەل بنووسە یان دوگمەکە دابگرە.'];
+    : ['Ji bo piştrastkirina E-Maila xwe, bişkojka jêrîn bitikîne.', 'بۆ پشتڕاستکردنەوەی ئیمەیڵەکەت، دوگمەی خوارەوە دابگرە.'];
   const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px">
     <div style="font-size:42px;font-weight:800;color:#101828;text-align:center"><span style="color:#B45309">R</span>ûpel</div>
     <p style="font-size:16px;line-height:1.7;color:#374151">${esc(intro[0])}</p>
     <p dir="rtl" style="font-size:16px;line-height:1.9;color:#374151">${esc(intro[1])}</p>
-    <p style="text-align:center;font-size:34px;letter-spacing:8px;font-weight:800;color:#101828;margin:18px 0" dir="ltr">${code}</p>
     <p style="text-align:center;margin:22px 0"><a href="${link}" style="display:inline-block;background:#B45309;color:#fff;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:999px">Piştrast bike · پشتڕاستی بکەرەوە</a></p>
     <p style="font-size:12px;color:#6B7280;text-align:center">Heke te ev nexwestibe, guh nede. · ئەگەر تۆ داوات نەکردووە، گوێی پێ مەدە.</p>
   </div>`;
