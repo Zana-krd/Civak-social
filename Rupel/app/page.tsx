@@ -2747,14 +2747,17 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const closeWizard = () => {
     setWizOpen(false);
     try { if (wizDoneKey) localStorage.setItem(wizDoneKey, '1'); } catch {}
+    // remember it on the account too, so it never comes back on another device or after clearing the browser
+    try { supabase.auth.updateUser({ data: { wiz_done: true } }); } catch {}
   };
   useEffect(() => {
     if (!user?.id || !profile?.id || wizOpen) return;
+    if ((user as any).user_metadata?.wiz_done) return;
     try {
       if (localStorage.getItem(wizDoneKey)) return;
     } catch { return; }
     const created = Date.parse(String(user.created_at || ''));
-    if (!created || Date.now() - created > 30 * 24 * 3600 * 1000) return; // only for recent members
+    if (!created || Date.now() - created > 2 * 24 * 3600 * 1000) return; // only right after signup
     setWizName(String(profile.full_name || ''));
     setWizStep(0);
     setWizOpen(true);
