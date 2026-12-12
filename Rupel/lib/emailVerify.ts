@@ -20,8 +20,8 @@ export async function issueAndSend(admin: any, user: { id: string; email: string
   const link = `${siteUrl()}/api/email-verify?t=${token}`;
   const subject = reminder ? 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە' : 'Rûpel · Koda piştrastkirinê · کۆدی پشتڕاستکردنەوە';
   const intro = reminder
-    ? ['Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Heta tu piştrast nekî, nikarî tiştekî bi nivîsî biweşînî.', 'هەژمارەکەت لە ڕووپەڵ هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. تا پشتڕاستی نەکەیتەوە ناتوانیت شتێک بنووسیت.']
-    : ['Ji bo piştrastkirina E-Maila xwe, kodê li Rûpelê binivîse an jî bişkojkê bitikîne.', 'بۆ پشتڕاستکردنەوەی ئیمەیڵەکەت، کۆدەکە لە ڕووپەڵ بنووسە یان دوگمەکە دابگرە.'];
+    ? ['Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Heta tu piştrast nekî, nikarî tiştekî bi nivîsî biweşînî.', 'هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. تا پشتڕاستی نەکەیتەوە ناتوانیت شتێک بنووسیت.']
+    : ['Ji bo piştrastkirina E-Maila xwe, kodê li Rûpelê binivîse an jî bişkojkê bitikîne.', 'بۆ پشتڕاستکردنەوەی ئیمەیڵەکەت، کۆدەکە لە رووپەل بنووسە یان دوگمەکە دابگرە.'];
   const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px">
     <div style="font-size:42px;font-weight:800;color:#101828;text-align:center"><span style="color:#B45309">R</span>ûpel</div>
     <p style="font-size:16px;line-height:1.7;color:#374151">${esc(intro[0])}</p>
