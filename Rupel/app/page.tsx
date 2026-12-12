@@ -454,7 +454,11 @@ const t = {
     sbBadgeNew: 'Nûhatî',
     sbProfile: 'Rûpela min',
     sbAccount: 'Hesab',
-    sbLangTranslate: 'Zarave û Werger',
+    sbLangTranslate: 'Zarave û Alfabe',
+    stLangSub: 'Zaraveya pergalê û alfabeya nivîsan',
+    stSysDialect: 'Zaraveya pergalê',
+    stSysDialectHint: 'Menû û bişkok bi vê zaravê xuya dibin.',
+    stScriptHint: 'Post û şîrove bi alfabeya te xuya dibin. Nivîsa eslî di bin her nivîsê de dimîne.',
     sbFeedPrefs: 'Tercîhên Feedê',
     sbBlocked: 'Lîsteya Astengkirinê',
     sbLightMode: 'Moda Ronî',
@@ -472,7 +476,6 @@ const t = {
     pcQuote: 'Jêgirtin',
     pcTranslateSo: 'Bi alfabeya Erebî bixwîne',
     pcTranslateKu: 'Bi alfabeya Latînî bixwîne',
-    pcTranslateSoon: 'Werger niha ne amade ye, zû tê.',
     pcScriptBack: 'Nivîsa eslî',
     pcScriptNote: 'Veguhastina alfabeyê ye, ne werger e. Nêzîk e.',
     pcShareImage: 'Wekî wêne parve bike',
@@ -939,7 +942,11 @@ const t = {
     sbBadgeNew: 'نوێ',
     sbProfile: 'ڕووپەلی من',
     sbAccount: 'هەژمار',
-    sbLangTranslate: 'شێوەزار و وەرگێڕان',
+    sbLangTranslate: 'شێوەزار و ئەلفوبێ',
+    stLangSub: 'شێوەزاری سیستەم و ئەلفوبێی نووسین',
+    stSysDialect: 'شێوەزاری سیستەم',
+    stSysDialectHint: 'مینیو و دوگمەکان بەم شێوەزارە دەردەکەون.',
+    stScriptHint: 'پۆست و کۆمێنتەکان بە ئەلفوبێی تۆ دەردەکەون. نووسینی ڕەسەن لە ژێر هەر نووسینێک دەمێنێتەوە.',
     sbFeedPrefs: 'ڕێکخستنی فید',
     sbBlocked: 'لیستی بلۆککراوەکان',
     sbLightMode: 'دۆخی ڕووناک',
@@ -957,7 +964,6 @@ const t = {
     pcQuote: 'وەرگیراو',
     pcTranslateSo: 'بە ئەلفوبێی عەرەبی بیخوێنەرەوە',
     pcTranslateKu: 'بە ئەلفوبێی لاتینی بیخوێنەرەوە',
-    pcTranslateSoon: 'وەرگێڕان ئێستا بەردەست نییە، بەم زووانە.',
     pcScriptBack: 'دەقی ڕەسەن',
     pcScriptNote: 'گۆڕینی ئەلفوبێیە، وەرگێڕان نییە. نزیکەیی دروستە.',
     pcShareImage: 'وەک وێنە هاوبەشی بکە',
@@ -2301,7 +2307,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
 
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
-  const [prefsPage, setPrefsPage] = useState<'account' | 'content' | 'bijare' | 'notifs'>('account');
+  const [prefsPage, setPrefsPage] = useState<'account' | 'content' | 'bijare' | 'notifs' | 'lang'>('account');
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [pushState, setPushState] = useState<'unsupported' | 'off' | 'on' | 'denied' | 'busy'>('off');
   const VAPID_PUB = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
@@ -4430,6 +4436,12 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setAuthLoading(false);
   };
 
+  const openLangPage = () => {
+    setPrefsPage('lang');
+    setViewedAuthor(null);
+    setActiveSection('prefs');
+    setIsSidebarOpen(false);
+  };
   const openPrefs = (page: 'account' | 'content' | 'bijare' | 'notifs') => {
     if (!user) {
       setShowAuthModal(true);
@@ -7048,13 +7060,14 @@ aria-label={dict.searchPlaceholder}
 
                       <button
                         type="button"
-                        onClick={() => changeLanguage(lang === 'ku' ? 'so' : 'ku')}
-                        className={sbSub}
+                        onClick={openLangPage}
+                        className={`${sbSub} ${activeSection === 'prefs' && prefsPage === 'lang' ? 'bg-amber-500/15' : ''}`}
                       >
                         <RIcon name="alphabet" />
                         <span className="flex-1 truncate">{dict.sbLangTranslate}</span>
                         <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-gray-800 text-gray-300">
                           {lang.toUpperCase()}
+                          {prefs.script === 'latin' ? ` · ${dict.stScriptLatin}` : prefs.script === 'arabic' ? ` · ${dict.stScriptArabic}` : ''}
                         </span>
                       </button>
 
@@ -9612,12 +9625,14 @@ aria-label={dict.searchPlaceholder}
             content: dict.stContent,
             bijare: dict.stBijare,
             notifs: dict.stNotif,
+            lang: dict.sbLangTranslate,
           };
           const subs: Record<string, string> = {
             account: dict.stAccSub,
             content: dict.stContentSub,
             bijare: dict.stBijareHint,
             notifs: dict.stNotifSub,
+            lang: dict.stLangSub,
           };
           const card = 'bg-gray-900 border border-gray-800 rounded-2xl px-4 py-1';
           const head = (t: string) => (
@@ -9900,6 +9915,36 @@ aria-label={dict.searchPlaceholder}
                 </>
               )}
 
+              {prefsPage === 'lang' && (
+                <>
+                  {head(dict.stSysDialect)}
+                  <div className={`${card} py-3 space-y-2`}>
+                    <p className="text-xs text-gray-400">{dict.stSysDialectHint}</p>
+                    <PcSeg
+                      value={lang}
+                      onChange={(v) => changeLanguage(v as 'ku' | 'so')}
+                      options={[
+                        { v: 'ku', label: dict.pcLangKu },
+                        { v: 'so', label: dict.pcLangSo },
+                      ]}
+                    />
+                  </div>
+                  {head(dict.stScript)}
+                  <div className={`${card} py-3 space-y-2`}>
+                    <p className="text-xs text-gray-400">{dict.stScriptHint}</p>
+                    <PcSeg
+                      value={prefs.script}
+                      onChange={(v) => setP({ script: v as any })}
+                      options={[
+                        { v: 'off', label: dict.stScriptOff },
+                        { v: 'latin', label: dict.stScriptLatin },
+                        { v: 'arabic', label: dict.stScriptArabic },
+                      ]}
+                    />
+                  </div>
+                </>
+              )}
+
               {prefsPage === 'content' && (
                 <>
                   <button
@@ -9956,18 +10001,6 @@ aria-label={dict.searchPlaceholder}
                     {row('bots', dict.stHideBots, null, (
                       <PcToggle on={prefs.hideBots} onChange={(v) => setP({ hideBots: v })} label={dict.stHideBots} />
                     ))}
-                    <div className="py-3 border-t border-gray-800 space-y-2">
-                      <p className="text-sm font-medium text-white">{dict.stScript}</p>
-                      <PcSeg
-                        value={prefs.script}
-                        onChange={(v) => setP({ script: v as any })}
-                        options={[
-                          { v: 'off', label: dict.stScriptOff },
-                          { v: 'latin', label: dict.stScriptLatin },
-                          { v: 'arabic', label: dict.stScriptArabic },
-                        ]}
-                      />
-                    </div>
                   </div>
 
                   {head(dict.stInterests)}
