@@ -5705,7 +5705,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     return (
       <article
         key={post.id}
-        className={`pc-post ${post.thread_id && activeSection !== 'post' ? 'rounded-2xl border border-amber-500/40 bg-gray-900 px-3 py-4 my-4' : post.thread_id ? 'py-4' : 'py-5 border-b'} ${activeSection === 'post' ? '' : 'cursor-pointer'}`}
+        className={`pc-post ${post.thread_id && activeSection !== 'post' ? 'rounded-2xl border border-amber-500/40 bg-gray-900 px-3 py-4 my-4' : post.thread_id ? 'py-4 px-1.5' : 'py-5 px-1.5 border-b'} ${activeSection === 'post' ? '' : 'cursor-pointer'}`}
         style={
           post.thread_id && activeSection !== 'post'
             ? { boxShadow: '0 6px 0 -2px rgba(251,191,36,0.35), 0 12px 0 -4px rgba(251,191,36,0.18)', marginBottom: 18 }
