@@ -435,6 +435,10 @@ const t = {
     notifRepost: 'postek ji nû ve weşand',
     notifFollow: 'dest bi şopandina te kir',
     noFollowList: 'Hîn ti kes tune.',
+    flSearch: 'Bigere...',
+    flNewest: 'Nûtirîn',
+    flOldest: 'Kevintirîn',
+    flNoMatch: 'Tiştek nehat dîtin.',
     sbBadgeActive: 'Çalak',
     sbBadgeNew: 'Nûhatî',
     sbProfile: 'Rûpela min',
@@ -900,6 +904,10 @@ const t = {
     notifRepost: 'بابەتێکی دووبارە بڵاوکردەوە',
     notifFollow: 'دەستی کرد بە شوێنکەوتنت',
     noFollowList: 'هیچ کەسێک نییە.',
+    flSearch: 'بگەڕێ...',
+    flNewest: 'نوێترین',
+    flOldest: 'کۆنترین',
+    flNoMatch: 'هیچ شتێک نەدۆزرایەوە.',
     sbBadgeActive: 'چالاک',
     sbBadgeNew: 'نوێ',
     sbProfile: 'ڕووپەلی من',
@@ -2226,6 +2234,10 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [followModalType, setFollowModalType] = useState<'followers' | 'following' | null>(
     null
   );
+  const [flQuery, setFlQuery] = useState('');
+  const [flSort, setFlSort] = useState<'new' | 'old'>('new');
+  const [flTimes, setFlTimes] = useState<Record<string, number>>({});
+
 
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [prefsPage, setPrefsPage] = useState<'account' | 'content' | 'bijare' | 'notifs'>('account');
@@ -3231,6 +3243,24 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     });
     setFollows(mapped as any);
   };
+
+  useEffect(() => {
+    if (!followModalType) return;
+    setFlQuery('');
+    setFlSort('new');
+    (async () => {
+      try {
+        const r: any = await supabase.from('follows').select('follower_id, following_id, created_at');
+        if (r?.error || !Array.isArray(r?.data)) return;
+        const m: Record<string, number> = {};
+        r.data.forEach((row: any) => {
+          const t = Date.parse(String(row?.created_at || ''));
+          if (!Number.isNaN(t)) m[`${row.follower_id}>${row.following_id}`] = t;
+        });
+        setFlTimes(m);
+      } catch {}
+    })();
+  }, [followModalType]);
 
   useEffect(() => {
     allProfilesRef.current = allProfiles as any[];
@@ -7237,56 +7267,113 @@ aria-label={dict.searchPlaceholder}
                   : dict.followingLabel}
               </span>
             </h2>
-            {(followModalType === 'followers' ? followersList : followingList)
-              .length === 0 ? (
-              <p className="text-xs text-gray-400 py-4 text-center">
-                {dict.noFollowList}
-              </p>
-            ) : (
-              <div className="space-y-2 max-h-72 overflow-y-auto">
-                {(followModalType === 'followers'
-                  ? followersList
-                  : followingList
-                ).map((handleItem) => {
-                  const normalized = handleItem.toLowerCase();
-                  const amFollowing = follows.some(
-                    (f) =>
-                      f.follower_handle.toLowerCase() === myHandle &&
-                      f.following_handle.toLowerCase() === normalized
-                  );
-                  return (
-                    <div
-                      key={normalized}
-                      className="flex items-center justify-between gap-2 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-xs"
-                    >
+            {(() => {
+              const isFollowers = followModalType === 'followers';
+              const rows = follows
+                .filter((f) =>
+                  isFollowers
+                    ? f.following_handle.toLowerCase() === targetHandle
+                    : f.follower_handle.toLowerCase() === targetHandle
+                )
+                .map((f, i) => ({
+                  handle: isFollowers ? f.follower_handle : f.following_handle,
+                  t: flTimes[`${f.follower_id}>${f.following_id}`] || 0,
+                  i,
+                }));
+              if (rows.length === 0) {
+                return <p className="text-xs text-gray-400 py-4 text-center">{dict.noFollowList}</p>;
+              }
+              const info = (h: string) => {
+                const key = h.replace(/^@+/, '').toLowerCase();
+                const pr: any = (allProfiles || []).find(
+                  (x: any) => String(x?.username || '').replace(/^@+/, '').toLowerCase() === key
+                );
+                return { key, name: String(pr?.full_name || '').trim(), avatar: String(pr?.avatar_url || '') };
+              };
+              const q = flQuery.trim().replace(/^@+/, '').toLowerCase();
+              const shownRows = rows
+                .map((r) => ({ ...r, ...info(r.handle) }))
+                .filter((r) => !q || r.key.includes(q) || r.name.toLowerCase().includes(q))
+                .sort((a, b) => (flSort === 'new' ? b.t - a.t || b.i - a.i : a.t - b.t || a.i - b.i));
+              return (
+                <>
+                  <input
+                    type="search"
+                    value={flQuery}
+                    onChange={(e) => setFlQuery(e.target.value)}
+                    placeholder={dict.flSearch}
+                    dir="auto"
+                    className="w-full bg-gray-950 border border-gray-800 rounded-full px-4 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                  />
+                  <div className="flex bg-gray-950 border border-gray-800 rounded-full p-0.5 text-xs font-semibold">
+                    {(['new', 'old'] as const).map((k) => (
                       <button
+                        key={k}
                         type="button"
-                        onClick={() => {
-                          setFollowModalType(null);
-                          openHandleProfile(normalized);
-                        }}
-                        className="font-semibold text-amber-400 hover:underline"
+                        onClick={() => setFlSort(k)}
+                        className={`flex-1 py-1.5 rounded-full transition ${
+                          flSort === k ? 'bg-amber-600 text-white' : 'text-gray-400 hover:text-amber-400'
+                        }`}
                       >
-                        {normalized}
+                        {k === 'new' ? dict.flNewest : dict.flOldest}
                       </button>
-                      {user && normalized !== myHandle && (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFollow(normalized)}
-                          className={`px-2.5 py-1 rounded-lg font-medium transition ${
-                            amFollowing
-                              ? 'bg-gray-800 text-amber-400 border border-amber-500/30'
-                              : 'bg-amber-500 text-gray-950'
-                          }`}
-                        >
-                          {amFollowing ? dict.followingBtn : dict.followBtn}
-                        </button>
-                      )}
+                    ))}
+                  </div>
+                  {shownRows.length === 0 ? (
+                    <p className="text-xs text-gray-400 py-4 text-center">{dict.flNoMatch}</p>
+                  ) : (
+                    <div className="space-y-2 max-h-72 overflow-y-auto">
+                      {shownRows.map((r) => {
+                        const normalized = r.handle.toLowerCase();
+                        const amFollowing = follows.some(
+                          (f) =>
+                            f.follower_handle.toLowerCase() === myHandle &&
+                            f.following_handle.toLowerCase() === normalized
+                        );
+                        const label = r.name || r.key;
+                        return (
+                          <div key={normalized} className="flex items-center gap-2.5 bg-gray-950 border border-gray-800 rounded-xl px-2.5 py-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFollowModalType(null);
+                                openHandleProfile(normalized, r.name || undefined);
+                              }}
+                              className="flex items-center gap-2.5 min-w-0 flex-1 text-start"
+                            >
+                              {r.avatar ? (
+                                <img src={r.avatar} alt="" loading="lazy" className="w-10 h-10 rounded-full object-cover shrink-0" />
+                              ) : (
+                                <span className="w-10 h-10 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center text-sm font-bold shrink-0">
+                                  {label.charAt(0).toUpperCase()}
+                                </span>
+                              )}
+                              <span className="min-w-0 leading-tight">
+                                {r.name && <span className="block text-sm font-bold text-gray-100 truncate">{r.name}</span>}
+                                <span className="block text-xs text-gray-400 truncate" dir="ltr">@{r.key}</span>
+                              </span>
+                            </button>
+                            {user && normalized !== myHandle && (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleFollow(normalized)}
+                                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                                  amFollowing
+                                    ? 'border border-gray-600 text-gray-200'
+                                    : 'bg-amber-600 text-white'
+                                }`}
+                              >
+                                {amFollowing ? dict.followingBtn : dict.followBtn}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
