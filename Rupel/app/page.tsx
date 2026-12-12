@@ -791,9 +791,9 @@ const t = {
     evBodyLate: 'Ji bo nivîsandin û bersivdanê, pêşî E-Maila xwe piştrast bike.',
     evCodePh: 'Koda 6-hejmarî',
     evCheck: 'Piştrast bike',
-    evSend: 'Kodê bişîne',
+    evSend: 'Lînkê bişîne',
     evResend: 'Dîsa bişîne',
-    evSent: 'Kod hat şandin. E-Mailê û peldanka Spam binêre.',
+    evSent: 'Lînk hat şandin. E-Mailê û peldanka Spam binêre, paşê lînkê bitikîne.',
     evBad: 'Kod şaş e.',
     evWait: 'Hinekî li bendê be, paşê dîsa biceribîne.',
     evDone: 'E-Mail hat piştrastkirin. Spas!',
@@ -1279,9 +1279,9 @@ const t = {
     evBodyLate: 'بۆ نووسین و وەڵامدانەوە، سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
     evCodePh: 'کۆدی 6 ژمارەیی',
     evCheck: 'پشتڕاستی بکەرەوە',
-    evSend: 'کۆد بنێرە',
+    evSend: 'بەستەرەکە بنێرە',
     evResend: 'دووبارە بنێرە',
-    evSent: 'کۆد نێردرا. ئیمەیڵ و Spam ببینە.',
+    evSent: 'بەستەر نێردرا. ئیمەیڵ و Spam ببینە، پاشان بەستەرەکە دابگرە.',
     evBad: 'کۆدەکە هەڵەیە.',
     evWait: 'کەمێک چاوەڕێ بکە و دووبارە هەوڵ بدەرەوە.',
     evDone: 'ئیمەیڵەکەت پشتڕاست کرایەوە. سوپاس!',
@@ -6812,23 +6812,7 @@ aria-label={dict.searchPlaceholder}
               <div className="rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-gray-100 space-y-2" dir="auto">
                 <p className="font-semibold text-amber-300">{dict.evTitle}</p>
                 <p className="text-xs text-gray-300">{emailLocked ? dict.evBodyLate : dict.evBody.replace('{d}', String(Math.max(1, emailLeftDays)))}</p>
-                {evOpen ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      value={evCode}
-                      onChange={(e) => setEvCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      placeholder={dict.evCodePh}
-                      dir="ltr"
-                      className="w-36 rounded-xl border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-center tracking-widest text-gray-100"
-                    />
-                    <button type="button" onClick={checkVerifyCode} disabled={evBusy || evCode.length !== 6} className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 disabled:opacity-50">{dict.evCheck}</button>
-                    <button type="button" onClick={sendVerifyCode} disabled={evBusy} className="text-xs font-semibold text-amber-500 hover:underline">{dict.evResend}</button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={sendVerifyCode} disabled={evBusy} className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 disabled:opacity-50">{dict.evSend}</button>
-                )}
+                <button type="button" onClick={sendVerifyCode} disabled={evBusy} className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 disabled:opacity-50">{evOpen ? dict.evResend : dict.evSend}</button>
               </div>
             )}
             {adminNew > 0 && (
