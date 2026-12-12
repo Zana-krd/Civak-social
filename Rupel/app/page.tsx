@@ -8498,11 +8498,11 @@ aria-label={dict.searchPlaceholder}
                 />
                 <div className="pt-3 mt-3 border-t border-gray-800">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-1 flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                  <div className="relative flex flex-1 flex-nowrap items-center gap-1 min-w-0">
                     <button
                       type="button"
                       onClick={() => postFileRef.current?.click()}
-                      className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
+                      className="inline-flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition"
                       aria-label="Add image"
                     >
                       <RIcon name="image" className="w-[18px] h-[18px]" />
@@ -8510,7 +8510,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setShowSongPicker(true)}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerSong ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      className={`inline-flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerSong ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Song"
                       title={lang === 'so' ? 'گۆرانی' : 'Stran'}
                     >
@@ -8522,7 +8522,7 @@ aria-label={dict.searchPlaceholder}
                         if (composerVoice) setComposerVoice(null);
                         setVoiceRecording((v) => !v);
                       }}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerVoice || voiceRecording ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      className={`inline-flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerVoice || voiceRecording ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Voice"
                       title={voiceT[lang].rec}
                     >
@@ -8531,7 +8531,7 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => setThreadParts((p) => (p.length >= 9 ? p : [...p, { text: '', file: null }]))}
-                      className={`inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${threadParts.length ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      className={`inline-flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${threadParts.length ? 'text-amber-400 border-amber-500/40' : ''}`}
                       aria-label="Thread"
                       title={dict.rzTitle}
                     >
@@ -8543,18 +8543,40 @@ aria-label={dict.searchPlaceholder}
                       aria-expanded={composerMore}
                       aria-label={lang === 'so' ? 'زیاتر' : 'Zêdetir'}
                       title={lang === 'so' ? 'زیاتر' : 'Zêdetir'}
-                      className={`relative inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-full border bg-gray-950 transition ${composerMore ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
+                      className={`relative inline-flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full border bg-gray-950 transition ${composerMore ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
                     >
-                      <svg viewBox="0 0 24 24" className={`w-4 h-4 transition-transform duration-200 ${composerMore ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M6 9l6 6 6-6" />
-                      </svg>
+                      <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
                       {!composerMore && (composerPlace || composerPoll || composerQuote) && (
                         <span className="absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-gray-950" />
                       )}
                     </button>
+                    {composerMore && (
+                      <>
+                        <div className="fixed inset-0 z-20" onClick={() => setComposerMore(false)} aria-hidden="true" />
+                        <div className="absolute start-0 top-full mt-2 z-30 w-52 rounded-xl border border-gray-700 bg-gray-900 p-1.5 shadow-xl">
+                          {([
+                            ['sticker', dict.stkTitle, false, () => setStkTarget({ kind: 'post' })],
+                            ['quote', dict.cpQuote, Boolean(composerQuote), () => { if (!composerQuote) setShowQuotePicker(true); }],
+                            ['pin', dict.cpPlace, Boolean(composerPlace), () => setShowPlacePicker(true)],
+                            ['poll', dict.cpPoll, Boolean(composerPoll), () => setComposerPoll((p) => (p ? null : { options: ['', ''], days: 1 }))],
+                          ] as [any, string, boolean, () => void][]).map(([ic, label, on, fn]) => (
+                            <button
+                              key={ic}
+                              type="button"
+                              onClick={() => { fn(); setComposerMore(false); }}
+                              className={`w-full flex items-center gap-3 px-3 h-10 rounded-lg text-sm text-start hover:bg-gray-800 transition ${on ? 'text-amber-400' : 'text-gray-200'}`}
+                            >
+                              <RIcon name={ic} className="w-5 h-5 shrink-0" />
+                              <span className="flex-1 truncate">{label}</span>
+                              {on && <span className="w-2 h-2 rounded-full bg-amber-500" />}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {content.length > 0 && (
+                    {content.length > MAX_POST_LENGTH - 80 && (
                       <span className="relative inline-flex items-center justify-center w-6 h-6 shrink-0">
                         <svg viewBox="0 0 24 24" className="w-6 h-6 -rotate-90" aria-hidden="true">
                           <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-gray-700" />
@@ -8586,47 +8608,6 @@ aria-label={dict.searchPlaceholder}
                   </button>
                   </div>
                 </div>
-                {composerMore && (
-                  <div className="flex flex-wrap items-center gap-2 pt-3">
-                    <button
-                      type="button"
-                      onClick={() => setStkTarget({ kind: 'post' })}
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-gray-800 bg-gray-950  text-gray-300 hover:text-amber-400 transition"
-                      aria-label={dict.stkTitle}
-                      title={dict.stkTitle}
-                    >
-                      <RIcon name="sticker" className="w-[18px] h-[18px]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { if (!composerQuote) setShowQuotePicker(true); }}
-                      disabled={Boolean(composerQuote)}
-                      className={`inline-flex items-center justify-center w-8 h-8 rounded-full border bg-gray-950  disabled:opacity-60 transition ${composerQuote ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
-                      aria-label={dict.cpQuote}
-                      title={dict.cpQuote}
-                    >
-                      <RIcon name="quote" className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowPlacePicker(true)}
-                      className={`inline-flex items-center justify-center w-8 h-8 rounded-full border bg-gray-950  transition ${composerPlace ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
-                      aria-label={dict.cpPlace}
-                      title={dict.cpPlace}
-                    >
-                      <RIcon name="pin" className="w-[18px] h-[18px]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setComposerPoll((p) => (p ? null : { options: ['', ''], days: 1 }))}
-                      className={`inline-flex items-center justify-center w-8 h-8 rounded-full border bg-gray-950  transition ${composerPoll ? 'border-amber-500/40 text-amber-400' : 'border-gray-800 text-gray-300 hover:text-amber-400'}`}
-                      aria-label={dict.cpPoll}
-                      title={dict.cpPoll}
-                    >
-                      <RIcon name="poll" className="w-[18px] h-[18px]" />
-                    </button>
-                  </div>
-                )}
                 </div>
               </form>
             ) : (
