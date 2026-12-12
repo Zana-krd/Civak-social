@@ -5701,6 +5701,25 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     );
     const commentsOpen = openCommentsPostId === post.id;
     const postImage = post.image_url || '';
+    // plain repost: everything (header, text, image, link card) lives inside one frame
+    const isRepostPost =
+      (repostLines.length > 0 || repostHandles.length > 0) &&
+      !renderEmbeddedPostCard(String(cleanPostBody || '').trim());
+    const origHandle = isRepostPost
+      ? '@' + (repostHandles[0] || (repostLines[0] || '').replace(/^🔁\s*/, '').trim()).replace(/^@/, '').trim()
+      : String(post?.author_handle || '').trim();
+    const origNeedle = String(isRepostPost ? cleanPostBody : post?.content_ku || post?.content || '').slice(0, 40);
+    const frameWrap = (kids: React.ReactNode) =>
+      isRepostPost ? (
+        <div
+          className="rounded-2xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-2.5 overflow-hidden"
+          style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}
+        >
+          {kids}
+        </div>
+      ) : (
+        <>{kids}</>
+      );
 
     return (
       <article
@@ -5932,6 +5951,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           </div>
         ) : (
           <>
+            {frameWrap(<>
             {(() => {
   const rawBody = String(cleanPostBody || "").trim();
   if (!rawBody) return null;
@@ -5965,7 +5985,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       "";
     const cleanHandle = rawHandle.replace(/^@/, "").trim();
     return (
-      <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
+      <div className="space-y-1.5 select-none">
         {cleanHandle && (
           <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
             <Repeat2 className="w-3.5 h-3.5 shrink-0" />
@@ -6098,6 +6118,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 <span dir="auto">{post.location_name}</span>
               </div>
             )}
+            </>)}
             {post.poll && renderPoll(post)}
           </>
         )}
@@ -6147,21 +6168,20 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                   (other: any) =>
                     String(other?.author_handle || '').trim().toLowerCase() === normalizedMyHandle &&
                     String(other?.content_ku || other?.content || '').includes(
-                      String(post?.author_handle || '').trim()
+                      origHandle
                     ) &&
-                    String(other?.content_ku || other?.content || '').includes(
-                      String(post?.content_ku || post?.content || '').slice(0, 40)
-                    )
+                    String(other?.content_ku || other?.content || '').includes(origNeedle)
                 ));
-            const needle = String(post?.content_ku || post?.content || '').slice(0, 40);
-            const authorTag = String(post?.author_handle || '').trim();
+            const needle = origNeedle;
+            const authorTag = origHandle;
             const repostCount =
               needle && authorTag
                 ? posts.filter(
                     (other: any) =>
-                      other?.id !== post.id &&
+                      (isRepostPost || other?.id !== post.id) &&
                       String(other?.content_ku || other?.content || '').includes(authorTag) &&
-                      String(other?.content_ku || other?.content || '').includes(needle)
+                      String(other?.content_ku || other?.content || '').includes(needle) &&
+                      (!isRepostPost || String(other?.content_ku || other?.content || '').includes('🔁'))
                   ).length
                 : 0;
             return (
