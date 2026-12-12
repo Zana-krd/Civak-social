@@ -80,7 +80,7 @@ function Backdrop() {
   return (
     <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: -1 }}>
       {DECO.map((d, i) => {
-        const pos: CSSProperties = { position: 'absolute', top: d.y, ...(d.side === 'l' ? { left: d.x } : { right: d.x }), transform: `rotate(${d.r}deg)` };
+        const pos: CSSProperties = { position: 'absolute', top: `${(d.y / 1040) * 100}%`, ...(d.side === 'l' ? { left: d.x } : { right: d.x }), transform: `rotate(${d.r}deg)` };
         if (d.k === 's')
           // eslint-disable-next-line @next/next/no-img-element
           return <img key={i} src={`/stickers/${d.v}.webp`} alt="" width={60} height={60} loading="lazy" style={{ ...pos, opacity: 0.12 }} />;
@@ -144,7 +144,7 @@ export default function Landing({
 
   return (
     <div dir={dir} style={{ position: 'fixed', inset: 0, zIndex: 45, overflowY: 'auto', background: '#F3F4F6', color: '#111827', overflowX: 'hidden' }}>
-      <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto', padding: '20px 18px 40px', textAlign: 'center' }}>
+      <div style={{ position: 'relative', maxWidth: 520, margin: '0 auto', padding: '20px 18px 28px', boxSizing: 'border-box', textAlign: 'center', minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
         <Backdrop />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -170,7 +170,8 @@ export default function Landing({
           </div>
         </div>
 
-        <div style={{ fontSize: 76, fontWeight: 800, letterSpacing: -2, lineHeight: 1, margin: '52px 0 18px' }} dir="ltr">
+        <div style={{ margin: 'auto 0', padding: '24px 0' }}>
+        <div style={{ fontSize: 76, fontWeight: 800, letterSpacing: -2, lineHeight: 1, margin: '0 0 18px' }} dir="ltr">
           <span style={{ color: '#B45309' }}>R</span>ûpel
         </div>
         <h1 style={{ fontSize: 19, fontWeight: 700, margin: '0 0 6px', lineHeight: 1.3 }}>{t.headline}</h1>
@@ -199,8 +200,9 @@ export default function Landing({
           </div>
           <span style={{ ...btn(true), height: 36, padding: '0 16px', fontSize: 13 }}>{t.apkB}</span>
         </a>
+        </div>
 
-        <div style={{ marginTop: 28, fontSize: 12.5, color: '#6B7280', display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
+        <div style={{ marginTop: 8, fontSize: 12.5, color: '#6B7280', display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
           <a href="/privacy" style={{ color: 'inherit' }}>{t.privacy}</a>
           <a href="/terms" style={{ color: 'inherit' }}>{t.terms}</a>
           <a href="/help" style={{ color: 'inherit' }}>{t.help}</a>
