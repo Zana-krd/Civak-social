@@ -660,6 +660,7 @@ const t = {
     modR_illegal: 'Firotin an reklamkirina tiştên qedexe, an çalakiya ne yasayî',
     adminReportsChip: 'Ragihandinên nû: {n} — panelê veke',
     signupsClosed: 'Tomarkirina hesabên nû demkî girtî ye.',
+    signupFail: 'Tomarkirin nehat kirin. Ji kerema xwe piştî demekê dîsa biceribîne.',
     appBannerTitle: 'Rûpelê wekî Application li ser Android dakêşîne: zûtir e û bêyî geroker dixebite.',
     appBannerYes: 'Dakêşe',
     pushBannerLater: 'Ne niha',
@@ -1124,6 +1125,7 @@ const t = {
     modR_illegal: 'فرۆشتن یان ڕیکلامی شتی ڕێگەپێنەدراو، یان چالاکی نایاسایی',
     adminReportsChip: 'ڕاپۆرتی نوێ: {n} — پانێڵ بکەرەوە',
     signupsClosed: 'تۆمارکردنی هەژماری نوێ بە شێوەی کاتی داخراوە.',
+    signupFail: 'تۆمارکردن سەرکەوتوو نەبوو. تکایە دوای ماوەیەک دیسان هەوڵبدەرەوە.',
     appBannerTitle: 'ڕووپەڵ وەک Application بۆ ئەندرۆید دابگرە: خێراترە و بەبێ وێبگەڕ کار دەکات.',
     appBannerYes: 'دایبگرە',
     pushBannerLater: 'ئێستا نا',
@@ -4242,7 +4244,17 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         },
       });
       if (error) {
-        alert(/database error|signup_closed/i.test(error.message) ? dict.signupsClosed : dict.error + error.message);
+        let msg = dict.error + error.message;
+        if (/database error|signup_closed/i.test(error.message)) {
+          // Supabase hides the real cause behind "Database error": ask the server whether signups are really closed
+          let closed = false;
+          try {
+            const cfg = await supabase.rpc('site_settings_public');
+            closed = !cfg.error && !!cfg.data && (cfg.data as any).signups_open === false;
+          } catch {}
+          msg = closed && !inviteCode ? dict.signupsClosed : dict.signupFail;
+        }
+        alert(msg);
       } else {
         try { window.localStorage.removeItem('rupel_invite'); } catch {}
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
@@ -5777,7 +5789,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                   {displayHandle && (
                     <span className="text-xs text-gray-400">{displayHandle}</span>
                   )}
-                  {agoText && <span className="text-xs text-gray-500">• {agoText}</span>}
+                  {agoText && <span className="text-xs text-gray-500">{agoText}</span>}
                 </span>
               </button>
 
@@ -6113,7 +6125,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           );
         })()}
 
-        <div className="flex items-center justify-between gap-2 text-xs text-gray-400 pt-1">
+        <div className="pc-acts items-center text-xs text-gray-400 pt-1">
           <button
             type="button"
             onClick={() => setOpenCommentsPostId(commentsOpen ? null : post.id)}
@@ -10078,7 +10090,7 @@ aria-label={dict.searchPlaceholder}
           >
             <span className="relative inline-flex flex-col items-center">
               <RIcon name="home" className="w-6 h-6" active={activeSection === 'feed' && !viewedAuthor} />
-              {activeSection === 'feed' && !viewedAuthor && <span className="absolute -bottom-1.5 w-1 h-1 rounded-full" style={{ background: 'var(--ri-a, #B45309)' }} />}
+              {activeSection === 'feed' && !viewedAuthor && <span className="absolute -top-1 -end-1.5 w-1.5 h-1.5 rounded-full" style={{ background: 'var(--ri-a, #B45309)' }} />}
             </span>
             <span className="text-[11px] font-medium truncate max-w-[92px]">{dict.mainFeed}</span>
           </button>
