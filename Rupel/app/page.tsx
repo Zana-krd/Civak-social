@@ -5693,7 +5693,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     return (
       <article
         key={post.id}
-        className={`flex gap-3 ${post.thread_id && activeSection !== 'post' ? 'rounded-2xl border border-amber-500/40 bg-gray-900 px-3 py-4 my-4' : post.thread_id ? 'py-4' : 'py-5 border-b'} ${activeSection === 'post' ? '' : 'cursor-pointer'}`}
+        className={`pc-post ${post.thread_id && activeSection !== 'post' ? 'rounded-2xl border border-amber-500/40 bg-gray-900 px-3 py-4 my-4' : post.thread_id ? 'py-4' : 'py-5 border-b'} ${activeSection === 'post' ? '' : 'cursor-pointer'}`}
         style={
           post.thread_id && activeSection !== 'post'
             ? { boxShadow: '0 6px 0 -2px rgba(251,191,36,0.35), 0 12px 0 -4px rgba(251,191,36,0.18)', marginBottom: 18 }
@@ -5732,11 +5732,11 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           );
           const initial = String(displayName || cleanH || '?').trim().charAt(0).toUpperCase() || '?';
           return (
-            <button type="button" onClick={() => openAuthorProfile(post)} className="shrink-0 self-start" aria-label={String(displayName)}>
+            <button type="button" onClick={() => openAuthorProfile(post)} className="pc-av shrink-0 self-start" aria-label={String(displayName)}>
               {avatarSrc ? (
-                <img src={avatarSrc} alt={displayName} className="w-11 h-11 rounded-full object-cover border border-amber-400/40" />
+                <img src={avatarSrc} alt={displayName} className="w-9 h-9 rounded-full object-cover border border-amber-400/40" />
               ) : (
-                <span className="w-11 h-11 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-400 text-base font-bold flex items-center justify-center">
+                <span className="w-9 h-9 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-400 text-sm font-bold flex items-center justify-center">
                   {initial}
                 </span>
               )}
@@ -5744,7 +5744,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           );
         })()}
 
-        <div className="flex-1 min-w-0 space-y-2.5">
+        <div className="pc-body space-y-2.5">
         {(() => {
           const plainBody = String(cleanPostBody || postBody || '');
           const isSoranPost = /[؀-ۿ]/.test(plainBody);
@@ -5753,7 +5753,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           const authorBadge = badgeOf(handleNoAt);
           const agoText = pcFormatTimeAgo(post.created_at, dict);
           return (
-            <div className="flex items-start justify-between gap-2">
+            <div className="pc-hd flex items-start justify-between gap-2">
               <button
                 type="button"
                 onClick={() => openAuthorProfile(post)}
