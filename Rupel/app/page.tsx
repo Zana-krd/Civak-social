@@ -3992,6 +3992,14 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     );
   };
 
+  const openMyProfilePage = () => {
+    setViewedAuthor(null);
+    setIsEditingProfile(false);
+    setActiveSection('profile');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  };
   const openHandleProfile = (handleRaw: string, fallbackName?: string) => {
     const normalized = handleRaw.startsWith('@')
       ? handleRaw.toLowerCase()
@@ -5790,25 +5798,30 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 onClick={() => openAuthorProfile(post)}
                 className="min-w-0 text-start group"
               >
-                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <span className="text-sm font-bold text-gray-100 group-hover:underline max-w-full truncate">
+                <span className="block min-w-0">
+                <span className="flex flex-nowrap items-center gap-x-1.5 min-w-0">
+                  <span className="text-sm font-bold text-gray-100 group-hover:underline min-w-0 truncate">
                     {displayName}
                   </span>
                   {authorBadge && (
-                    <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setVerInfo(authorBadge); }} className="inline-flex items-center gap-1 cursor-pointer">
+                    <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setVerInfo(authorBadge); }} className="inline-flex items-center gap-1 cursor-pointer shrink-0">
                       <PcVerifiedIcon className="w-4 h-4" />
                       {authorBadge === 'official' && <span className="text-[10px] font-bold text-amber-400 border border-amber-400/50 rounded-full px-1.5 leading-4">{dict.officialChip}</span>}
                       {authorBadge === 'founder' && <PcFounderTag label={dict.founderTag} size="sm" />}
                     </span>
                   )}
-                  {isBot(handleNoAt) && <span className="text-[10px] font-bold text-sky-300 border border-sky-300/50 rounded-full px-1.5 leading-4">🤖 {dict.botChip}</span>}
+                  {isBot(handleNoAt) && <span className="shrink-0 text-[10px] font-bold text-sky-300 border border-sky-300/50 rounded-full px-1.5 leading-4">🤖 {dict.botChip}</span>}
                   {favoriteIds.length > 0 && favoriteIds.includes(modAuthorId(post)) && (
-                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" aria-hidden="true" />
+                    <Star className="w-3.5 h-3.5 shrink-0 text-amber-500 fill-amber-500" aria-hidden="true" />
                   )}
-                  {displayHandle && (
-                    <span className="text-xs text-gray-400">{displayHandle}</span>
-                  )}
-                  {agoText && <span className="text-xs text-gray-500">{agoText}</span>}
+                </span>
+                {(displayHandle || agoText) && (
+                  <span className="block text-xs text-gray-400 truncate mt-0.5">
+                    {displayHandle}
+                    {displayHandle && agoText ? ' · ' : ''}
+                    {agoText && <span className="text-gray-500">{agoText}</span>}
+                  </span>
+                )}
                 </span>
               </button>
 
@@ -7913,6 +7926,12 @@ aria-label={dict.searchPlaceholder}
                   </div>
                 )}
                 <div className="flex gap-3">
+                  <button
+                    type="button"
+                    aria-label="Profile"
+                    onClick={() => { if (!composerOpen) openMyProfilePage(); }}
+                    className="shrink-0 self-start rounded-full"
+                  >
                   {profile?.avatar_url ? (
                     <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
                   ) : (
@@ -7923,8 +7942,15 @@ aria-label={dict.searchPlaceholder}
                       {String(profile?.full_name || getUsername(user) || 'U').charAt(0).toUpperCase()}
                     </span>
                   )}
+                  </button>
                   <div className="flex-1 min-w-0">
-                    <div className="text-xs text-amber-400 font-medium">@{getUsername(user)}</div>
+                    <button
+                      type="button"
+                      onClick={() => { if (!composerOpen) openMyProfilePage(); }}
+                      className="text-xs text-amber-400 font-medium hover:underline"
+                    >
+                      @{getUsername(user)}
+                    </button>
                     <textarea
                       ref={postTextareaRef}
                       value={textWithoutStickers(content)}
