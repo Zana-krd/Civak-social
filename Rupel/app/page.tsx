@@ -787,7 +787,7 @@ const t = {
     cfClose: 'Baş e',
     cfExists: 'Bi vê E-Mailê hesabek heye. Têkeviyê an jî şîfreyê ji bîr kir bitikîne.',
     evTitle: 'E-Maila xwe piştrast bike',
-    evBody: 'Tu dikarî niha jî Rûpelê bi kar bînî. Ji bo ku nivîsandin berdewam bike, di nav {d} rojan de E-Maila xwe piştrast bike.',
+    evBody: 'Tu dikarî bixwînî û bigerî, lê ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike. Heke nekî, hesab di nav {d} rojan de tê jêbirin.',
     evBodyLate: 'Ji bo nivîsandin û bersivdanê, pêşî E-Maila xwe piştrast bike.',
     evCodePh: 'Koda 6-hejmarî',
     evCheck: 'Piştrast bike',
@@ -797,7 +797,7 @@ const t = {
     evBad: 'Kod şaş e.',
     evWait: 'Hinekî li bendê be, paşê dîsa biceribîne.',
     evDone: 'E-Mail hat piştrastkirin. Spas!',
-    evLocked: 'Ji bo nivîsandinê pêşî E-Maila xwe piştrast bike.',
+    evLocked: 'Ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike.',
     rcCodeTitle: 'Koda ji E-Maila xwe binivîse',
     rcCodeHint: 'Me kodek 6-hejmarî şand E-Maila te. Wê li vir binivîse.',
     rcCodeBtn: 'Bidomîne',
@@ -1275,7 +1275,7 @@ const t = {
     cfClose: 'باشە',
     cfExists: 'بەم ئیمەیڵە هەژمارێک هەیە. بچۆ ژوورەوە یان «وشەی نهێنیم بیرچووە» دابگرە.',
     evTitle: 'ئیمەیڵەکەت پشتڕاست بکەرەوە',
-    evBody: 'دەتوانیت ئێستاش رووپەل بەکاربهێنیت. بۆ ئەوەی نووسین بەردەوام بێت، لە ماوەی {d} ڕۆژدا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
+    evBody: 'دەتوانیت بخوێنیتەوە و بگەڕێیت، بەڵام بۆ نووسین و چالاکی سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ئەگەر نەیکەیت، هەژمارەکە لە ماوەی {d} ڕۆژدا دەسڕدرێتەوە.',
     evBodyLate: 'بۆ نووسین و وەڵامدانەوە، سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
     evCodePh: 'کۆدی 6 ژمارەیی',
     evCheck: 'پشتڕاستی بکەرەوە',
@@ -1285,7 +1285,7 @@ const t = {
     evBad: 'کۆدەکە هەڵەیە.',
     evWait: 'کەمێک چاوەڕێ بکە و دووبارە هەوڵ بدەرەوە.',
     evDone: 'ئیمەیڵەکەت پشتڕاست کرایەوە. سوپاس!',
-    evLocked: 'بۆ نووسین سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
+    evLocked: 'بۆ نووسین و چالاکی سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
     rcCodeTitle: 'کۆدی ئیمەیڵەکەت بنووسە',
     rcCodeHint: 'کۆدێکی ٦ ژمارەییمان بۆ ئیمەیڵەکەت نارد. لێرە بینووسە.',
     rcCodeBtn: 'بەردەوام بە',
@@ -2701,7 +2701,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
   const emailLeftDays = emailSt?.deadline ? Math.ceil((Date.parse(emailSt.deadline) - Date.now()) / 86400000) : 0;
-  const emailLocked = !!(emailSt && !emailSt.verified && emailSt.deadline && Date.now() > Date.parse(emailSt.deadline));
+  const emailLocked = !!(emailSt && !emailSt.verified);
   const sendVerifyCode = async () => {
     if (evBusy) return;
     setEvBusy(true);
@@ -3233,6 +3233,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
   const cmLikeNotified = useRef<Set<string>>(new Set());
   const toggleCommentLike = async (c: any) => {
+    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     if (!user) {
       setShowAuthModal(true);
       return;
@@ -3885,6 +3886,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setProfileMenuOpen(false);
   };
   const submitReport = async () => {
+    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     if (!user || !reportTarget || reportBusy) return;
     setReportBusy(true);
     const { error } = await supabase.from('reports').insert([
@@ -4258,6 +4260,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
   };
   const handleToggleFollow = async (targetHandleRaw: string, targetUserId?: string) => {
+    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     if (!user) {
       setShowAuthModal(true);
       return;
@@ -4731,6 +4734,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setShowAuthModal(true);
       return;
     }
+    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     const { error } = await supabase.rpc('vote_poll', { p_post_id: Number(postId), p_option: idx });
     if (error) {
       alert(dict.error + error.message);
@@ -5048,6 +5052,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   return { quotedBody, quotedHandle, userComment };
 };
 const handleRepost = async (post: any) => {
+    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     if (!user) {
       setShowAuthModal(true);
       return;
@@ -5288,6 +5293,7 @@ const handleSaveEditedPost = async (id: number) => {
     };
 
   const handleLike = async (post: any) => {
+    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     if (!user) {
       setShowAuthModal(true);
       return;
@@ -6811,7 +6817,7 @@ aria-label={dict.searchPlaceholder}
             {needVerify && (
               <div className="rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-gray-100 space-y-2" dir="auto">
                 <p className="font-semibold text-amber-300">{dict.evTitle}</p>
-                <p className="text-xs text-gray-300">{emailLocked ? dict.evBodyLate : dict.evBody.replace('{d}', String(Math.max(1, emailLeftDays)))}</p>
+                <p className="text-xs text-gray-300">{dict.evBody.replace('{d}', String(Math.max(1, emailLeftDays)))}</p>
                 <button type="button" onClick={sendVerifyCode} disabled={evBusy} className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 disabled:opacity-50">{evOpen ? dict.evResend : dict.evSend}</button>
               </div>
             )}

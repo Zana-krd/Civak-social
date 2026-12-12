@@ -26,6 +26,12 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
   const [error, setError] = useState('');
   const [range, setRange] = useState(30);
   const [ov, setOv] = useState<Ov | null>(null);
+  const [vc, setVc] = useState<{ verified: number; unverified: number; to_delete: number } | null>(null);
+  useEffect(() => {
+    (async () => {
+      try { const r = await supabase.rpc('admin_verify_counts'); if (!r.error && r.data) setVc(r.data as any); } catch { /* optional: needs verified_only.sql */ }
+    })();
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -152,6 +158,9 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {card('المستخدمون', stats?.users, ['users'])}
         {card('جدد (7 أيام)', stats?.users_7d, ['users'])}
+        {vc && card('بريد مؤكَّد', vc.verified, ['users'])}
+        {vc && card('بريد غير مؤكَّد', vc.unverified, ['users'])}
+        {vc && card('سيُحذف قريباً', vc.to_delete, ['users'])}
         {card('المنشورات', stats?.posts, ['content', 'post'])}
         {card('منشورات (7 أيام)', stats?.posts_7d, ['content', 'post'])}
         {card('التعليقات', stats?.comments, ['content', 'comment'])}
