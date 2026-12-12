@@ -10124,7 +10124,6 @@ aria-label={dict.searchPlaceholder}
           >
             <span className="relative inline-flex flex-col items-center">
               <RIcon name="home" className="w-6 h-6" active={activeSection === 'feed' && !viewedAuthor} />
-              {activeSection === 'feed' && !viewedAuthor && <span className="absolute -top-1 -end-1.5 w-1.5 h-1.5 rounded-full" style={{ background: 'var(--ri-a, #B45309)' }} />}
             </span>
             <span className="text-[11px] font-medium truncate max-w-[92px]">{dict.mainFeed}</span>
           </button>
