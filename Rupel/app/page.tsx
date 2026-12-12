@@ -89,6 +89,7 @@ type Prefs = {
   homeTab: 'all' | 'following';
   fontSize: 'sm' | 'md' | 'lg';
   showTranslate: boolean;
+  script: 'off' | 'latin' | 'arabic';
   nLike: boolean;
   nComment: boolean;
   nRepost: boolean;
@@ -104,6 +105,7 @@ const DEFAULT_PREFS: Prefs = {
   homeTab: 'all',
   fontSize: 'md',
   showTranslate: true,
+  script: 'off',
   nLike: true,
   nComment: true,
   nRepost: true,
@@ -611,7 +613,11 @@ const t = {
     stSmall: 'Biçûk',
     stMid: 'Navîn',
     stLarge: 'Mezin',
-    stShowTranslate: 'Bişkoka wergerê nîşan bide',
+    stShowTranslate: 'Bişkoka alfabeyê nîşan bide',
+    stScript: 'Alfabeya nivîsan',
+    stScriptOff: 'Wekî nivîsî',
+    stScriptLatin: 'Latînî',
+    stScriptArabic: 'Erebî',
     stBijareHint: 'Postên wan di serê feedê de têne nîşandan.',
     stBijareUnit: 'hesab',
     stBijareEmpty: 'Hîn hesabek bijare tune.',
@@ -1080,7 +1086,11 @@ const t = {
     stSmall: 'بچووک',
     stMid: 'ناوەند',
     stLarge: 'گەورە',
-    stShowTranslate: 'دوگمەی وەرگێڕان نیشان بدە',
+    stShowTranslate: 'دوگمەی ئەلفوبێ نیشان بدە',
+    stScript: 'ئەلفوبێی نووسین',
+    stScriptOff: 'وەک نووسراوە',
+    stScriptLatin: 'لاتینی',
+    stScriptArabic: 'عەرەبی',
     stBijareHint: 'پۆستەکانیان لە سەرەوەی فید نیشان دەدرێن.',
     stBijareUnit: 'هەژمار',
     stBijareEmpty: 'هێشتا هیچ هەژمارێکی بژاردە نییە.',
@@ -2782,6 +2792,14 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [toastMsg, setToastMsg] = useState('');
   const [scriptFlipped, setScriptFlipped] = useState<string[]>([]);
+  // automatic alphabet switching (Settings > Alfabeya nivîsan): true when this text should be shown converted by default
+  const autoFlip = (t: string): boolean => {
+    const mode = prefs.script;
+    if (mode !== 'latin' && mode !== 'arabic') return false;
+    const txt = String(t || '').replace(/https?:\/\/\S+|www\.\S+|[@#][\w.-]+/gi, '');
+    if (mode === 'latin') return hasArabicScript(txt) && /[\u0600-\u06FF]/.test(txt);
+    return !hasArabicScript(txt) && /[A-Za-z\u00C0-\u024F]/.test(txt);
+  };
   const [authReady, setAuthReady] = useState(false);
   const [deepLinkHandle, setDeepLinkHandle] = useState('');
 
@@ -6064,7 +6082,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       </div>
     );
   }
-  const flipped = scriptFlipped.includes(String(post.id));
+  const flipped = scriptFlipped.includes(String(post.id)) !== autoFlip(rawBody);
   const baseBody = flipped ? convertScript(rawBody) : rawBody;
   const isLong = baseBody.length > 320 || baseBody.split('\n').length > 7;
   const expanded = expandedPosts.includes(String(post.id));
@@ -6182,7 +6200,12 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
 
         {prefs.showTranslate && editingPostId !== post.id && String(cleanPostBody || '').trim() && (() => {
           const pid = String(post.id);
-          const flippedNow = scriptFlipped.includes(pid);
+          const plainTxt = String(cleanPostBody || '').trim();
+          const autoApplies = prefs.script !== 'off' && !isRepostPost && !renderEmbeddedPostCard(plainTxt);
+          const af = autoApplies && autoFlip(plainTxt);
+          // automatic mode: the button only exists where a text was converted ("show original")
+          if (prefs.script !== 'off' && !af) return null;
+          const flippedNow = scriptFlipped.includes(pid) !== af;
           const isAr = hasArabicScript(String(cleanPostBody || ''));
           return (
             <div className="flex items-center gap-2 flex-wrap">
@@ -6424,7 +6447,8 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                         const raw = String(c.content || '');
                         const m = raw.match(/\[\[img:(https?:\/\/[^\]\s]+)\]\]/);
                         const body0 = raw.replace(/\n?\[\[img:[^\]]*\]\]/, '').trim();
-                        const cFlipped = scriptFlipped.includes('c:' + String(c.id));
+                        const cPlain = String(c.content || '').replace(/\[\[(?:stk|img):[^\]]*\]\]/g, '').trim();
+                        const cFlipped = scriptFlipped.includes('c:' + String(c.id)) !== autoFlip(cPlain);
                         const body = cFlipped
                           ? body0.split(/(\[\[stk:[^\]]+\]\])/).map((part) => (part.startsWith('[[stk:') ? part : convertScript(part))).join('')
                           : body0;
@@ -6467,7 +6491,9 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                               const plain = String(c.content || '').replace(/\[\[(?:stk|img):[^\]]*\]\]/g, '').trim();
                               if (!plain) return null;
                               const ck = 'c:' + String(c.id);
-                              const cNow = scriptFlipped.includes(ck);
+                              const cAf = autoFlip(plain);
+                              if (prefs.script !== 'off' && !cAf) return null;
+                              const cNow = scriptFlipped.includes(ck) !== cAf;
                               const label = cNow ? dict.pcScriptBack : hasArabicScript(plain) ? dict.pcTranslateKu : dict.pcTranslateSo;
                               return (
                                 <button
@@ -9838,9 +9864,18 @@ aria-label={dict.searchPlaceholder}
                     {row('bots', dict.stHideBots, null, (
                       <PcToggle on={prefs.hideBots} onChange={(v) => setP({ hideBots: v })} label={dict.stHideBots} />
                     ))}
-                    {row('tr', dict.stShowTranslate, null, (
-                      <PcToggle on={prefs.showTranslate} onChange={(v) => setP({ showTranslate: v })} label={dict.stShowTranslate} />
-                    ))}
+                    <div className="py-3 border-t border-gray-800 space-y-2">
+                      <p className="text-sm font-medium text-white">{dict.stScript}</p>
+                      <PcSeg
+                        value={prefs.script}
+                        onChange={(v) => setP({ script: v as any })}
+                        options={[
+                          { v: 'off', label: dict.stScriptOff },
+                          { v: 'latin', label: dict.stScriptLatin },
+                          { v: 'arabic', label: dict.stScriptArabic },
+                        ]}
+                      />
+                    </div>
                   </div>
 
                   {head(dict.stInterests)}
