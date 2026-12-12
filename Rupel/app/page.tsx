@@ -112,6 +112,15 @@ const DEFAULT_PREFS: Prefs = {
   nFollow: true,
   nMention: true,
 };
+// one-time "what's new" popup: bump WHATS_NEW_ID to show it again after the next release
+const WHATS_NEW_ID = '2026-12-12';
+const WHATS_NEW_RELEASE = Date.parse('2026-12-12T19:30:00Z'); // accounts created after this already see the new things
+const WHATS_NEW_ITEMS: { icon: string; t: string; b: string }[] = [
+  { icon: 'alphabet', t: 'wn1T', b: 'wn1B' },
+  { icon: 'newpost', t: 'wn2T', b: 'wn2B' },
+  { icon: 'repost', t: 'wn3T', b: 'wn3B' },
+  { icon: 'friend', t: 'wn4T', b: 'wn4B' },
+];
 const MENTION_TAIL = /(^|\s)@([A-Za-z0-9_.-]{0,30})$/;
 // "@..." autocomplete: people you follow come first
 const MentionList = ({
@@ -618,6 +627,18 @@ const t = {
     stScriptOff: 'Wekî nivîsî',
     stScriptLatin: 'Latînî',
     stScriptArabic: 'Erebî',
+    wnRow: 'Nûjenî li Rûpelê',
+    wnTitle: 'Nûjenî li Rûpelê',
+    wnSub: 'Me çend tiştên nû zêde kirin',
+    wnOk: 'Baş e',
+    wn1T: 'Alfabeya xwe hilbijêre',
+    wn1B: 'Di Mîhengan de hilbijêre ku nivîs bi Latînî an bi Erebî xuya bibin.',
+    wn2T: 'Postên xweşiktir',
+    wn2B: 'Nivîs û şîrove li ser tevahiya rûpelê, û serê hemû postan yeksan e.',
+    wn3T: 'Ji nû ve weşandin di çarçoveyê de',
+    wn3B: 'Post bi wêne û navê xwediyê wê tê dîtin, û jimara ji nû ve weşandinê xuya dibe.',
+    wn4T: 'Lîsteya şopîneran',
+    wn4B: 'Wêne û nav, lêgerîn, û rêzkirina nûtirîn an kevintirîn.',
     stBijareHint: 'Postên wan di serê feedê de têne nîşandan.',
     stBijareUnit: 'hesab',
     stBijareEmpty: 'Hîn hesabek bijare tune.',
@@ -1091,6 +1112,18 @@ const t = {
     stScriptOff: 'وەک نووسراوە',
     stScriptLatin: 'لاتینی',
     stScriptArabic: 'عەرەبی',
+    wnRow: 'نوێکارییەکان لە ڕووپێڵ',
+    wnTitle: 'نوێکارییەکان لە ڕووپێڵ',
+    wnSub: 'چەند شتێکی نوێمان زیاد کرد',
+    wnOk: 'باشە',
+    wn1T: 'ئەلفوبێی خۆت هەڵبژێرە',
+    wn1B: 'لە ڕێکخستنەکان هەڵیبژێرە نووسینەکان بە لاتینی یان بە عەرەبی پیشان بدرێن.',
+    wn2T: 'پۆستی جوانتر',
+    wn2B: 'نووسین و کۆمێنتەکان لەسەر هەموو پانایی لاپەڕەکە دەردەکەون، و سەرەوەی هەموو پۆستەکان یەکسانە.',
+    wn3T: 'دووبارە بڵاوکردنەوە لە چوارچێوەدا',
+    wn3B: 'پۆستەکە بە وێنە و ناوی خاوەنەکەی دەبینرێت، و ژمارەی دووبارە بڵاوکردنەوەکان دیارە.',
+    wn4T: 'لیستی شوێنکەوتووان',
+    wn4B: 'وێنە و ناو، گەڕان، و ڕیزکردن بە نوێترین یان کۆنترین.',
     stBijareHint: 'پۆستەکانیان لە سەرەوەی فید نیشان دەدرێن.',
     stBijareUnit: 'هەژمار',
     stBijareEmpty: 'هێشتا هیچ هەژمارێکی بژاردە نییە.',
@@ -2247,6 +2280,24 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [flQuery, setFlQuery] = useState('');
   const [flSort, setFlSort] = useState<'new' | 'old'>('new');
   const [flTimes, setFlTimes] = useState<Record<string, number>>({});
+  const [wnOpen, setWnOpen] = useState(false);
+  const closeWhatsNew = () => {
+    setWnOpen(false);
+    try { localStorage.setItem('rupel_wn_seen_' + String(user?.id || ''), WHATS_NEW_ID); } catch {}
+  };
+  useEffect(() => {
+    if (!user?.id) return;
+    let seen = '';
+    try { seen = localStorage.getItem('rupel_wn_seen_' + String(user.id)) || ''; } catch {}
+    if (seen === WHATS_NEW_ID) return;
+    const created = Date.parse(String(user.created_at || ''));
+    if (created && created > WHATS_NEW_RELEASE) {
+      try { localStorage.setItem('rupel_wn_seen_' + String(user.id), WHATS_NEW_ID); } catch {}
+      return;
+    }
+    const t = setTimeout(() => setWnOpen(true), 1800);
+    return () => clearTimeout(t);
+  }, [user?.id]);
 
 
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
@@ -7142,6 +7193,16 @@ aria-label={dict.searchPlaceholder}
               <Bell className="w-4 h-4" />
               <span>{dict.notificationsTitle}</span>
             </h2>
+            <button
+              type="button"
+              onClick={() => { setShowNotificationsModal(false); setWnOpen(true); }}
+              className="w-full flex items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-start hover:bg-amber-500/15 transition"
+            >
+              <span className="w-8 h-8 rounded-full bg-amber-400 flex items-center justify-center shrink-0">
+                <RIcon name="sun" className="w-[18px] h-[18px]" />
+              </span>
+              <span className="text-sm font-semibold text-gray-100 min-w-0 truncate">{dict.wnRow}</span>
+            </button>
             {modNotices.filter((m) => !modHidden.includes(m.id) && (!m.is_read || modNewIds.has(m.id) || Date.now() - (Date.parse(String(m.created_at || '')) || 0) < 3 * 86400000)).length > 0 && (
               <div className="space-y-2 max-h-[30vh] overflow-y-auto">
                 {modNotices.filter((m) => !modHidden.includes(m.id) && (!m.is_read || modNewIds.has(m.id) || Date.now() - (Date.parse(String(m.created_at || '')) || 0) < 3 * 86400000)).map((m) => {
@@ -7275,6 +7336,37 @@ aria-label={dict.searchPlaceholder}
       )}
 
       {/* Modal Lîsteya Şopîner û Şopandî (Followers / Following) */}
+      {wnOpen && user && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[70]" onClick={closeWhatsNew}>
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-sm shadow-2xl relative max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={closeWhatsNew} className="absolute top-4 end-4 text-gray-400 hover:text-white" aria-label="Close">
+              <X className="w-5 h-5" />
+            </button>
+            <div className="w-11 h-11 rounded-full bg-amber-400 flex items-center justify-center mb-2.5">
+              <RIcon name="sun" className="w-6 h-6" />
+            </div>
+            <h2 className="text-lg font-bold text-amber-400">{dict.wnTitle}</h2>
+            <p className="text-xs text-gray-400 mb-3">{dict.wnSub}</p>
+            <div>
+              {WHATS_NEW_ITEMS.map((it) => (
+                <div key={it.t} className="flex gap-3 py-2.5 border-t border-gray-800">
+                  <span className="w-9 h-9 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0">
+                    <RIcon name={it.icon as any} className="w-[18px] h-[18px]" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-100 leading-snug">{(dict as any)[it.t]}</p>
+                    <p className="text-xs text-gray-400 leading-relaxed mt-0.5">{(dict as any)[it.b]}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button type="button" onClick={closeWhatsNew} className="mt-3 w-full rounded-full bg-amber-600 text-white text-sm font-semibold py-2.5 hover:bg-amber-500 transition">
+              {dict.wnOk}
+            </button>
+          </div>
+        </div>
+      )}
+
       {followModalType && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-sm shadow-2xl relative space-y-4">
