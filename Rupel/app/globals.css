@@ -47,3 +47,7 @@ html[data-theme='dark'] { --ri-a: #F59E0B; }
 .pc-post > .pc-body > * { grid-column: 1 / -1; min-width: 0; }
 .pc-post > .pc-av { grid-column: 1; grid-row: 1; align-self: start; }
 .pc-post > .pc-body > .pc-hd { grid-column: 2; grid-row: 1; align-self: center; }
+
+/* post action row: five equal columns, each button centered in its own cell */
+.pc-acts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pc-acts > * { justify-self: center; }
