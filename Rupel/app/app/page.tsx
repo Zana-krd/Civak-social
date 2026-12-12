@@ -52,7 +52,7 @@ export default function AppPage() {
         <section style={{ ...box, padding: '20px 16px' }}>
           <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }} dir="ltr">Install from your browser</h2>
           <p style={{ color: '#6b7280', fontSize: 14, margin: 0 }} dir="ltr">Rûpelê ji geroka xwe saz bike</p>
-          <p style={{ color: '#6b7280', fontSize: 14, margin: '0 0 16px' }} dir="rtl">ڕووپەڵ لە وێبگەڕەکەتەوە دابمەزرێنە</p>
+          <p style={{ color: '#6b7280', fontSize: 14, margin: '0 0 16px' }} dir="rtl">رووپەل لە وێبگەڕەکەتەوە دابمەزرێنە</p>
 
           {[
             { title: 'Android · Windows', steps: ['Chrome', '⋮', 'Install app'] },
