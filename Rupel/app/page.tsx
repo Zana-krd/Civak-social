@@ -2720,13 +2720,6 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   }, [user?.id]);
   const emailLeftMs = emailSt?.deadline ? Date.parse(emailSt.deadline) - Date.now() : 0;
   const emailLeftDays = Math.ceil(emailLeftMs / 86400000);
-  const emailBodyText = !emailSt?.deadline
-    ? dict.evBodyLate
-    : emailLeftMs <= 0
-      ? dict.evBodyExpired
-      : emailLeftMs < 86400000
-        ? dict.evBodyHours.replace('{h}', String(Math.max(1, Math.ceil(emailLeftMs / 3600000))))
-        : dict.evBody.replace('{d}', String(emailLeftDays));
   const emailLocked = !!(emailSt && !emailSt.verified);
   const sendVerifyCode = async () => {
     if (evBusy) return;
@@ -4004,6 +3997,13 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   if (!mounted) return null;
 
   const dict = t[lang];
+  const emailBodyText = !emailSt?.deadline
+    ? dict.evBodyLate
+    : emailLeftMs <= 0
+      ? dict.evBodyExpired
+      : emailLeftMs < 86400000
+        ? dict.evBodyHours.replace('{h}', String(Math.max(1, Math.ceil(emailLeftMs / 3600000))))
+        : dict.evBody.replace('{d}', String(emailLeftDays));
 
   const handleToggleFavorite = async (targetId: string) => {
     if (!user) {
