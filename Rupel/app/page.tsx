@@ -833,6 +833,7 @@ const t = {
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
     pcLinkCopied: 'Lînk hat kopîkirin',
     sdTitle: 'Hesabê te hat çêkirin',
+    accountGone: 'Hesabê te nehat dîtin',
     sdBody: 'Me E-Mailek ji te re şand. Li ser lînka di wê de bitikîne da ku E-Maila xwe piştrast bikî. Heta wê demê tu dikarî bixwînî, lê nikarî binivîsî an çalakî bikî. Eger tu E-Mailê nabînî, peldanka spam binêre.',
     sdBtn: 'Baş e',
     pcLinkCopiedPaste: 'Girêdan hat kopîkirin. Di nivîsa postê de bixe.',
@@ -1330,6 +1331,7 @@ const t = {
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
     pcLinkCopied: 'بەستەر کۆپی کرا',
     sdTitle: 'هەژمارەکەت دروست کرا',
+    accountGone: 'هەژمارەکەت نەدۆزرایەوە',
     sdBody: 'E-Mailێکمان بۆ ناردیت. کلیک لەسەر بەستەرەکەی ناویدا بکە بۆ پشتڕاستکردنەوەی E-Mailەکەت. تا ئەو کاتە دەتوانیت بخوێنیتەوە، بەڵام ناتوانیت بنووسیت یان کارلێک بکەیت. ئەگەر E-Mailەکەت نەدیت، بوخچەی spam ببینە.',
     sdBtn: 'باشە',
     pcLinkCopiedPaste: 'بەستەر کۆپی کرا. لە نووسینی پۆستەکەدا دایبنێ.',
@@ -2932,6 +2934,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         if (error && (st === 401 || st === 403 || st === 404)) {
           await supabase.auth.signOut({ scope: 'local' });
           setUser(null);
+          setAccountGone(true);
         }
       } catch {
         // offline or temporary error: keep the session
@@ -4005,6 +4008,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [refDismissed, setRefDismissed] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSignupDone, setShowSignupDone] = useState(false);
+  const [accountGone, setAccountGone] = useState(false);
   const [unOpen, setUnOpen] = useState(false);
   const [unNew, setUnNew] = useState('');
   const [unBusy, setUnBusy] = useState(false);
@@ -4027,6 +4031,13 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   if (!mounted) return null;
 
   const dict = t[lang];
+
+  // the signed-in account no longer exists on the server: say so once
+  useEffect(() => {
+    if (!accountGone) return;
+    setToastMsg(dict.accountGone);
+    setAccountGone(false);
+  }, [accountGone]);
   const emailBodyText = !emailSt?.deadline
     ? dict.evBodyLate
     : emailLeftMs <= 0
