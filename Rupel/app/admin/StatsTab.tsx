@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import AccountsCard from './AccountsCard';
 
 type Day = { day: string; users: number; posts: number; comments: number };
 type Ov = {
@@ -167,6 +168,8 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
         {card('بلاغات مفتوحة', stats?.reports_open, ['reports'])}
         {card('بلاغات جديدة', stats?.reports_new, ['reports'])}
       </div>
+
+      <div className="mb-6"><AccountsCard /></div>
 
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-bold">النشاط اليومي</h2>
