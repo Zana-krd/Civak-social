@@ -4032,6 +4032,12 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSignupDone, setShowSignupDone] = useState(false);
   const [accountGone, setAccountGone] = useState(false);
+  // the signed-in account no longer exists on the server: say so once (this hook must stay above the `if (!mounted) return null` line)
+  useEffect(() => {
+    if (!accountGone) return;
+    setToastMsg(t[lang].accountGone);
+    setAccountGone(false);
+  }, [accountGone]);
   const [unOpen, setUnOpen] = useState(false);
   const [unNew, setUnNew] = useState('');
   const [unBusy, setUnBusy] = useState(false);
@@ -4054,13 +4060,6 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   if (!mounted) return null;
 
   const dict = t[lang];
-
-  // the signed-in account no longer exists on the server: say so once
-  useEffect(() => {
-    if (!accountGone) return;
-    setToastMsg(dict.accountGone);
-    setAccountGone(false);
-  }, [accountGone]);
   const emailBodyText = !emailSt?.deadline
     ? dict.evBodyLate
     : emailLeftMs <= 0
