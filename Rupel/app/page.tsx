@@ -2913,9 +2913,35 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     fetchComments();
     fetchCommentLikes();
 
+    // An account deleted by an admin keeps working on the phone until its token runs out: ask the server and sign out locally if the user is gone
+    let lastAliveCheck = 0;
+    const checkAlive = async () => {
+      const now = Date.now();
+      if (now - lastAliveCheck < 30000) return;
+      lastAliveCheck = now;
+      try {
+        const { data: s0 } = await supabase.auth.getSession();
+        if (!s0.session) return;
+        const { error } = await supabase.auth.getUser();
+        const st = (error as any)?.status;
+        if (error && (st === 401 || st === 403 || st === 404)) {
+          await supabase.auth.signOut({ scope: 'local' });
+          setUser(null);
+        }
+      } catch {
+        // offline or temporary error: keep the session
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') checkAlive();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', checkAlive);
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setAuthReady(true);
+      if (session) checkAlive();
       // The PASSWORD_RECOVERY event can fire before this component subscribes; fall back to the captured URL hash.
       if (session && BOOT_HASH.includes('type=recovery') && !BOOT_HASH.includes('error_code=')) {
         setRecoveryMode(true);
@@ -2933,7 +2959,11 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', checkAlive);
+    };
   }, []);
 
   // Toast auto-hide
