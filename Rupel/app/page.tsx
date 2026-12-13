@@ -830,6 +830,9 @@ const t = {
     pcFavOn: 'Di bijareyan de ye',
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
     pcLinkCopied: 'Lînk hat kopîkirin',
+    sdTitle: 'Hesabê te hat çêkirin',
+    sdBody: 'Me E-Mailek ji te re şand. Li ser lînka di wê de bitikîne da ku E-Maila xwe piştrast bikî. Heta wê demê tu dikarî bixwînî, lê nikarî binivîsî an çalakî bikî. Heke tu E-Mailê nabînî, peldanka spam binêre.',
+    sdBtn: 'Baş e',
     pcShare: 'Parve bike',
     pcTabPosts: 'Post',
     pcTabMedia: 'Mediya',
@@ -1321,6 +1324,9 @@ const t = {
     pcFavOn: 'لە دڵخوازەکانە',
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
     pcLinkCopied: 'بەستەر کۆپی کرا',
+    sdTitle: 'هەژمارەکەت دروست کرا',
+    sdBody: 'E-Mailێکمان بۆ ناردیت. کلیک لەسەر بەستەرەکەی ناویدا بکە بۆ پشتڕاستکردنەوەی E-Mailەکەت. تا ئەو کاتە دەتوانیت بخوێنیتەوە، بەڵام ناتوانیت بنووسیت یان کارلێک بکەیت. ئەگەر E-Mailەکەت نەدیت، بوخچەی spam ببینە.',
+    sdBtn: 'باشە',
     pcShare: 'هاوبەشپێکردن',
     pcTabPosts: 'پۆست',
     pcTabMedia: 'میدیا',
@@ -3961,6 +3967,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [refHandle, setRefHandle] = useState('');
   const [refDismissed, setRefDismissed] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showSignupDone, setShowSignupDone] = useState(false);
   const [unOpen, setUnOpen] = useState(false);
   const [unNew, setUnNew] = useState('');
   const [unBusy, setUnBusy] = useState(false);
@@ -4456,7 +4463,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         setRegTerms(false);
         setRegDigest(false);
         setInviteModalHandle(cleanUsername);
-        setShowInviteModal(true);
+        // first a clear message that the account exists and an e-mail is on its way, then the invite step
+        setShowSignupDone(true);
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({
@@ -7671,6 +7679,28 @@ aria-label={dict.searchPlaceholder}
                 {dict.pushBannerYes}
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {showSignupDone && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl text-center space-y-3">
+            <div className="mx-auto w-14 h-14 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center">
+              <RIcon name="mail" className="w-7 h-7 text-amber-500" />
+            </div>
+            <h2 className="text-lg font-bold text-white">{dict.sdTitle}</h2>
+            <p className="text-sm text-gray-300">{dict.sdBody}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowSignupDone(false);
+                setShowInviteModal(true);
+              }}
+              className="w-full py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-gray-950 text-sm font-semibold transition"
+            >
+              {dict.sdBtn}
+            </button>
           </div>
         </div>
       )}
