@@ -480,6 +480,10 @@ const t = {
     pcScriptNote: 'Veguhastina alfabeyê ye, ne werger e. Nêzîk e.',
     pcShareImage: 'Wekî wêne parve bike',
     pcShareImageFail: 'Wêne nehat çêkirin.',
+    pcShareLink: 'Girêdanê parve bike',
+    pcShareFeed: 'Wêne · Feed',
+    pcShareStory: 'Wêne · Story',
+    pcLinkCopied: 'Girêdan hat kopîkirin.',
     pcStreakDays: 'roj li pey hev',
     wfBlocked: 'Ev nivîs peyvek dihewîne ku li vir nayê pejirandin. Ji kerema xwe wê biguherîne.',
     comNav: 'Komele',
@@ -968,6 +972,10 @@ const t = {
     pcScriptNote: 'گۆڕینی ئەلفوبێیە، وەرگێڕان نییە. نزیکەیی دروستە.',
     pcShareImage: 'وەک وێنە هاوبەشی بکە',
     pcShareImageFail: 'نەتوانرا وێنە دروست بکرێت.',
+    pcShareLink: 'بەستەر هاوبەش بکە',
+    pcShareFeed: 'وێنە · Feed',
+    pcShareStory: 'وێنە · Story',
+    pcLinkCopied: 'بەستەرەکە کۆپی کرا.',
     pcStreakDays: 'ڕۆژ لەسەر یەک',
     wfBlocked: 'ئەم نووسینە وشەیەکی تێدایە کە لێرە ڕێگەپێنەدراوە. تکایە بیگۆڕە.',
     comNav: 'کۆمەڵەکان',
@@ -2851,6 +2859,13 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [profileShowSuggested, setProfileShowSuggested] = useState(true);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [toastMsg, setToastMsg] = useState('');
+  const [shareMenuId, setShareMenuId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!shareMenuId) return;
+    const close = () => setShareMenuId(null);
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, [shareMenuId]);
   const [scriptFlipped, setScriptFlipped] = useState<string[]>([]);
   // automatic alphabet switching (Settings > Alfabeya nivîsan): true when this text should be shown converted by default
   const autoFlip = (t: string): boolean => {
@@ -4199,24 +4214,49 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const c = String(h || '').replace(/^@+/, '');
     return c ? `${base}/?ref=${encodeURIComponent(c)}` : base;
   };
-  const sharePostImage = async (post: any, bodyText: string) => {
+  const sharePostLink = async (post: any, bodyText: string) => {
+    const url = `https://rupel.app/p/${encodeURIComponent(String(post?.id ?? ''))}`;
+    const snippet = stripStickers(stripSong(String(bodyText || ''))).replace(/https?:\/\/\S+/g, '').trim().slice(0, 120);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Rûpel', text: snippet || 'Rûpel', url });
+        return;
+      }
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setToastMsg(dict.pcLinkCopied);
+    } catch {
+      setToastMsg(url);
+    }
+  };
+  const sharePostImage = async (post: any, bodyText: string, format: 'feed' | 'story' = 'feed') => {
     try {
       const { makePostImage } = await import('../lib/shareImage');
       const handle = String(post?.author_handle || (post?.author ? `@${post.author}` : ''));
       const text = stripStickers(stripSong(String(bodyText || ''))).replace(/https?:\/\/\S+/g, '').trim();
-      if (!text) return;
+      const img = typeof post?.image_url === 'string' ? post.image_url : '';
+      if (!text && !img) return;
+      const link = `https://rupel.app/p/${encodeURIComponent(String(post?.id ?? ''))}`;
+      const arabic = hasArabicScript(text);
       const blob = await makePostImage({
         text,
         name: String(post?.author_name || post?.author || handle.replace(/^@+/, '')),
         handle,
-        rtl: hasArabicScript(text),
+        rtl: arabic,
         font: getComputedStyle(document.body).fontFamily || 'sans-serif',
+        image: img || undefined,
+        lang: arabic ? 'Soranî' : 'Kurmancî',
+        footer: `rupel.app/p/${String(post?.id ?? '')}`,
+        format,
       });
-      const file = new File([blob], `rupel-${String(post?.id || 'post')}.png`, { type: 'image/png' });
+      const file = new File([blob], `rupel-${String(post?.id || 'post')}-${format}.png`, { type: 'image/png' });
       const nav: any = navigator;
       if (nav.canShare && nav.canShare({ files: [file] })) {
         try {
-          await nav.share({ files: [file], title: 'Rûpel', text: 'rupel.app' });
+          await nav.share({ files: [file], title: 'Rûpel', text: link });
           return;
         } catch (e: any) {
           if (e?.name === 'AbortError') return;
@@ -6408,16 +6448,47 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
             <Bookmark className="w-[18px] h-[18px]" fill={isSaved ? '#14b8a6' : 'none'} />
           </button>
 
-          {String(cleanPostBody || '').trim() && (
-            <button
-              type="button"
-              onClick={() => sharePostImage(post, String(cleanPostBody || ''))}
-              className="flex items-center gap-1 transition hover:opacity-80"
-              aria-label={dict.pcShareImage}
-              title={dict.pcShareImage}
-            >
-              <Share2 className="w-[18px] h-[18px]" />
-            </button>
+          {(String(cleanPostBody || '').trim() || postImage) && (
+            <span className="relative">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShareMenuId((cur) => (cur === String(post.id) ? null : String(post.id)));
+                }}
+                className="flex items-center gap-1 transition hover:opacity-80"
+                aria-label={dict.pcShare}
+                title={dict.pcShare}
+              >
+                <Share2 className="w-[18px] h-[18px]" />
+              </button>
+              {shareMenuId === String(post.id) && (
+                <div
+                  className="absolute bottom-full end-0 mb-2 z-30 min-w-[190px] rounded-xl border border-gray-200 bg-white py-1 shadow-lg text-sm text-gray-800"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {([
+                    ['link', dict.pcShareLink],
+                    ['feed', dict.pcShareFeed],
+                    ['story', dict.pcShareStory],
+                  ] as const).map(([k, label]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className="block w-full px-4 py-2.5 text-start hover:bg-gray-100"
+                      onClick={() => {
+                        setShareMenuId(null);
+                        const body = String(cleanPostBody || '');
+                        if (k === 'link') sharePostLink(post, body);
+                        else sharePostImage(post, body, k);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </span>
           )}
         </div>
 
