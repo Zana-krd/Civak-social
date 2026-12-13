@@ -1519,6 +1519,29 @@ const pcCompressImage = async (file: File, maxSide = 1600, quality = 0.82): Prom
   }
 };
 
+// Turns a raw (English) error from Supabase or the browser into a short Kurdish sentence; never shows the raw English text.
+const KU_ERRORS: [RegExp, string, string][] = [
+  [/email_not_verified/i, 'Pêşî E-Maila xwe piştrast bike.', 'سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.'],
+  [/invalid login credentials|invalid credentials/i, 'E-Mail an şîfre şaş e.', 'ئیمەیڵ یان وشەی نهێنی هەڵەیە.'],
+  [/email not confirmed/i, 'E-Maila te hê nehatiye piştrastkirin.', 'ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە.'],
+  [/already (registered|exists)|user already|duplicate key|unique/i, 'Ev jixwe heye.', 'ئەمە پێشتر هەیە.'],
+  [/password.*(short|least|characters|weak)|weak password/i, 'Şîfre herî kêm 8 tîp be.', 'وشەی نهێنی دەبێت لانیکەم ٨ پیت بێت.'],
+  [/rate limit|too many|security purposes|over_.*_limit/i, 'Gelek hewl hatin dayîn. Piştî demekê dîsa biceribîne.', 'هەوڵی زۆر دراوە. دوای ماوەیەک دیسان هەوڵبدەرەوە.'],
+  [/failed to fetch|networkerror|network request|load failed|fetch failed|offline|timeout|timed out/i, 'Girêdana înternetê tune ye. Dîsa biceribîne.', 'پەیوەندی ئینتەرنێت نییە. دیسان هەوڵبدەرەوە.'],
+  [/jwt|not authenticated|unauthorized|session.*(expired|missing|not found)|refresh token/i, 'Danişîna te qediya. Dîsa têkeve.', 'ماوەی چوونەژوورەوەت تەواو بوو. دیسان بچۆ ژوورەوە.'],
+  [/row-level security|permission denied|policy|forbidden|no matching row|not allowed/i, 'Destûra te tune ye.', 'مۆڵەتت نییە.'],
+  [/too long|value too long|exceeds/i, 'Nivîs pir dirêj e.', 'نووسینەکە زۆر درێژە.'],
+];
+const kuErr = (raw: any, lang: string): string => {
+  const m = String(raw ?? '');
+  const hit = KU_ERRORS.find(([re]) => re.test(m));
+  if (!hit) {
+    try { console.error('error:', m); } catch {}
+    return lang === 'so' ? 'هەڵەیەک ڕوویدا. دیسان هەوڵبدەرەوە.' : 'Çewtiyek çêbû. Dîsa biceribîne.';
+  }
+  return lang === 'so' ? hit[2] : hit[1];
+};
+
 const pcFormatTimeAgo = (iso: any, d: any): string => {
   const ts = Date.parse(String(iso || ''));
   if (!Number.isFinite(ts)) return '';
@@ -2729,7 +2752,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       const r = await fetch('/api/email-verify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify({ action: 'send' }) });
       if (r.status === 429) setToastMsg(dict.evWait);
       else if (r.ok) { setEvOpen(true); setToastMsg(dict.evSent); }
-      else setToastMsg(dict.error + r.status);
+      else setToastMsg(kuErr(String(r.status), lang));
     } catch {}
     setEvBusy(false);
   };
@@ -3961,7 +3984,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setReportBusy(false);
     if (error && error.code !== '23505') {
       console.error('Report failed:', error.message);
-      setToastMsg(dict.reportFailed + ' (' + String(error.message || error.code || '').slice(0, 80) + ')');
+      setToastMsg(dict.reportFailed);
       return;
     }
     setMyReports((p) => [...p, `${reportTarget.type}:${reportTarget.id}`]);
@@ -4057,7 +4080,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (res.error && String((res.error as any).code || '') !== '23505') {
       setFavoriteIds((prev) => (isFav ? [...prev, targetId] : prev.filter((i) => i !== targetId)));
       const msg = String(res.error.message || '');
-      setToastMsg(msg.includes('favorite_accounts') ? dict.pcFavSqlHint : dict.error + msg);
+      setToastMsg(msg.includes('favorite_accounts') ? dict.pcFavSqlHint : kuErr(msg, lang));
     }
   };
 
@@ -4122,7 +4145,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       await fetchProfile();
     } catch (err: any) {
       const msg = String(err?.message || err);
-      alert(msg.includes('cover_url') ? dict.pcCoverSqlHint : (dict.error || 'Error: ') + msg);
+      alert(msg.includes('cover_url') ? dict.pcCoverSqlHint : kuErr(msg, lang));
     } finally {
       setUploadingCover(false);
     }
@@ -4134,7 +4157,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       const url = await uploadImageToBucket(f, 'avatars');
       setAvatarUrl(url);
     } catch (err: any) {
-      alert((dict.error || 'Error: ') + (err?.message || String(err)));
+      alert(kuErr(err?.message || String(err), lang));
     } finally {
       setUploadingAvatar(false);
     }
@@ -4251,7 +4274,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       else if (/invalid/.test(m)) setToastMsg(dict.stUsernameInvalid);
       else if (/same/.test(m)) setToastMsg(dict.stUsernameSame);
       else if (/function|does not exist|schema cache/i.test(m)) setToastMsg(dict.stNotReady);
-      else setToastMsg(dict.error + m);
+      else setToastMsg(kuErr(m, lang));
       return;
     }
     setUnOpen(false);
@@ -4477,7 +4500,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         },
       });
       if (error) {
-        let msg = dict.error + error.message;
+        let msg = kuErr(error.message, lang);
         if (/database error|signup_closed/i.test(error.message)) {
           // Supabase hides the real cause behind "Database error": ask the server whether signups are really closed
           let closed = false;
@@ -4546,7 +4569,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
           setConfirmNote(dict.cfNeed);
           setShowAuthModal(false);
         } else {
-          alert(dict.error + error.message);
+          alert(kuErr(error.message, lang));
         }
       } else {
         setShowAuthModal(false);
@@ -4580,7 +4603,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       return;
     }
     const { error } = await supabase.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
-    setToastMsg(error ? dict.error + error.message : dict.stResetSent);
+    setToastMsg(error ? kuErr(error.message, lang) : dict.stResetSent);
     if (!error) {
       setCodeEmail(e);
       setCodeVal('');
@@ -4604,7 +4627,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const resendConfirm = async () => {
     if (!confirmEmail) return;
     const { error } = await supabase.auth.resend({ type: 'signup', email: confirmEmail, options: { emailRedirectTo: window.location.origin } });
-    setToastMsg(error ? dict.error + error.message : dict.cfResent);
+    setToastMsg(error ? kuErr(error.message, lang) : dict.cfResent);
   };
   const changeEmail = async () => {
     const next = emNew.trim().toLowerCase();
@@ -4631,7 +4654,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const { error } = await supabase.auth.updateUser({ email: next }, { emailRedirectTo: 'https://rupel.app' });
     setEmBusy(false);
     if (error) {
-      setToastMsg(/already|registered|exists/i.test(error.message) ? dict.stEmailTaken : dict.error + error.message);
+      setToastMsg(/already|registered|exists/i.test(error.message) ? dict.stEmailTaken : kuErr(error.message, lang));
       return;
     }
     setEmPass('');
@@ -4663,7 +4686,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const { error } = await supabase.auth.updateUser({ password: pwNew });
     setPwBusy(false);
     if (error) {
-      setToastMsg(dict.error + error.message);
+      setToastMsg(kuErr(error.message, lang));
       return;
     }
     setPwCur('');
@@ -4684,7 +4707,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const { error } = await supabase.auth.updateUser({ password: pwNew });
     setPwBusy(false);
     if (error) {
-      setToastMsg(dict.error + error.message);
+      setToastMsg(kuErr(error.message, lang));
       return;
     }
     setPwNew('');
@@ -4717,7 +4740,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const res = await supabase.rpc(rpcName, args);
     if (res.error) {
       const m = String(res.error.message || '');
-      setToastMsg(/function|does not exist|schema cache/i.test(m) ? dict.stNotReady : dict.error + m);
+      setToastMsg(/function|does not exist|schema cache/i.test(m) ? dict.stNotReady : kuErr(m, lang));
       return;
     }
     dzClose();
@@ -4855,7 +4878,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (emailLocked) { setToastMsg(dict.evLocked); return; }
     const { error } = await supabase.rpc('vote_poll', { p_post_id: Number(postId), p_option: idx });
     if (error) {
-      alert(dict.error + error.message);
+      alert(kuErr(error.message, lang));
       return;
     }
     await loadPollData();
@@ -5013,7 +5036,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         cleanedImage = await uploadImageToBucket(postImageFile, 'posts');
       } catch (err: any) {
         setPosting(false);
-        alert((dict.error || 'Error: ') + (err?.message || String(err)));
+        alert(kuErr(err?.message || String(err), lang));
         return;
       }
     }
@@ -5039,7 +5062,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         extraUrls.push(await uploadImageToBucket(f, 'posts'));
       } catch (err: any) {
         setPosting(false);
-        alert((dict.error || 'Error: ') + (err?.message || String(err)));
+        alert(kuErr(err?.message || String(err), lang));
         return;
       }
     }
@@ -5145,7 +5168,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setComposerPoll(null);
       fetchPosts();
     } else {
-      alert(dict.error + error.message);
+      alert(kuErr(error.message, lang));
     }
   };
 
@@ -5185,7 +5208,7 @@ const handleRepost = async (post: any) => {
 
     // the length limit is for what a person types; a repost may carry a full-length original
     if (repostedText.length > MAX_POST_LENGTH * 3) {
-      alert(dict.error + 'Post is too long to repost.');
+      alert(kuErr('too long', lang));
       return;
     }
 
@@ -5218,7 +5241,7 @@ const handleRepost = async (post: any) => {
       }
       fetchPosts();
     } else {
-      alert(dict.error + error.message);
+      alert(kuErr(error.message, lang));
     }
   }
 
@@ -5272,7 +5295,7 @@ const handleRepost = async (post: any) => {
         text = (text ? text + '\n' : '') + '[[img:' + url + ']]';
       } catch (err: any) {
         setCommentSending(false);
-        alert(String(err?.message || err));
+        alert(kuErr(err?.message || err, lang));
         return;
       }
       setCommentSending(false);
@@ -5356,7 +5379,7 @@ const handleRepost = async (post: any) => {
       .select('id');
     if (!error) {
       if (!deletedRows || deletedRows.length === 0) {
-        alert(dict.error + 'No matching row deleted (check RLS permissions or post id).');
+        alert(kuErr('no matching row', lang));
         if (typeof fetchPosts === 'function') {
           await fetchPosts();
         }
@@ -5367,7 +5390,7 @@ const handleRepost = async (post: any) => {
         await fetchPosts();
       }
     } else {
-      alert(dict.error + error.message);
+      alert(kuErr(error.message, lang));
     }
   };
 
@@ -5406,7 +5429,7 @@ const handleSaveEditedPost = async (id: number) => {
         setEditingPostContent('');
         fetchPosts();
       } else {
-        alert(dict.error + error.message);
+        alert(kuErr(error.message, lang));
       }
     };
 
@@ -5437,7 +5460,7 @@ const handleSaveEditedPost = async (id: number) => {
     const { data, error } = await supabase.rpc('toggle_like', { p_post_id: id });
     if (error) {
       setLikedPostIds((prev) => (alreadyLiked ? [...prev, id] : prev.filter((x) => x !== id)));
-      setToastMsg(dict.error + error.message);
+      setToastMsg(kuErr(error.message, lang));
       fetchPosts();
       return;
     }
@@ -11478,7 +11501,7 @@ aria-label={dict.searchPlaceholder}
                       if (typeof user !== "undefined" && user?.id) payload.user_id = user.id;
                   const { error } = await supabase.from("posts").insert([payload]);
                   if (error) {
-                    alert(dict.error + error.message);
+                    alert(kuErr(error.message, lang));
                   } else {
                     setQuoteModalOpen(false);
                     setQuoteDraft('');
