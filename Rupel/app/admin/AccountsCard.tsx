@@ -67,7 +67,7 @@ export default function AccountsCard() {
     <Card>
       <h2 className="font-bold mb-1">حسابات بريدها غير مؤكَّد{un ? ` (${un.length})` : ''}</h2>
       <p className="text-xs text-gray-500 mb-3">
-        الحساب غير المؤكَّد للقراءة فقط، ويُحذف بعد 7 أيام من إنشائه إذا لم يؤكّد (وكان الحذف الآلي مفعّلاً). أرسل لهم رابط التأكيد من هنا.
+        الحساب غير المؤكَّد للقراءة فقط، ويُحذف بعد 7 أيام من إنشائه إذا لم يؤكّد (وكان الحذف الآلي مفعّلاً). التنبيه الآلي يصلهم مرة واحدة في اليوم الخامس. يمكنك إرساله يدوياً من هنا قبل ذلك. لا نرسل رسائل تأكيد عامة.
       </p>
       {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
       {!un && !error && <p className="text-sm text-gray-500">جارٍ التحميل…</p>}
@@ -76,10 +76,10 @@ export default function AccountsCard() {
         <>
           <div className="flex flex-wrap items-center gap-2 mb-3">
             {!confirmAll ? (
-              <Btn kind="primary" disabled={busy} onClick={() => setConfirmAll(true)}>إرسال رابط التأكيد للجميع</Btn>
+              <Btn kind="primary" disabled={busy} onClick={() => setConfirmAll(true)}>إرسال تنبيه الحذف لمن بقي له 3 أيام أو أقل</Btn>
             ) : (
               <>
-                <span className="text-sm">سيصل بريد إلى {un.length} حساباً. متأكد؟</span>
+                <span className="text-sm">سيصل التنبيه إلى {un.filter((u) => u.days_left <= 3).length} حساباً. متأكد؟</span>
                 <Btn kind="primary" disabled={busy} onClick={() => send({ all: true })}>نعم، أرسل</Btn>
                 <Btn onClick={() => setConfirmAll(false)}>إلغاء</Btn>
               </>
@@ -99,7 +99,7 @@ export default function AccountsCard() {
                 <Badge tone={u.has_activity ? 'gray' : u.days_left <= 2 ? 'red' : u.days_left <= 4 ? 'amber' : 'green'}>
                   {u.days_left > 0 ? `${u.days_left} يوم` : 'انتهت المهلة'}
                 </Badge>
-                <Btn disabled={busy} onClick={() => send({ ids: [u.id] })}>أرسل</Btn>
+                <Btn disabled={busy} onClick={() => send({ ids: [u.id] })}>تنبيه</Btn>
               </li>
             ))}
           </ul>

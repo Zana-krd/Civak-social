@@ -1,6 +1,6 @@
 // POST /api/admin-accounts (Authorization: Bearer <admin access token>)
 //   { action: 'list' }                          -> unverified accounts (with deadline) + verified accounts and when they were last active
-//   { action: 'send', ids?: string[], all?: boolean } -> sends the one-click verification e-mail (link only) to those unverified accounts
+//   { action: 'send', ids?: string[], all?: boolean } -> sends the deletion-warning e-mail (with the one-click link) to those unverified accounts; 'all' = only those with 3 days or less left
 // Only an admin may call it. Uses the service role, so it needs no new SQL. An account is "verified" when user_consents.email_verified_at is set.
 import { createClient } from '@supabase/supabase-js';
 import { issueAndSend } from '../../../lib/emailVerify';
@@ -67,14 +67,17 @@ export async function POST(req: Request) {
   }
 
   if (action === 'send') {
-    const want: string[] = body?.all === true ? ids : (Array.isArray(body?.ids) ? body.ids.map(String) : []);
+    const left = (u: any) => Math.ceil((Date.parse(u.created_at) + DEADLINE_DAYS * DAY - Date.now()) / DAY);
+    const want: string[] = body?.all === true
+      ? unverified.filter((u) => left(u) <= 3).map((u) => String(u.id))
+      : (Array.isArray(body?.ids) ? body.ids.map(String) : []);
     const targets = unverified.filter((u) => want.includes(String(u.id))).slice(0, 60);
     let sent = 0, failed = 0, skipped = 0;
     let firstError = '';
     for (const u of targets) {
       const last = Date.parse(sentMap.get(String(u.id)) || '');
       if (Number.isFinite(last) && Date.now() - last < 10 * 60 * 1000) { skipped++; continue; } // just mailed
-      const res = await issueAndSend(admin, { id: String(u.id), email: String(u.email) }, false);
+      const res = await issueAndSend(admin, { id: String(u.id), email: String(u.email) }, true, Math.max(1, left(u)));
       if (res.ok) sent++;
       else { failed++; if (!firstError) firstError = String((res as any).error || ''); }
     }

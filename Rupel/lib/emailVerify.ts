@@ -5,7 +5,9 @@ const esc = (s: string) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&a
 
 export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || 'https://rupel.app').replace(/\/+$/, '');
 
-export async function issueAndSend(admin: any, user: { id: string; email: string }, reminder = false) {
+export async function issueAndSend(admin: any, user: { id: string; email: string }, reminder = false, daysLeft = 2) {
+  const n = Math.max(1, Math.min(7, Math.round(daysLeft)));
+  const nSo = String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
   const key = process.env.RESEND_API_KEY?.trim();
   const from = process.env.RESEND_FROM?.trim();
   if (!key || !from) return { ok: false as const, error: 'not_configured' };
@@ -18,9 +20,9 @@ export async function issueAndSend(admin: any, user: { id: string; email: string
   );
   if (up.error) return { ok: false as const, error: 'db' };
   const link = `${siteUrl()}/api/email-verify?t=${token}`;
-  const subject = reminder ? 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە' : 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە';
+  const subject = reminder ? 'Rûpel · Hesabê te tê jêbirin · هەژمارەکەت دەسڕدرێتەوە' : 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە';
   const intro = reminder
-    ? ['Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Heke tu di nav 2 rojan de piştrast nekî, hesabê te tê jêbirin.', 'هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. ئەگەر لە ماوەی ٢ ڕۆژدا پشتڕاستی نەکەیتەوە، هەژمارەکەت دەسڕدرێتەوە.']
+    ? [`Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Heke tu di nav ${n} rojan de piştrast nekî, hesabê te tê jêbirin.`, `هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. ئەگەر لە ماوەی ${nSo} ڕۆژدا پشتڕاستی نەکەیتەوە، هەژمارەکەت دەسڕدرێتەوە.`]
     : ['Ji bo piştrastkirina E-Maila xwe, bişkojka jêrîn bitikîne.', 'بۆ پشتڕاستکردنەوەی ئیمەیڵەکەت، دوگمەی خوارەوە دابگرە.'];
   const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px">
     <div style="font-size:42px;font-weight:800;color:#101828;text-align:center"><span style="color:#B45309">R</span>ûpel</div>
