@@ -4614,11 +4614,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
     const { error } = await supabase.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
     setToastMsg(error ? kuErr(error.message, lang) : dict.stResetSent);
-    if (!error) {
-      setCodeEmail(e);
-      setCodeVal('');
-      setCodeOpen(true);
-    }
+    // The e-mail contains only a link (no code), so no code window is opened here.
   };
   const verifyCode = async () => {
     const token = codeVal.replace(/\D/g, '');
