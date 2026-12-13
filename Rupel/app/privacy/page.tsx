@@ -29,7 +29,7 @@ const KU: Sec[] = [
     'Tu dikarî daneyên xwe bibînî, rast bikî û hesabê xwe jê bibî (Mîheng → Cihê metirsîdar). Jêbirin tevahî ye û nayê paşvekişandin.',
     'Ji bo her daxwazê ji me re binivîse: ' + EMAIL + '. Tu her wiha dikarî ji rayedara parastina daneyan a welatê xwe (li Awistiryayê: Datenschutzbehörde) giliyê bikî.',
   ] },
-  { h: 'Temen', p: ['Rûpel ji bo kesên 14 salî û mezintir e. Heke temenê te ji 14 kêmtir e, hesab çênekî.'] },
+  { h: 'Temen', p: ['Rûpel ji bo kesên 14 salî û mezintir e. Eger temenê te ji 14 kêmtir e, hesab çênekî.'] },
   { h: 'Guherîn', p: ['Em dikarin vê rûpelê nû bikin. Guherînên mezin dê li ser Rûpelê werin diyarkirin.'] },
 ]
 

@@ -19,7 +19,7 @@ const KU: Sec[] = [
     'Tenê tiştê ku mafê te heye belav bike; nivîs, wêne û stranên din bi mafê kesên din re nelihev nebin.',
   ] },
   { h: 'Moderasyon', p: [
-    'Em dikarin naverokê rakin, hesabekî bi sînor bikin an bigirin, heke rêgez neyên girtin. Tu dikarî postek an kesek raporê bikî (menu ⋯ → Rapor).',
+    'Em dikarin naverokê rakin, hesabekî bi sînor bikin an bigirin, eger rêgez neyên girtin. Tu dikarî postek an kesek raporê bikî (menu ⋯ → Rapor).',
     'Hesabên otomatîk bi nîşana 🤖 têne diyarkirin.',
   ] },
   { h: 'Girtina hesabê', p: ['Tu dikarî her dem hesabê xwe jê bibî (Mîheng → Cihê metirsîdar). Em dikarin hesabên ku şertan binpê dikin bigirin.'] },
