@@ -17,7 +17,7 @@ export type PostImageOptions = {
 
 const W = 1080;
 const PAD = 90;
-const BG = '#f3f4f6';
+const BG = '#f3f4f6'; // same grey as the logo file's own background, so the logo sits on it without a box
 const INK = '#111827';
 const MUTED = '#6b7280';
 const ORANGE = '#b2540a';
@@ -64,9 +64,8 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 export async function makePostImage(o: PostImageOptions): Promise<Blob> {
   const story = o.format === 'story';
   const H = story ? 1920 : 1350;
-  // Stories: keep clear of the app's own top and bottom bars
-  const T = story ? 190 : 0;
-  const B = story ? 220 : 0;
+  const topSafe = story ? 230 : 60; // stories: stay clear of the app's own top and bottom bars
+  const botSafe = story ? 250 : 50;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -77,118 +76,148 @@ export async function makePostImage(o: PostImageOptions): Promise<Blob> {
   ctx.fillStyle = BG;
   ctx.fillRect(0, 0, W, H);
 
-  // logo: crop the wordmark out of the 512px icon without changing its proportions
-  const logoY = T + 70;
-  let logoH = 0;
-  try {
-    const logo = await loadImage('/icons/icon-512.png');
-    const sx = 60, sy = 165, sw = 392, sh = 185;
-    const dw = 330;
-    const dh = Math.round((sh / sw) * dw);
-    logoH = dh;
-    ctx.drawImage(logo, sx, sy, sw, sh, o.rtl ? W - PAD - dw : PAD, logoY, dw, dh);
-  } catch {
-    // no logo available: leave the space empty rather than draw a substitute
-  }
-
-  // language chip on the opposite corner from the logo
-  if (o.lang) {
-    ctx.font = `500 30px ${o.font}`;
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    const tw = ctx.measureText(o.lang).width;
-    const cw = tw + 44;
-    const ch = 56;
-    const cx = o.rtl ? PAD : W - PAD - cw;
-    const cy = logoY + Math.max(0, Math.round(((logoH || 160) - ch) / 2));
-    ctx.fillStyle = '#e5e7eb';
-    roundRect(ctx, cx, cy, cw, ch, 28);
-    ctx.fill();
-    ctx.fillStyle = '#374151';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(o.lang, cx + 22, cy + ch / 2 + 1);
-  }
-
-  const x = o.rtl ? W - PAD : PAD;
-  const maxW = W - PAD * 2;
-  ctx.textBaseline = 'alphabetic';
-  ctx.direction = o.rtl ? 'rtl' : 'ltr';
-  ctx.textAlign = o.rtl ? 'right' : 'left';
-
-  // author
-  const authorY = T + 330;
-  ctx.fillStyle = INK;
-  ctx.font = `700 40px ${o.font}`;
-  ctx.fillText(o.name.slice(0, 40), x, authorY);
-  ctx.fillStyle = MUTED;
-  ctx.font = `400 32px ${o.font}`;
-  ctx.direction = 'ltr';
-  ctx.textAlign = o.rtl ? 'right' : 'left';
-  ctx.fillText(o.handle.slice(0, 40), x, authorY + 48);
-  ctx.direction = o.rtl ? 'rtl' : 'ltr';
-
-  const top = authorY + 120;
-  const bottom = H - B - 190;
-
-  // the post's picture (if any) is loaded first: it decides how much room the words get
+  // logo (real file, only cropped to the wordmark, never altered); small, in the footer
+  let logo: HTMLImageElement | null = null;
+  try { logo = await loadImage('/icons/icon-512.png'); } catch { logo = null; }
+  // the post's picture decides how much room the words get
   let pic: HTMLImageElement | null = null;
   if (o.image) {
-    try {
-      pic = await loadImage(o.image, true);
-    } catch {
-      pic = null; // not reachable or not allowed to be drawn: fall back to a words-only card
-    }
+    try { pic = await loadImage(o.image, true); } catch { pic = null; }
   }
 
+  const rtl = o.rtl;
+  const cx = 60, cw = W - 120, pad = 54, inner = cw - pad * 2;
+  const avR = 48;
+  const footerH = 150;
+  const areaTop = topSafe;
+  const areaH = H - botSafe - topSafe; // card + footer must fit in here
+  const maxCardH = areaH - footerH;
+  const headerH = pad + avR * 2 + 44;
+
+  // 1) measure: words first, then the picture in what is left
   const hasText = !!o.text.trim();
-  let textBottom = top;
+  let lines: string[] = [];
+  let size = 0;
+  let lh = 0;
   if (hasText) {
-    // with a picture: words at a modest size, at most 5 lines; without: the biggest size that fits
-    const maxBox = pic ? (story ? 330 : 260) : bottom - top;
-    const startSize = pic ? 54 : 66;
-    let size = startSize;
-    let lines: string[] = [];
+    const maxBox = pic ? (story ? 300 : 230) : maxCardH - headerH - pad;
+    size = pic ? 52 : 70;
     for (; size >= 34; size -= 2) {
       ctx.font = `500 ${size}px ${o.font}`;
-      lines = wrap(ctx, o.text, maxW);
+      lines = wrap(ctx, o.text, inner);
       if (lines.length * size * 1.45 <= maxBox) break;
     }
-    const lh = size * 1.45;
+    lh = size * 1.45;
     const maxLines = Math.max(1, Math.floor(maxBox / lh));
     if (lines.length > maxLines) {
       lines = lines.slice(0, maxLines);
       lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, '') + '…';
     }
-    ctx.fillStyle = INK;
-    ctx.font = `500 ${size}px ${o.font}`;
-    ctx.direction = o.rtl ? 'rtl' : 'ltr';
-    ctx.textAlign = o.rtl ? 'right' : 'left';
-    lines.forEach((ln, i) => ctx.fillText(ln, x, top + size + i * lh));
-    textBottom = top + lines.length * lh + 10;
+  }
+  const textH = hasText ? lines.length * lh + (pic ? 30 : 0) : 0;
+  let pw = 0, ph = 0;
+  if (pic) {
+    const availH = Math.max(160, maxCardH - headerH - textH - pad);
+    const sc = Math.min(inner / pic.width, availH / pic.height); // the whole picture, never cropped
+    pw = pic.width * sc;
+    ph = pic.height * sc;
+  }
+  const contentH = headerH + textH + ph + pad;
+  const cardH = Math.min(maxCardH, Math.max(contentH, maxCardH * 0.5));
+  const groupY = areaTop + (areaH - (cardH + footerH)) / 2;
+  const cy = groupY;
+  const cb = cy + cardH;
+
+  // 2) draw: white post card
+  ctx.fillStyle = '#ffffff';
+  roundRect(ctx, cx, cy, cw, cardH, 48);
+  ctx.fill();
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const left = cx + pad;
+  const right = cx + cw - pad;
+  const ax = rtl ? right : left;
+
+  // header: avatar initial + name + handle, language chip on the other side
+  const avCx = rtl ? right - avR : left + avR;
+  const avCy = cy + pad + avR;
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.arc(avCx, avCy, avR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#92400e';
+  ctx.font = `700 46px ${o.font}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'ltr';
+  const initial = (Array.from(o.name.trim())[0] || '?').toUpperCase();
+  ctx.fillText(initial, avCx, avCy + 2);
+
+  const nameX = rtl ? avCx - avR - 24 : avCx + avR + 24;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = rtl ? 'right' : 'left';
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  ctx.fillStyle = INK;
+  ctx.font = `700 40px ${o.font}`;
+  ctx.fillText(o.name.slice(0, 28), nameX, avCy - 6);
+  ctx.fillStyle = MUTED;
+  ctx.font = `400 32px ${o.font}`;
+  ctx.direction = 'ltr';
+  ctx.fillText(o.handle.slice(0, 32), nameX, avCy + 38);
+
+  if (o.lang) {
+    ctx.font = `500 28px ${o.font}`;
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    const tw = ctx.measureText(o.lang).width;
+    const chW = tw + 40;
+    const chH = 52;
+    const chX = rtl ? left : right - chW;
+    const chY = avCy - chH / 2;
+    ctx.fillStyle = '#e5e7eb';
+    roundRect(ctx, chX, chY, chW, chH, 26);
+    ctx.fill();
+    ctx.fillStyle = '#374151';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(o.lang, chX + 20, chY + chH / 2 + 1);
+    ctx.textBaseline = 'alphabetic';
   }
 
+  let y = cy + headerH;
+  if (hasText) {
+    ctx.fillStyle = INK;
+    ctx.font = `500 ${size}px ${o.font}`;
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+    ctx.textAlign = rtl ? 'right' : 'left';
+    lines.forEach((ln, i) => ctx.fillText(ln, ax, y + size + i * lh));
+    y += textH;
+  }
   if (pic) {
-    const gy = hasText ? textBottom + 24 : top;
-    const gh = Math.max(200, bottom - gy);
+    const dx = cx + pad + (inner - pw) / 2;
     ctx.save();
-    roundRect(ctx, PAD, gy, maxW, gh, 28);
+    roundRect(ctx, dx, y, pw, ph, 28);
     ctx.clip();
-    // "cover": fill the frame, crop the overflow, never stretch
-    const s = Math.max(maxW / pic.width, gh / pic.height);
-    const dw = pic.width * s;
-    const dh = pic.height * s;
-    ctx.drawImage(pic, PAD + (maxW - dw) / 2, gy + (gh - dh) / 2, dw, dh);
+    ctx.drawImage(pic, dx, y, pw, ph);
     ctx.restore();
   }
 
-  // footer
-  ctx.fillStyle = '#d1d5db';
-  ctx.fillRect(PAD, H - B - 140, W - PAD * 2, 2);
+  // footer: small logo and the post link
+  const fy = cb + footerH / 2;
+  if (logo) {
+    const sx = 60, sy = 165, sw = 392, sh = 185;
+    const dw = 170;
+    const dh = Math.round((sh / sw) * dw);
+    const lx = rtl ? W - 70 - dw : 70;
+    ctx.drawImage(logo, sx, sy, sw, sh, lx, fy - dh / 2, dw, dh);
+  }
   ctx.fillStyle = ORANGE;
   ctx.direction = 'ltr';
-  ctx.textAlign = 'center';
-  ctx.font = `700 40px ${o.font}`;
-  ctx.fillText(o.footer || 'rupel.app', W / 2, H - B - 70);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = rtl ? 'left' : 'right';
+  ctx.font = `700 36px ${o.font}`;
+  ctx.fillText(o.footer || 'rupel.app', rtl ? 70 : W - 70, fy + 2);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), 'image/png');
