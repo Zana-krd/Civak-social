@@ -830,6 +830,7 @@ const t = {
     pcFavOn: 'Di bijareyan de ye',
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
     pcLinkCopied: 'Lînk hat kopîkirin',
+    pcLinkCopiedPaste: 'Girêdan hat kopîkirin. Di nivîsa postê de bixe.',
     pcShare: 'Parve bike',
     pcTabPosts: 'Post',
     pcTabMedia: 'Mediya',
@@ -1321,6 +1322,7 @@ const t = {
     pcFavOn: 'لە دڵخوازەکانە',
     pcFavSqlHint: 'خشتەی favorite_accounts لە داتابەیس نییە. SQLـی favorites.sql کار پێبکە.',
     pcLinkCopied: 'بەستەر کۆپی کرا',
+    pcLinkCopiedPaste: 'بەستەر کۆپی کرا. لە نووسینی پۆستەکەدا دایبنێ.',
     pcShare: 'هاوبەشپێکردن',
     pcTabPosts: 'پۆست',
     pcTabMedia: 'میدیا',
@@ -4237,7 +4239,27 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       const text = stripStickers(stripSong(String(bodyText || ''))).replace(/https?:\/\/\S+/g, '').trim();
       const img = typeof post?.image_url === 'string' ? post.image_url : '';
       if (!text && !img) return;
+      const hNo = handle.replace(/^@+/, '').toLowerCase();
+      const profEntry: any = Object.values((allProfiles || {}) as Record<string, any>).find(
+        (pr: any) => String(pr?.handle || pr?.username || '').replace(/^@+/, '').toLowerCase() === hNo
+      );
+      const avatarSrc = String(
+        [post?.author_avatar, post?.avatar_url, post?.avatar, post?.author_avatar_url, profEntry?.avatar_url, profEntry?.avatar, profEntry?.photo_url].find(
+          (v: any) => typeof v === 'string' && v.trim().length > 0
+        ) || ''
+      );
+      const when = new Date(String(post?.created_at || ''));
+      const two = (n: number) => String(n).padStart(2, '0');
+      const dateText = Number.isFinite(when.getTime())
+        ? `${two(when.getDate())}.${two(when.getMonth() + 1)}.${when.getFullYear()} ${two(when.getHours())}:${two(when.getMinutes())}`
+        : '';
       const link = `https://rupel.app/p/${encodeURIComponent(String(post?.id ?? ''))}`;
+      // Facebook and Instagram drop the text that comes with a shared picture, so the link is also put on the clipboard
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(link);
+        copied = true;
+      } catch {}
       const arabic = hasArabicScript(text);
       const blob = await makePostImage({
         text,
@@ -4249,12 +4271,16 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         lang: arabic ? 'Soranî' : 'Kurmancî',
         footer: `rupel.app/p/${String(post?.id ?? '')}`,
         format,
+        avatar: avatarSrc || undefined,
+        badge: !!badgeOf(hNo),
+        date: dateText || undefined,
       });
       const file = new File([blob], `rupel-${String(post?.id || 'post')}-${format}.png`, { type: 'image/png' });
       const nav: any = navigator;
       if (nav.canShare && nav.canShare({ files: [file] })) {
         try {
           await nav.share({ files: [file], title: 'Rûpel', text: link });
+          if (copied) setToastMsg(dict.pcLinkCopiedPaste);
           return;
         } catch (e: any) {
           if (e?.name === 'AbortError') return;
@@ -4265,6 +4291,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       a.download = file.name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      if (copied) setToastMsg(dict.pcLinkCopiedPaste);
     } catch {
       setToastMsg(dict.pcShareImageFail);
     }
