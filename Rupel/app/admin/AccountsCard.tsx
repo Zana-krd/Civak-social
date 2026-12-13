@@ -117,7 +117,7 @@ export default function AccountsCard() {
           <span className="text-gray-500">من {ve.length}</span>
           {quiet.length > 0 && <Btn onClick={() => setShowQuiet((v) => !v)}>{showQuiet ? 'إخفاء' : 'عرض'}</Btn>}
         </div>
-        <p className="text-xs text-gray-500">للمعلومة فقط: لا يُحذف شيء تلقائياً.</p>
+        <p className="text-xs text-gray-500">آخر نشاط = أحدث نشر أو تعليق أو إعجاب أو متابعة أو تصويت أو دخول. للمعلومة فقط: لا يُحذف شيء تلقائياً.</p>
         {showQuiet && (
           <ul className="divide-y divide-gray-100 mt-2">
             {quiet.slice(0, 50).map((v, i) => (

@@ -103,12 +103,32 @@ export async function POST(req: Request) {
     })
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 
+  // last activity of verified accounts: the newest of post, comment, like, follow, poll vote and sign-in (tables or columns that are missing are skipped)
+  const lastAct = new Map<string, number>();
+  const note = (uid: unknown, at: unknown) => {
+    const t = Date.parse(String(at || ''));
+    if (!uid || !Number.isFinite(t)) return;
+    const k = String(uid);
+    if ((lastAct.get(k) || 0) < t) lastAct.set(k, t);
+  };
+  const sources: [string, string][] = [
+    ['posts', 'user_id'], ['comments', 'user_id'], ['post_likes', 'user_id'],
+    ['comment_likes', 'user_id'], ['follows', 'follower_id'], ['poll_votes', 'user_id'],
+  ];
+  await Promise.all(sources.map(async ([table, col]) => {
+    try {
+      const r = await admin.from(table).select(`${col},created_at`).order('created_at', { ascending: false }).limit(20000);
+      if (r.error) return;
+      for (const row of ((r.data as any[]) || [])) note(row[col], row.created_at);
+    } catch { /* optional */ }
+  }));
+
   const verifiedOut = users
     .filter((u) => verifiedSet.has(String(u.id)) && !skip.has(String(u.id)))
     .map((u) => ({
       email: String(u.email || ''),
       created_at: u.created_at as string,
-      last_active: (u.last_sign_in_at || u.created_at) as string,
+      last_active: new Date(Math.max(Date.parse(u.last_sign_in_at || '') || 0, Date.parse(u.created_at) || 0, lastAct.get(String(u.id)) || 0)).toISOString(),
     }))
     .sort((a, b) => Date.parse(a.last_active) - Date.parse(b.last_active))
     .slice(0, 300);
