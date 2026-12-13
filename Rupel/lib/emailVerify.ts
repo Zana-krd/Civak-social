@@ -22,14 +22,14 @@ export async function issueAndSend(admin: any, user: { id: string; email: string
   const link = `${siteUrl()}/api/email-verify?t=${token}`;
   const subject = reminder ? 'Rûpel · Hesabê te tê jêbirin · هەژمارەکەت دەسڕدرێتەوە' : 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە';
   const intro = reminder
-    ? [`Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Heke tu di nav ${n} rojan de piştrast nekî, hesabê te tê jêbirin.`, `هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. ئەگەر لە ماوەی ${nSo} ڕۆژدا پشتڕاستی نەکەیتەوە، هەژمارەکەت دەسڕدرێتەوە.`]
+    ? [`Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Eger tu di nav ${n} rojan de piştrast nekî, hesabê te tê jêbirin.`, `هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. ئەگەر لە ماوەی ${nSo} ڕۆژدا پشتڕاستی نەکەیتەوە، هەژمارەکەت دەسڕدرێتەوە.`]
     : ['Ji bo piştrastkirina E-Maila xwe, bişkojka jêrîn bitikîne.', 'بۆ پشتڕاستکردنەوەی ئیمەیڵەکەت، دوگمەی خوارەوە دابگرە.'];
   const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px">
     <div style="font-size:42px;font-weight:800;color:#101828;text-align:center"><span style="color:#B45309">R</span>ûpel</div>
     <p style="font-size:16px;line-height:1.7;color:#374151">${esc(intro[0])}</p>
     <p dir="rtl" style="font-size:16px;line-height:1.9;color:#374151">${esc(intro[1])}</p>
     <p style="text-align:center;margin:22px 0"><a href="${link}" style="display:inline-block;background:#B45309;color:#fff;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:999px">Piştrast bike · پشتڕاستی بکەرەوە</a></p>
-    <p style="font-size:12px;color:#6B7280;text-align:center">Heke te ev nexwestibe, guh nede. · ئەگەر تۆ داوات نەکردووە، گوێی پێ مەدە.</p>
+    <p style="font-size:12px;color:#6B7280;text-align:center">Eger te ev nexwestibe, guh nede. · ئەگەر تۆ داوات نەکردووە، گوێی پێ مەدە.</p>
   </div>`;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',

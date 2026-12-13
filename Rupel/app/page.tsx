@@ -605,7 +605,7 @@ const t = {
     stEmailSame: 'Ev E-Mail ya te ya heyî ye.',
     stEmailTaken: 'Ev E-Mail jixwe tê bikaranîn.',
     stSignOutAll: 'Ji hemû amûran derkeve',
-    stSignOutAllHint: 'Heke te amûrek winda kir.',
+    stSignOutAllHint: 'Eger te amûrek winda kir.',
     stSignOutAllConfirm: 'Tu dixwazî ji hemû amûran derkevî?',
     stMyData: 'Datayên min',
     stDownload: 'Datayê xwe daxe',
@@ -751,7 +751,7 @@ const t = {
     stHideConfirm: 'Veşêre',
     stHiddenDone: 'Hejmara te hate veşartin.',
     stDelete: 'Hejmara min jê bibe',
-    stDeleteHint: 'Hejmara te 14 rojan tê veşartin. Heke di nav wê demê de venegerî, hejmar û hemû datayên te bi her tim têne jêbirin. Vegera te di vê demê de jêbirinê betal dike.',
+    stDeleteHint: 'Hejmara te 14 rojan tê veşartin. Eger di nav wê demê de venegerî, hejmar û hemû datayên te bi her tim têne jêbirin. Vegera te di vê demê de jêbirinê betal dike.',
     stDeleteType: 'Ji bo erêkirinê navê bikarhêner binivîse:',
     stDeleteConfirm: 'Jê bibe',
     stUserMismatch: 'Navê bikarhêner rast nîne.',
@@ -790,8 +790,10 @@ const t = {
     cfClose: 'Baş e',
     cfExists: 'Bi vê E-Mailê hesabek heye. Têkeviyê an jî şîfreyê ji bîr kir bitikîne.',
     evTitle: 'E-Maila xwe piştrast bike',
-    evBody: 'Tu dikarî bixwînî û bigerî, lê ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike. Heke nekî, hesab di nav {d} rojan de tê jêbirin.',
+    evBody: 'Tu dikarî bixwînî û bigerî, lê ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike. Eger nekî, hesab di nav {d} rojan de tê jêbirin.',
     evBodyLate: 'Ji bo nivîsandin û bersivdanê, pêşî E-Maila xwe piştrast bike.',
+    evBodyHours: 'Tu dikarî bixwînî û bigerî, lê ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike. Eger nekî, hesab di nav {h} saetan de tê jêbirin.',
+    evBodyExpired: 'Tu dikarî bixwînî û bigerî, lê ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike. Mohleta te qediya, hesab di demek nêzîk de tê jêbirin.',
     evCodePh: 'Koda 6-hejmarî',
     evCheck: 'Piştrast bike',
     evSend: 'Lînkê bişîne',
@@ -831,7 +833,7 @@ const t = {
     pcFavSqlHint: 'Tabloya favorite_accounts di databasê de tune ye. SQL-ya favorites.sql bimeşîne.',
     pcLinkCopied: 'Lînk hat kopîkirin',
     sdTitle: 'Hesabê te hat çêkirin',
-    sdBody: 'Me E-Mailek ji te re şand. Li ser lînka di wê de bitikîne da ku E-Maila xwe piştrast bikî. Heta wê demê tu dikarî bixwînî, lê nikarî binivîsî an çalakî bikî. Heke tu E-Mailê nabînî, peldanka spam binêre.',
+    sdBody: 'Me E-Mailek ji te re şand. Li ser lînka di wê de bitikîne da ku E-Maila xwe piştrast bikî. Heta wê demê tu dikarî bixwînî, lê nikarî binivîsî an çalakî bikî. Eger tu E-Mailê nabînî, peldanka spam binêre.',
     sdBtn: 'Baş e',
     pcLinkCopiedPaste: 'Girêdan hat kopîkirin. Di nivîsa postê de bixe.',
     pcShare: 'Parve bike',
@@ -1287,6 +1289,8 @@ const t = {
     evTitle: 'ئیمەیڵەکەت پشتڕاست بکەرەوە',
     evBody: 'دەتوانیت بخوێنیتەوە و بگەڕێیت، بەڵام بۆ نووسین و چالاکی سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ئەگەر نەیکەیت، هەژمارەکە لە ماوەی {d} ڕۆژدا دەسڕدرێتەوە.',
     evBodyLate: 'بۆ نووسین و وەڵامدانەوە، سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
+    evBodyHours: 'دەتوانیت بخوێنیتەوە و بگەڕێیت، بەڵام بۆ نووسین و چالاکی سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ئەگەر نەیکەیت، هەژمارەکە لە ماوەی {h} کاتژمێردا دەسڕدرێتەوە.',
+    evBodyExpired: 'دەتوانیت بخوێنیتەوە و بگەڕێیت، بەڵام بۆ نووسین و چالاکی سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ماوەکەت تەواو بوو، هەژمارەکە بەم زووانە دەسڕدرێتەوە.',
     evCodePh: 'کۆدی 6 ژمارەیی',
     evCheck: 'پشتڕاستی بکەرەوە',
     evSend: 'بەستەرەکە بنێرە',
@@ -2714,7 +2718,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     loadEmailStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
-  const emailLeftDays = emailSt?.deadline ? Math.ceil((Date.parse(emailSt.deadline) - Date.now()) / 86400000) : 0;
+  const emailLeftMs = emailSt?.deadline ? Date.parse(emailSt.deadline) - Date.now() : 0;
+  const emailLeftDays = Math.ceil(emailLeftMs / 86400000);
   const emailLocked = !!(emailSt && !emailSt.verified);
   const sendVerifyCode = async () => {
     if (evBusy) return;
@@ -4022,6 +4027,13 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   if (!mounted) return null;
 
   const dict = t[lang];
+  const emailBodyText = !emailSt?.deadline
+    ? dict.evBodyLate
+    : emailLeftMs <= 0
+      ? dict.evBodyExpired
+      : emailLeftMs < 86400000
+        ? dict.evBodyHours.replace('{h}', String(Math.max(1, Math.ceil(emailLeftMs / 3600000))))
+        : dict.evBody.replace('{d}', String(emailLeftDays));
 
   const handleToggleFavorite = async (targetId: string) => {
     if (!user) {
@@ -6954,7 +6966,7 @@ aria-label={dict.searchPlaceholder}
             {needVerify && (
               <div className="rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-gray-100 space-y-2" dir="auto">
                 <p className="font-semibold text-amber-300">{dict.evTitle}</p>
-                <p className="text-xs text-gray-300">{dict.evBody.replace('{d}', String(Math.max(1, emailLeftDays)))}</p>
+                <p className="text-xs text-gray-300">{emailBodyText}</p>
                 <button type="button" onClick={sendVerifyCode} disabled={evBusy} className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 disabled:opacity-50">{evOpen ? dict.evResend : dict.evSend}</button>
               </div>
             )}
