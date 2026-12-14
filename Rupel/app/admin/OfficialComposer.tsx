@@ -38,6 +38,8 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
   const [quoteId, setQuoteId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const tog = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
   useEffect(() => {
     if (!otherIds.length) return;
@@ -72,7 +74,7 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         });
         if (r.error) throw r.error;
       }
-      setText(''); setFiles([]); setPlace(''); setPollOn(false); setOpts(['', '']); setParts([]); setQuoteId('');
+      setText(''); setFiles([]); setPlace(''); setPollOn(false); setOpts(['', '']); setParts([]); setQuoteId(''); setOpen({});
       onDone('تم النشر.');
     } catch (e: any) {
       setError(String(e?.message || e));
@@ -80,28 +82,51 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
     setBusy(false);
   };
 
+  const Tool = ({ k, label, on }: { k: string; label: string; on: boolean }) => (
+    <button type="button" onClick={() => tog(k)} className={`px-3 h-8 rounded-full text-sm font-semibold border ${on ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-white border-gray-300 text-gray-700'}`}>{label}</button>
+  );
+  const showPoll = pollOn;
+  const total = parts.length ? parts.length + 1 : 0;
+
   return (
     <div className="space-y-3">
-      <textarea className={inputCls} rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="نص المنشور" />
+      <textarea className={inputCls} dir="auto" rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="نص المنشور" />
+      <p className="text-xs text-gray-400 -mt-2" dir="ltr">{text.length} / 2000</p>
       {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
 
-      <Field label="صور (حتى 4)">
-        <input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 4))} />
-      </Field>
-      {files.length > 0 && <p className="text-xs text-gray-500">{files.length} صورة مختارة</p>}
+      <div className="flex flex-wrap gap-2">
+        <Tool k="img" label={`صور${files.length ? ` (${files.length})` : ''}`} on={!!open.img || files.length > 0} />
+        <Tool k="place" label="موقع" on={!!open.place || !!place.trim()} />
+        <button type="button" onClick={() => { setPollOn(!pollOn); }} className={`px-3 h-8 rounded-full text-sm font-semibold border ${pollOn ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-white border-gray-300 text-gray-700'}`}>استطلاع</button>
+        {quotes.length > 0 && <Tool k="quote" label="اقتباس" on={!!open.quote || !!quoteId} />}
+        <Tool k="thread" label="سلسلة Rêz" on={!!open.thread || parts.length > 0} />
+      </div>
 
-      <Field label="الموقع (اختياري)">
-        <input className={inputCls} value={place} maxLength={80} onChange={(e) => setPlace(e.target.value)} placeholder="Amed / Hewlêr…" />
-      </Field>
+      {(open.img || files.length > 0) && (
+        <div className="p-3 bg-gray-50 border border-gray-100 rounded-xl">
+          <Field label="صور (حتى 4)">
+            <input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 4))} />
+          </Field>
+          {files.length > 0 && <p className="text-xs text-gray-500 mt-1">{files.length} صورة مختارة</p>}
+        </div>
+      )}
 
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pollOn} onChange={(e) => setPollOn(e.target.checked)} /> استطلاع رأي</label>
-      {pollOn && (
-        <div className="space-y-2 p-3 bg-gray-50 rounded-xl">
+      {(open.place || !!place.trim()) && (
+        <div className="p-3 bg-gray-50 border border-gray-100 rounded-xl">
+          <Field label="الموقع (اختياري)">
+            <input className={inputCls} value={place} maxLength={80} onChange={(e) => setPlace(e.target.value)} placeholder="Amed / Hewlêr…" />
+          </Field>
+        </div>
+      )}
+
+      {showPoll && (
+        <div className="space-y-2 p-3 bg-gray-50 border border-gray-100 rounded-xl">
+          <b className="block text-sm text-gray-700">استطلاع رأي</b>
           {opts.map((o, i) => (
             <input key={i} className={inputCls} value={o} onChange={(e) => setOpts(opts.map((x, j) => (j === i ? e.target.value : x)))} placeholder={`الخيار ${i + 1}`} />
           ))}
           <div className="flex flex-wrap items-center gap-2">
-            {opts.length < 4 && <Btn onClick={() => setOpts([...opts, ''])}>إضافة خيار</Btn>}
+            {opts.length < 4 && <Btn onClick={() => setOpts([...opts, ''])}>+ خيار</Btn>}
             <span className="text-sm">المدة:</span>
             <select className={inputCls + ' !w-auto'} value={days} onChange={(e) => setDays(Number(e.target.value))}>
               {[1, 3, 7].map((d) => <option key={d} value={d}>{d} يوم</option>)}
@@ -110,29 +135,33 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         </div>
       )}
 
-      {quotes.length > 0 && (
-        <Field label="اقتباس منشور من حساب رسمي آخر (اختياري)">
-          <select className={inputCls} value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
-            <option value="">بدون اقتباس</option>
-            {quotes.map((q) => <option key={q.id} value={String(q.id)}>{q.author_handle} — {String(q.content_ku).slice(0, 50)}</option>)}
-          </select>
-        </Field>
+      {quotes.length > 0 && (open.quote || !!quoteId) && (
+        <div className="p-3 bg-gray-50 border border-gray-100 rounded-xl">
+          <Field label="اقتباس منشور من حساب رسمي آخر">
+            <select className={inputCls} value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
+              <option value="">بدون اقتباس</option>
+              {quotes.map((q) => <option key={q.id} value={String(q.id)}>{q.author_handle} — {String(q.content_ku).slice(0, 50)}</option>)}
+            </select>
+          </Field>
+        </div>
       )}
 
-      <div className="space-y-2">
-        <b className="text-sm">سلسلة (Rêz): أجزاء تتبع المنشور الأول</b>
-        {parts.map((p, i) => (
-          <div key={i} className="p-3 bg-gray-50 rounded-xl space-y-2">
-            <textarea className={inputCls} rows={2} value={p.text} onChange={(e) => setParts(parts.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} placeholder={`الجزء ${i + 2}`} />
-            <input type="file" accept="image/*" onChange={(e) => setParts(parts.map((x, j) => (j === i ? { ...x, file: e.target.files?.[0] || null } : x)))} />
-            <Btn kind="danger" onClick={() => setParts(parts.filter((_, j) => j !== i))}>حذف الجزء</Btn>
-          </div>
-        ))}
-        {parts.length < 8 && <Btn onClick={() => setParts([...parts, { text: '', file: null }])}>إضافة جزء</Btn>}
-      </div>
+      {(open.thread || parts.length > 0) && (
+        <div className="space-y-2 p-3 bg-gray-50 border border-gray-100 rounded-xl">
+          <b className="block text-sm text-gray-700">سلسلة Rêz: أجزاء تتبع المنشور الأول{total ? ` (${total} منشورات)` : ''}</b>
+          {parts.map((p, i) => (
+            <div key={i} className="p-2 bg-white border border-gray-200 rounded-xl space-y-2">
+              <textarea className={inputCls} dir="auto" rows={2} value={p.text} onChange={(e) => setParts(parts.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} placeholder={`الجزء ${i + 2}`} />
+              <input type="file" accept="image/*" onChange={(e) => setParts(parts.map((x, j) => (j === i ? { ...x, file: e.target.files?.[0] || null } : x)))} />
+              <Btn kind="danger" onClick={() => setParts(parts.filter((_, j) => j !== i))}>حذف الجزء</Btn>
+            </div>
+          ))}
+          {parts.length < 8 && <Btn onClick={() => setParts([...parts, { text: '', file: null }])}>+ إضافة جزء</Btn>}
+        </div>
+      )}
 
       <Btn kind="primary" disabled={busy || !text.trim() || parts.some((p) => !p.text.trim())} onClick={send}>
-        {busy ? 'جارٍ النشر…' : 'نشر من هذا الحساب'}
+        {busy ? 'جارٍ النشر…' : parts.length ? `نشر السلسلة (${total} منشورات)` : `نشر من ${String(acc.username).replace(/^@+/, '')}`}
       </Btn>
     </div>
   );
