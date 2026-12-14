@@ -1,6 +1,7 @@
 // POST /api/admin-reactivation (Authorization: Bearer <admin access token>)
 //   { action: 'preview' } -> how many members would get the "we miss you" mail
 //   { action: 'test' }    -> sends the mail ONLY to the calling admin's own address
+//   { action: 'send', ids: string[] } -> MANUAL send (max 30) to those members; may be repeated; skips unconfirmed members and those who unsubscribed
 import { createClient } from '@supabase/supabase-js';
 import { sendReactivation } from '../../../lib/reactivation';
 
@@ -24,6 +25,30 @@ export async function POST(req: Request) {
     const r = await sendReactivation({ id: u.id, email: u.email }, '', 12);
     return Response.json(r.ok ? { ok: true, to: u.email } : { error: r.error || 'send_failed' }, { status: r.ok ? 200 : 500 });
   }
+  if (body?.action === 'send') {
+    const ids: string[] = Array.isArray(body?.ids) ? body.ids.map(String).slice(0, 30) : [];
+    if (!ids.length) return Response.json({ error: 'no_ids' }, { status: 400 });
+    const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+    const bots = await admin.from('bots').select('account_id');
+    const botIds = new Set(((bots.data as any[]) || []).map((b) => String(b.account_id)));
+    const pr0 = await admin.from('posts').select('user_id').gte('created_at', since).limit(2000);
+    const newPosts = ((pr0.data as any[]) || []).filter((p) => p.user_id && !botIds.has(String(p.user_id))).length;
+    let sent = 0; const skipped: string[] = []; const failed: string[] = [];
+    for (const id of ids) {
+      const c = await admin.from('user_consents').select('email_verified_at, reactivation_optout').eq('user_id', id).maybeSingle();
+      const cd: any = c.data;
+      if (!cd || !cd.email_verified_at || cd.reactivation_optout) { skipped.push(id); continue; }
+      const au = await admin.auth.admin.getUserById(id);
+      const email = au.data?.user?.email;
+      if (!email) { skipped.push(id); continue; }
+      const pf = await admin.from('profiles').select('full_name, username').eq('id', id).maybeSingle();
+      const name = String((pf.data as any)?.full_name || (pf.data as any)?.username || '');
+      const r = await sendReactivation({ id, email }, name, newPosts);
+      if (r.ok) { sent++; await admin.from('user_consents').update({ reactivation_sent_at: new Date().toISOString() }).eq('user_id', id); }
+      else failed.push(`${id}: ${r.error || ''}`);
+    }
+    return Response.json({ ok: true, sent, skipped: skipped.length, failed });
+  }
   const due = await admin.rpc('reactivation_due');
   if (due.error) return Response.json({ error: 'db', message: due.error.message }, { status: 500 });
   const sentRes = await admin.from('user_consents').select('user_id', { count: 'exact', head: true }).not('reactivation_sent_at', 'is', null);
@@ -36,7 +61,7 @@ export async function POST(req: Request) {
     const pr = await admin.from('profiles').select('id, username').in('id', ids);
     for (const r of ((pr.data as any[]) || [])) names.set(String(r.id), String(r.username || ''));
   }
-  const due_list = rows.map((r) => ({ username: names.get(String(r.user_id)) || '', email: String(r.email || ''), last_active: r.last_active }));
-  const sent_list = ((sentList.data as any[]) || []).map((r) => ({ username: names.get(String(r.user_id)) || '', sent_at: r.reactivation_sent_at }));
+  const due_list = rows.map((r) => ({ id: String(r.user_id), username: names.get(String(r.user_id)) || '', email: String(r.email || ''), last_active: r.last_active }));
+  const sent_list = ((sentList.data as any[]) || []).map((r) => ({ id: String(r.user_id), username: names.get(String(r.user_id)) || '', sent_at: r.reactivation_sent_at }));
   return Response.json({ ok: true, due: rows.length, already_sent: sentRes.count || 0, opted_out: optRes.count || 0, due_list, sent_list });
 }

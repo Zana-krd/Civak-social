@@ -15,10 +15,6 @@
     {
       "path": "/api/cron-purge-unverified",
       "schedule": "0 16 * * *"
-    },
-    {
-      "path": "/api/cron-reactivation",
-      "schedule": "45 15 * * *"
     }
   ]
 }
