@@ -2920,6 +2920,24 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, profile?.id]);
   const [allProfiles, setAllProfiles] = useState<any[]>([]);
+  // people search safety net: the member list is loaded once, so a brand-new member can be missing from it.
+  // When the typed name finds nobody locally, ask the database directly and merge what it returns.
+  useEffect(() => {
+    const q = searchQuery.trim().replace(/^@+/, '').toLowerCase();
+    if (q.length < 2 || q.startsWith('#')) return;
+    const t = setTimeout(async () => {
+      const esc = q.replace(/[%_\\,()]/g, '');
+      if (!esc) return;
+      const r = await supabase.from('profiles').select('*').or(`username.ilike.%${esc}%,full_name.ilike.%${esc}%`).limit(10);
+      if (r.error || !r.data || r.data.length === 0) return;
+      setAllProfiles((prev) => {
+        const have = new Set(prev.map((x: any) => String(x.id)));
+        const add = (r.data as any[]).filter((x) => !have.has(String(x.id)));
+        return add.length ? [...prev, ...add] : prev;
+      });
+    }, 350);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
   const visibleProfiles = useMemo(
     () => allProfiles.filter((p: any) => !blockedIds.includes(String(p.id)) && !blockedMeIds.includes(String(p.id))),
     [allProfiles, blockedIds, blockedMeIds]
