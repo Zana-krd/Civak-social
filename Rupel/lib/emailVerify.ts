@@ -21,12 +21,12 @@ export async function issueAndSend(admin: any, user: { id: string; email: string
   if (up.error) return { ok: false as const, error: 'db' };
   const link = `${siteUrl()}/api/email-verify?t=${token}`;
   const subject = final
-    ? 'Rûpel · Hesabê te piştî 24 demjimêran tê jêbirin · هەژمارەکەت دوای ٢٤ کاتژمێر دەسڕدرێتەوە'
+    ? 'Rûpel · Hesabê te piştî rojekê tê jêbirin · هەژمارەکەت دوای یەک ڕۆژ دەسڕدرێتەوە'
     : reminder ? 'Rûpel · Hesabê te tê jêbirin · هەژمارەکەت دەسڕدرێتەوە' : 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە';
   const within = n === 1 ? 'di nav rojekê de' : `di nav ${n} rojan de`;
   const withinSo = n === 1 ? 'لە ماوەی یەک ڕۆژدا' : `لە ماوەی ${nSo} ڕۆژدا`;
   const intro = final
-    ? ['Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Tenê rojek maye: eger tu E-Maila xwe piştrast nekî, hesabê te piştî 24 demjimêran bi temamî tê jêbirin û venagere.', 'هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. تەنها یەک ڕۆژ ماوە: ئەگەر ئیمەیڵەکەت پشتڕاست نەکەیتەوە، هەژمارەکەت دوای ٢٤ کاتژمێر بە یەکجاری دەسڕدرێتەوە و ناگەڕێتەوە.']
+    ? ['Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Tenê rojek maye: eger tu E-Maila xwe piştrast nekî, hesabê te piştî rojekê bi temamî tê jêbirin û venagere.', 'هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. تەنها یەک ڕۆژ ماوە: ئەگەر ئیمەیڵەکەت پشتڕاست نەکەیتەوە، هەژمارەکەت دوای یەک ڕۆژ بە یەکجاری دەسڕدرێتەوە و ناگەڕێتەوە.']
     : reminder
     ? [`Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Eger tu ${within} piştrast nekî, hesabê te tê jêbirin.`, `هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. ئەگەر ${withinSo} پشتڕاستی نەکەیتەوە، هەژمارەکەت دەسڕدرێتەوە.`]
     : ['Ji bo piştrastkirina E-Maila xwe, bişkojka jêrîn bitikîne.', 'بۆ پشتڕاستکردنەوەی ئیمەیڵەکەت، دوگمەی خوارەوە دابگرە.'];
