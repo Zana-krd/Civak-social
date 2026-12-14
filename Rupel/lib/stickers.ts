@@ -126,7 +126,8 @@ export const STICKER_PACKS: StickerPack[] = [
    ["jikerema", "Ji kerema xwe"],
    ["serkeftin", "Serkeftin!"],
    ["rojbun", "Rojbûna te pîroz be!"],
-   ["nizanim", "Ez nizanim"]
+   ["nizanim", "Ez nizanim"],
+   ["bele", "Belê!"]
   ]
  }
 ];
