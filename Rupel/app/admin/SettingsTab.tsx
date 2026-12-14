@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { logAdmin } from '../../lib/adminLog';
 import { Btn, Card, Field, inputCls } from './ui';
+import OverviewExtras from './OverviewExtras';
 import TierExemptCard from './TierExemptCard';
 import InactiveVerifiedCard from './InactiveVerifiedCard';
 import BlockedWordsCard from './BlockedWordsCard';
@@ -33,6 +34,7 @@ export default function SettingsTab() {
 
   return (
     <div className="space-y-4">
+      <OverviewExtras part="switches" />
       <TierExemptCard />
       <InactiveVerifiedCard />
       <BlockedWordsCard />

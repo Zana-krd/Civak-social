@@ -21,7 +21,9 @@ const ago = (iso?: string | null) => {
   return `قبل ${Math.round(m / 1440)} يوم`;
 };
 
-export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'post' | 'comment') => void }) {
+export default function StatsTab({ part = 'overview', onOpen }: { part?: 'overview' | 'analytics'; onOpen?: (tab: string, kind?: 'post' | 'comment') => void }) {
+  const isA = part === 'analytics';
+  const [ser, setSer] = useState(0);
   const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [days, setDays] = useState<Day[]>([]);
   const [error, setError] = useState('');
@@ -136,35 +138,26 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
   return (
     <div>
       {error && <p className="mb-3 text-sm text-red-600" dir="ltr">{error}</p>}
-      <OverviewExtras alerts={alerts} reportsOpen={stats?.reports_open || 0} onOpen={(t) => onOpen?.(t)} />
-      {ov && (
-        <>
-          <h2 className="font-bold mb-3">اليوم</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-            {card('أعضاء جدد اليوم', ov.today.users)}
-            {card('منشورات اليوم (الكل)', ov.today.posts)}
-            {card('منشورات الأعضاء اليوم', ov.today.userPosts)}
-            {card('تعليقات اليوم', ov.today.comments)}
-          </div>
-        </>
-      )}
+      <OverviewExtras part={part} alerts={alerts} reportsOpen={stats?.reports_open || 0} onOpen={(t) => onOpen?.(t)} />
+      {!isA && (
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {card('المستخدمون', stats?.users, ['users'])}
-        {card('جدد (7 أيام)', stats?.users_7d, ['users'])}
-        {vc && card('بريد مؤكَّد', vc.verified, ['users'])}
-        {vc && card('بريد غير مؤكَّد', vc.unverified, ['users'])}
-        {vc && card('سيُحذف قريباً', vc.to_delete, ['users'])}
         {card('المنشورات', stats?.posts, ['content', 'post'])}
-        {card('منشورات (7 أيام)', stats?.posts_7d, ['content', 'post'])}
         {card('التعليقات', stats?.comments, ['content', 'comment'])}
         {card('بلاغات مفتوحة', stats?.reports_open, ['reports'])}
-        {card('بلاغات جديدة', stats?.reports_new, ['reports'])}
       </div>
+      )}
 
 
-      <div className="flex items-center justify-between mb-3">
+      {!isA && (<>
+      <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <h2 className="font-bold">النشاط اليومي</h2>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          {series.map(([k, label], n) => (
+            <button key={k} type="button" onClick={() => setSer(n)}
+              className={`px-3 h-8 rounded-full text-xs font-semibold border ${ser === n ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200'}`}>{label}</button>
+          ))}
+          <span className="text-gray-300">|</span>
           {[7, 30, 90].map((r) => (
             <button key={r} type="button" onClick={() => setRange(r)}
               className={`px-3 h-8 rounded-full text-xs font-semibold border ${range === r ? 'bg-amber-400 border-amber-400' : 'bg-white border-gray-200'}`}>
@@ -173,10 +166,8 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
           ))}
         </div>
       </div>
-      <div className="grid gap-3 md:grid-cols-3">
-        {series.map(([k, label, color]) => chart(k, label, color))}
-      </div>
-      <p className="text-xs text-gray-400 mt-2">كل عمود يمثل يوماً واحداً، والرقم على اليسار هو أعلى قيمة في الفترة.</p>
+      {chart(series[ser][0], series[ser][1], series[ser][2])}
+      </>)}
 
       {ov && (() => {
         const c = ov.week.composition;
@@ -187,7 +178,8 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
         const panel = 'bg-white border border-gray-200 rounded-2xl p-4';
         return (
           <div className="mt-8 space-y-4">
-            <h2 className="font-bold">آخر 7 أيام</h2>
+            {isA ? <h2 className="font-bold">آخر 7 أيام</h2> : <h2 className="font-bold">آخر النشاط</h2>}
+            {isA && (<>
             {ov.visits ? (() => {
               const v = ov.visits;
               const rate = (su: number, un: number) => (un > 0 ? Math.min(100, Math.round((su / un) * 100)) + '%' : '—');
@@ -242,7 +234,9 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
                 </div>
               </div>
             </div>
+            </>)}
             <div className="grid gap-4 md:grid-cols-2">
+              {isA && (
               <div className={panel}>
                 <div className="text-sm font-bold mb-2">الأتمتة</div>
                 <ul className="text-sm space-y-1.5 text-gray-700">
@@ -251,6 +245,8 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
                   <li>✅ حسابات رسمية: <b>{ov.totals.officials}</b></li>
                 </ul>
               </div>
+              )}
+              {!isA && (
               <div className={panel}>
                 <div className="text-sm font-bold mb-2">آخر الأعضاء انضماماً</div>
                 <ul className="text-sm space-y-1.5">
@@ -259,7 +255,9 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
                   ))}
                 </ul>
               </div>
+              )}
             </div>
+            {!isA && (
             <div className={panel}>
               <div className="flex items-center justify-between mb-2">
                 <div className="text-sm font-bold">آخر منشورات الأعضاء</div>
@@ -276,6 +274,7 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
                 </ul>
               )}
             </div>
+            )}
           </div>
         );
       })()}

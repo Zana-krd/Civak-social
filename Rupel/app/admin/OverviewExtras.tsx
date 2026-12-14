@@ -47,7 +47,7 @@ function Kpi({ label, v, pair, sub }: { label: string; v: React.ReactNode; pair?
   );
 }
 
-export default function OverviewExtras({ alerts = [], reportsOpen = 0, onOpen }: { alerts?: { text: string; go?: string }[]; reportsOpen?: number; onOpen?: (tab: string) => void }) {
+export default function OverviewExtras({ part = 'overview', alerts = [], reportsOpen = 0, onOpen }: { part?: 'overview' | 'analytics' | 'switches'; alerts?: { text: string; go?: string }[]; reportsOpen?: number; onOpen?: (tab: string) => void }) {
   const [x, setX] = useState<X | null>(null);
   const [vc, setVc] = useState<{ verified: number; unverified: number } | null>(null);
   const [msg, setMsg] = useState('');
@@ -92,6 +92,7 @@ export default function OverviewExtras({ alerts = [], reportsOpen = 0, onOpen }:
 
   return (
     <div className="space-y-3 mb-6">
+      {part === 'overview' && (<>
       {chips.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5">
           <b className="text-sm">⚠️ {chips.length} أمور تحتاج انتباهك:</b>
@@ -113,8 +114,9 @@ export default function OverviewExtras({ alerts = [], reportsOpen = 0, onOpen }:
           <Kpi label="إشعارات اليوم للأعضاء" v={x.daily.notifs[0] ?? '—'} pair={x.daily.notifs} />
         </div>
       </Card>
+      </>)}
 
-      <div className="grid sm:grid-cols-2 gap-3">
+      {part === 'analytics' && (<div className="grid sm:grid-cols-2 gap-3">
         <Card>
           <h2 className="font-bold mb-1">من أي نظام يدخلون؟</h2>
           {!s ? <p className="text-xs text-gray-500">شغّل ملف admin_users_v2.sql أولاً.</p> : (
@@ -147,9 +149,9 @@ export default function OverviewExtras({ alerts = [], reportsOpen = 0, onOpen }:
           <Row a="آخر خبر" b={ago(x.runs.news)} />
           <Row a="آخر نشر بوت" b={ago(x.runs.bots)} />
         </Card>
-      </div>
+      </div>)}
 
-      <Card>
+      {part === 'switches' && (<Card>
         <h2 className="font-bold mb-1">🎛 مفاتيح التحكم بالموقع</h2>
         <div className="divide-y divide-gray-100">
           <div className="flex items-center justify-between gap-3 py-2.5">
@@ -174,7 +176,7 @@ export default function OverviewExtras({ alerts = [], reportsOpen = 0, onOpen }:
           </div>
         </div>
         {msg && <p className="text-sm mt-2" dir="auto">{msg}</p>}
-      </Card>
+      </Card>)}
     </div>
   );
 }
