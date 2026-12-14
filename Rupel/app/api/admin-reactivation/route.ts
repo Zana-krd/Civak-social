@@ -28,5 +28,15 @@ export async function POST(req: Request) {
   if (due.error) return Response.json({ error: 'db', message: due.error.message }, { status: 500 });
   const sentRes = await admin.from('user_consents').select('user_id', { count: 'exact', head: true }).not('reactivation_sent_at', 'is', null);
   const optRes = await admin.from('user_consents').select('user_id', { count: 'exact', head: true }).eq('reactivation_optout', true);
-  return Response.json({ ok: true, due: ((due.data as any[]) || []).length, already_sent: sentRes.count || 0, opted_out: optRes.count || 0 });
+  const rows = ((due.data as any[]) || []);
+  const sentList = await admin.from('user_consents').select('user_id, reactivation_sent_at').not('reactivation_sent_at', 'is', null).order('reactivation_sent_at', { ascending: false }).limit(50);
+  const ids = Array.from(new Set([...rows.map((r) => String(r.user_id)), ...((sentList.data as any[]) || []).map((r) => String(r.user_id))]));
+  const names = new Map<string, string>();
+  if (ids.length) {
+    const pr = await admin.from('profiles').select('id, username').in('id', ids);
+    for (const r of ((pr.data as any[]) || [])) names.set(String(r.id), String(r.username || ''));
+  }
+  const due_list = rows.map((r) => ({ username: names.get(String(r.user_id)) || '', email: String(r.email || ''), last_active: r.last_active }));
+  const sent_list = ((sentList.data as any[]) || []).map((r) => ({ username: names.get(String(r.user_id)) || '', sent_at: r.reactivation_sent_at }));
+  return Response.json({ ok: true, due: rows.length, already_sent: sentRes.count || 0, opted_out: optRes.count || 0, due_list, sent_list });
 }
