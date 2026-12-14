@@ -56,6 +56,8 @@ export default function UsersTab() {
   const [flag, setFlag] = useState<'' | 'pwa' | 'push' | 'nopush' | 'ku' | 'so'>('');
   const [state, setState] = useState<'' | 'deactivated' | 'deleting' | 'banned'>('');
   const [showReasons, setShowReasons] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const [sort, setSort] = useState<'active' | 'joined' | 'login' | 'posts'>('active');
   useEffect(() => { supabase.rpc('admin_founder_id').then((r) => { if (!r.error && r.data) setFounderId(String(r.data)); }); }, []);
 
@@ -106,6 +108,7 @@ export default function UsersTab() {
     if ((flag === 'ku' || flag === 'so') && !u.clients.some((c) => c.lang === flag)) return false;
     return true;
   });
+  const filterCount = (state ? 1 : 0) + (plat !== 'all' ? 1 : 0) + (flag ? 1 : 0);
   const sorted = [...shown0].sort((a, b) =>
     sort === 'joined' ? Date.parse(b.created_at) - Date.parse(a.created_at)
     : sort === 'login' ? (b.last_sign_in_at ? Date.parse(b.last_sign_in_at) : 0) - (a.last_sign_in_at ? Date.parse(a.last_sign_in_at) : 0)
@@ -125,45 +128,55 @@ export default function UsersTab() {
 
   return (
     <div className="space-y-3">
-      <form onSubmit={(e) => { e.preventDefault(); load(q); }} className="flex gap-2">
+      <form onSubmit={(e) => { e.preventDefault(); load(q); }} className="flex gap-2 items-center">
         <input className={inputCls} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم المستخدم أو البريد" />
         <Btn kind="primary" onClick={() => load(q)}>بحث</Btn>
-        <Btn onClick={exportCsv}>CSV</Btn>
-        <Btn onClick={() => setShowReasons(true)}>أسباب طلبات الحذف</Btn>
+        <Btn onClick={() => setShowFilters((v) => !v)}>تصفية{filterCount > 0 ? ` (${filterCount})` : ''}</Btn>
+        <div className="relative">
+          <Btn onClick={() => setShowMore((v) => !v)}>المزيد ▾</Btn>
+          {showMore && (
+            <div className="absolute end-0 mt-1 z-20 w-52 bg-white border border-gray-200 rounded-xl shadow-lg p-1">
+              <button type="button" className="w-full text-start px-3 py-2 rounded-lg text-sm hover:bg-gray-50" onClick={() => { setShowMore(false); exportCsv(); }}>تصدير CSV</button>
+              <button type="button" className="w-full text-start px-3 py-2 rounded-lg text-sm hover:bg-gray-50" onClick={() => { setShowMore(false); setShowReasons(true); }}>أسباب طلبات الحذف</button>
+            </div>
+          )}
+        </div>
       </form>
       {error && <p className="text-sm text-red-700">{error}</p>}
 
+      <div className="flex gap-1 overflow-x-auto border-b border-gray-200">
+        {([['all', 'الكل'], ['member', 'أعضاء'], ['unconfirmed', 'غير مؤكد'], ['dormant', 'خاملون'], ['bot', 'بوتات'], ['official', 'رسمي'], ['banned', 'موقوف']] as const).map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setKind(k)}
+            className={`px-4 py-2 text-sm whitespace-nowrap border-b-2 -mb-px ${kind === k ? 'border-gray-900 font-bold text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
+            {l} <span className="text-xs text-gray-400">{counts[k] ?? 0}</span>
+          </button>
+        ))}
+      </div>
+
+      {showFilters && (
       <Card>
         <div className="flex flex-wrap items-center gap-2 mb-2">
-          <span className="text-xs text-gray-500 w-12">النوع</span>
-          {([['all', 'الكل'], ['member', 'أعضاء'], ['unconfirmed', 'غير مؤكد'], ['dormant', 'خاملون'], ['bot', 'بوتات'], ['official', 'رسمي'], ['banned', 'موقوف']] as const).map(([k, l]) => (
-            <Chip key={k} on={kind === k} onClick={() => setKind(k)}>{l} {counts[k] ?? 0}</Chip>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 mb-2">
-          <span className="text-xs text-gray-500 w-12">الترتيب</span>
-          {([['active', 'آخر نشاط'], ['joined', 'الأحدث انضمامًا'], ['login', 'آخر دخول'], ['posts', 'الأكثر نشرًا']] as const).map(([k, l]) => (
-            <Chip key={k} on={sort === k} onClick={() => setSort(k)}>{l}</Chip>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 mb-2">
-          <span className="text-xs text-gray-500 w-12">الحالة</span>
-          <Chip on={state === 'deactivated'} onClick={() => setState(state === 'deactivated' ? '' : 'deactivated')}>عطّلوا حسابهم مؤقتاً {rows.filter((x) => x.deactivated_until && !x.delete_after).length}</Chip>
+          <span className="text-xs text-gray-500 w-14">الحالة</span>
+          <Chip on={state === 'deactivated'} onClick={() => setState(state === 'deactivated' ? '' : 'deactivated')}>عطّلوا مؤقتًا {rows.filter((x) => x.deactivated_until && !x.delete_after).length}</Chip>
           <Chip on={state === 'deleting'} onClick={() => setState(state === 'deleting' ? '' : 'deleting')}>طلبوا الحذف {rows.filter((x) => x.delete_after).length}</Chip>
           <Chip on={state === 'banned'} onClick={() => setState(state === 'banned' ? '' : 'banned')}>أوقفتُهم أنا {rows.filter((x) => x.banned).length}</Chip>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-gray-500 w-12">النظام</span>
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <span className="text-xs text-gray-500 w-14">النظام</span>
           {([['all', 'الكل'], ['ios', 'iOS'], ['android', 'Android'], ['desktop', 'كمبيوتر'], ['unknown', 'غير معروف']] as const).map(([k, l]) => (
             <Chip key={k} on={plat === k} onClick={() => setPlat(k)}>{l} {k === 'all' ? '' : counts[k] ?? 0}</Chip>
           ))}
-          <span className="text-gray-300">|</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-gray-500 w-14">أخرى</span>
           {([['pwa', 'PWA مثبّت'], ['push', 'إشعارات مفعّلة'], ['nopush', 'بلا إشعارات'], ['ku', 'كرمانجي'], ['so', 'سوراني']] as const).map(([k, l]) => (
             <Chip key={k} on={flag === k} onClick={() => setFlag(flag === k ? '' : k)}>{l}</Chip>
           ))}
+          {filterCount > 0 && <button type="button" className="text-xs text-amber-700 font-semibold" onClick={() => { setState(''); setPlat('all'); setFlag(''); }}>مسح التصفية</button>}
         </div>
-        <p className="text-xs text-gray-500 mt-2">{shown.length} من {rows.length} · «النظام» يُسجَّل عندما يفتح العضو التطبيق بعد هذا التحديث، لذا الحسابات القديمة تظهر «غير معروف» إلى أن تدخل. لا IP ولا بصمة جهاز.</p>
       </Card>
+      )}
+      <p className="text-xs text-gray-500">{shown.length} من {rows.length} · «النظام» يُسجَّل عندما يفتح العضو التطبيق، لذا بعض الحسابات القديمة تظهر «غير معروف».</p>
 
       {u && (
         <div className="border-2 border-amber-400 rounded-2xl bg-white p-4 space-y-3">
@@ -268,18 +281,21 @@ export default function UsersTab() {
       )}
       {kind !== 'unconfirmed' && (
       <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
-        <table className="w-full text-sm min-w-[680px]">
+        <table className="w-full text-sm min-w-[860px]">
           <thead>
-            <tr className="text-xs text-gray-500">
+            <tr className="text-xs text-gray-500 bg-gray-50">
               <th className="text-start font-semibold p-2">الحساب</th>
               <th className="text-start font-semibold p-2">النظام / المتصفح</th>
               <th className="text-start font-semibold p-2">الإشعارات</th>
-              <th className="text-start font-semibold p-2">آخر دخول</th>
-              <th className="text-start font-semibold p-2">نشاط</th>
+              {([['active', 'آخر نشاط'], ['joined', 'انضمّ'], ['login', 'آخر دخول'], ['posts', 'نشاط']] as const).map(([k, l]) => (
+                <th key={k} className="text-start font-semibold p-2">
+                  <button type="button" onClick={() => setSort(k)} className={`inline-flex items-center gap-1 ${sort === k ? 'text-gray-900 font-bold' : 'hover:text-gray-800'}`}>{l}<span className="text-[10px]">{sort === k ? '▼' : '⇅'}</span></button>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {shown.length === 0 && <tr><td colSpan={5} className="p-4 text-gray-500">لا نتائج.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={7} className="p-4 text-gray-500">لا نتائج.</td></tr>}
             {shown.map((x) => (
               <tr key={x.id} onClick={() => { setSel(x.id); setMode(null); }} className={`border-t border-gray-100 cursor-pointer ${sel === x.id ? 'bg-amber-50' : ''}`}>
                 <td className="p-2 align-top">
@@ -301,6 +317,8 @@ export default function UsersTab() {
                   ))}
                 </td>
                 <td className="p-2 align-top text-xs">{x.push.length ? x.push.map((p) => PUSH[p] || p).join(' + ') + ' ✓' : <span className="text-gray-400">لا</span>}</td>
+                <td className="p-2 align-top text-xs whitespace-nowrap">{lastActive(x) ? ago(new Date(lastActive(x)).toISOString()) : '—'}</td>
+                <td className="p-2 align-top text-xs whitespace-nowrap">{fmtDate(x.created_at)}</td>
                 <td className="p-2 align-top text-xs whitespace-nowrap">{ago(x.last_sign_in_at)}</td>
                 <td className="p-2 align-top text-xs whitespace-nowrap">{x.posts} / {x.comments}</td>
               </tr>
