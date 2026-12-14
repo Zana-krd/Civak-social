@@ -10,7 +10,7 @@ export function readClientInfo(): ClientInfo {
   else if (/Android/.test(ua)) { platform = 'android'; }
   else if (/Windows|Macintosh|Linux|CrOS/.test(ua)) { platform = 'desktop'; }
   if (platform === 'ios') { const m = ua.match(/OS (\d+)[_.]/); os = m ? `iOS ${m[1]}` : 'iOS'; }
-  else if (platform === 'android') { const m = ua.match(/Android (\d+)/); os = m ? `Android ${m[1]}` : 'Android'; }
+  else if (platform === 'android') os = 'Android'; // Chrome always reports "10", so the version is not shown
   else if (/Windows/.test(ua)) os = 'Windows';
   else if (/Macintosh/.test(ua)) os = 'macOS';
   else if (/CrOS/.test(ua)) os = 'ChromeOS';
