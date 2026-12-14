@@ -8,12 +8,13 @@ type Sent = { id: string; username: string; sent_at: string };
 type Info = { due: number; already_sent: number; opted_out: number; due_list?: Due[]; sent_list?: Sent[] };
 
 
-export default function ReactivationCard() {
+export default function ReactivationCard({ minDays }: { minDays?: number }) {
   const [info, setInfo] = useState<Info | null>(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const call = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
+    extra = { min_days: minDays, ...extra };
     const { data } = await supabase.auth.getSession();
     const res = await fetch('/api/admin-reactivation', {
       method: 'POST',
@@ -21,7 +22,7 @@ export default function ReactivationCard() {
       body: JSON.stringify({ action, ...extra }),
     });
     return res.json();
-  }, []);
+  }, [minDays]);
   const load = useCallback(() => { call('preview').then((j) => { if (j?.ok) setInfo(j); else setMsg(j?.message || j?.error || 'خطأ (هل شغّلت reactivation.sql؟)'); }).catch(() => setMsg('خطأ')); }, [call]);
   useEffect(() => { load(); }, [load]);
 
@@ -38,7 +39,7 @@ export default function ReactivationCard() {
     <Card>
       <div className="space-y-3">
         <div className="font-bold text-gray-900">رسالة «نشتاق إليك» (يدوية)</div>
-        <p className="text-sm text-gray-600">لا يُرسل شيء تلقائيًا. تختار أنت من تُرسل له، ويمكن إعادة الإرسال لمن وصلته. المؤهلون: أكّدوا بريدهم وغابوا بين 10 و60 يومًا. من ضغط «لا أريد» لا يمكن الإرسال له.</p>
+        <p className="text-sm text-gray-600">لا يُرسل شيء تلقائيًا. تختار أنت من تُرسل له، ويمكن إعادة الإرسال لمن وصلته. المؤهلون: أكّدوا بريدهم وغابوا المدة المختارة أعلاه أو أكثر. من ضغط «لا أريد» لا يمكن الإرسال له.</p>
         {info && <p className="text-sm text-gray-800">المؤهلون الآن: <b>{info.due}</b> · أُرسلت سابقًا: <b>{info.already_sent}</b> · ألغوا: <b>{info.opted_out}</b></p>}
         {d.length > 0 && (
           <div className="text-sm">

@@ -28,8 +28,8 @@ const ago = (v?: string | null) => {
 const daysLeft = (u: U) => Math.max(0, 7 - Math.floor((Date.now() - new Date(u.created_at).getTime()) / 86400000));
 const kindOf = (u: U) => (u.is_bot ? 'bot' : u.official ? 'official' : u.banned ? 'banned' : !u.confirmed ? 'unconfirmed' : 'member');
 const lastActive = (u: U): number => Math.max(u.last_sign_in_at ? Date.parse(u.last_sign_in_at) : 0, ...u.clients.map((c) => (c.last ? Date.parse(c.last) : 0)), 0);
-const DORMANT_DAYS = 14;
-const isDormant = (u: U) => kindOf(u) === 'member' && Date.now() - Math.max(lastActive(u), Date.parse(u.created_at) || 0) > DORMANT_DAYS * 86400000;
+const DORMANT_OPTIONS: [number, string][] = [[14, '14 يومًا'], [30, 'شهر'], [90, '3 أشهر'], [180, '6 أشهر'], [365, 'سنة']];
+const isDormantAfter = (u: U, days: number) => kindOf(u) === 'member' && Date.now() - Math.max(lastActive(u), Date.parse(u.created_at) || 0) > days * 86400000;
 const platOf = (u: U) => (u.clients.length ? u.clients[0].platform : 'unknown');
 
 function Chip({ on, onClick, children }: { on?: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -58,6 +58,7 @@ export default function UsersTab() {
   const [showReasons, setShowReasons] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  const [dormantDays, setDormantDays] = useState(14);
   const [sort, setSort] = useState<'active' | 'joined' | 'login' | 'posts'>('active');
   useEffect(() => { supabase.rpc('admin_founder_id').then((r) => { if (!r.error && r.data) setFounderId(String(r.data)); }); }, []);
 
@@ -91,12 +92,12 @@ export default function UsersTab() {
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: rows.length, member: 0, unconfirmed: 0, dormant: 0, bot: 0, official: 0, banned: 0, ios: 0, android: 0, desktop: 0, unknown: 0 };
-    rows.forEach((u) => { c[kindOf(u)]++; if (isDormant(u)) c.dormant++; const p = platOf(u); c[p] = (c[p] || 0) + 1; });
+    rows.forEach((u) => { c[kindOf(u)]++; if (isDormantAfter(u, dormantDays)) c.dormant++; const p = platOf(u); c[p] = (c[p] || 0) + 1; });
     return c;
-  }, [rows]);
+  }, [rows, dormantDays]);
 
   const shown0 = rows.filter((u) => {
-    if (kind === 'dormant') { if (!isDormant(u)) return false; }
+    if (kind === 'dormant') { if (!isDormantAfter(u, dormantDays)) return false; }
     else if (kind !== 'all' && kindOf(u) !== kind) return false;
     if (plat !== 'all' && !(plat === 'unknown' ? u.clients.length === 0 : u.clients.some((c) => c.platform === plat))) return false;
     if (state === 'deactivated' && !(u.deactivated_until && !u.delete_after)) return false;
@@ -266,8 +267,14 @@ export default function UsersTab() {
         </div>
       )}
       {kind === 'unconfirmed' && <AccountsCard />}
-      {kind === 'dormant' && <div className="text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-xl p-3">الخاملون: أعضاء مؤكَّدون لم يظهر لهم نشاط منذ {DORMANT_DAYS} يومًا أو أكثر.</div>}
-      {kind === 'dormant' && <ReactivationCard />}
+      {kind === 'dormant' && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-xl p-3">
+          <span>أعضاء مؤكَّدون لم يظهر لهم نشاط منذ:</span>
+          {DORMANT_OPTIONS.map(([d, l]) => <Chip key={d} on={dormantDays === d} onClick={() => setDormantDays(d)}>{l}</Chip>)}
+          <span className="text-gray-500">العدد: <b className="text-gray-900">{counts.dormant}</b></span>
+        </div>
+      )}
+      {kind === 'dormant' && <ReactivationCard minDays={dormantDays} />}
       {showReasons && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center p-4 overflow-y-auto" onClick={() => setShowReasons(false)}>
           <div className="bg-white rounded-2xl w-full max-w-2xl p-4 mt-8 space-y-3" onClick={(e) => e.stopPropagation()}>
