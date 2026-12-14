@@ -51,3 +51,14 @@ html[data-theme='dark'] { --ri-a: #F59E0B; }
 /* post action row: five equal columns, each button centered in its own cell */
 .pc-acts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .pc-acts > * { justify-self: center; }
+
+
+/* compact composer hint: scrolls like a news ticker (left for Kurmancî, right for Soranî); static when the device asks for less motion */
+.rp-mq-l, .rp-mq-r { display: inline-block; padding-inline-start: 100%; }
+.rp-mq-l { animation: rp-mq-l 16s linear infinite; }
+.rp-mq-r { animation: rp-mq-r 16s linear infinite; }
+@keyframes rp-mq-l { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes rp-mq-r { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .rp-mq-l, .rp-mq-r { animation: none; padding-inline-start: 0; }
+}

@@ -1577,6 +1577,9 @@ const PwField = ({ value, onChange, placeholder, autoComplete, className, showLa
   );
 };
 
+// the ready-made greeting of the welcome steps; it must never stay behind as a draft
+const isOnbHello = (v: string) => { const x = String(v || '').trim(); return x === t.ku.onbHello || x === t.so.onbHello; };
+
 const pcFormatTimeAgo = (iso: any, d: any): string => {
   const ts = Date.parse(String(iso || ''));
   if (!Number.isFinite(ts)) return '';
@@ -2145,6 +2148,8 @@ useEffect(() => {
   const [user, setUser] = useState<any>(null);
 
   const postTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const composerFormRef = useRef<HTMLFormElement | null>(null);
+  const [composerActive, setComposerActive] = useState(false); // the compact box is expanded while it has focus or the user is working in it
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -2240,6 +2245,21 @@ useEffect(() => {
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeBusy, setPlaceBusy] = useState(false);
   const [composerPoll, setComposerPoll] = useState<{ options: string[]; days: number } | null>(null);
+  // compact composer: one line while idle (empty, nothing attached, not focused); it opens as soon as it is used
+  const composerBusy = Boolean(content.trim() || postImagePreview || composerSong || composerVoice || voiceRecording || composerPoll || composerQuote || composerPlace || threadParts.length || extraImages.length);
+  const composerCompact = !composerOpen && !composerActive && !composerBusy;
+  useEffect(() => {
+    if (!composerActive) return;
+    const onDown = (e: Event) => {
+      const f = composerFormRef.current;
+      if (f && e.target instanceof Node && !f.contains(e.target)) setComposerActive(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [composerActive]);
+  useEffect(() => {
+    if (composerCompact && postTextareaRef.current) postTextareaRef.current.style.height = '';
+  }, [composerCompact]);
   const [pollData, setPollData] = useState<Record<string, { counts: number[]; mine: number | null }>>({});
   const postFileRef = useRef<HTMLInputElement | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -2823,6 +2843,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   }, [user?.id, emailSt?.verified]);
   const closeWizard = () => {
     setWizOpen(false);
+    setContent((prev) => (isOnbHello(prev) ? '' : prev));
     try { if (wizDoneKey) localStorage.setItem(wizDoneKey, '1'); } catch {}
     // remember it on the account too, so it never comes back on another device or after clearing the browser
     try { supabase.auth.updateUser({ data: { wiz_done: true } }); } catch {}
@@ -3848,7 +3869,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     if (!user?.id) return;
     try {
       const d = localStorage.getItem('rupel_draft_' + user.id);
-      if (d) setContent(d.slice(0, MAX_POST_LENGTH));
+      if (d && !isOnbHello(d)) setContent(d.slice(0, MAX_POST_LENGTH));
+      else if (d) localStorage.removeItem('rupel_draft_' + user.id);
     } catch {}
   }, [user?.id]);
   useEffect(() => {
@@ -8317,6 +8339,7 @@ aria-label={dict.searchPlaceholder}
 
             {user ? (
               <form
+                ref={composerFormRef}
                 onSubmit={handlePost}
                 onKeyDown={(e) => {
                   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -8327,7 +8350,7 @@ aria-label={dict.searchPlaceholder}
                 className={
                   composerOpen
                     ? 'fixed inset-x-0 top-0 z-[60] max-w-2xl mx-auto my-0 overflow-y-auto bg-gray-900 p-4 pt-3 shadow-2xl'
-                    : 'bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-lg'
+                    : `bg-gray-900 border border-gray-800 rounded-2xl shadow-lg ${composerCompact ? 'p-2.5' : 'p-4'}`
                 }
                 style={composerOpen ? { height: vv.h, top: vv.top } : undefined}
               >
@@ -8345,12 +8368,12 @@ aria-label={dict.searchPlaceholder}
                     <span className="w-8" />
                   </div>
                 )}
-                <div className="flex gap-3">
+                <div className={`flex gap-3 ${composerCompact ? 'items-center' : ''}`}>
                   <button
                     type="button"
                     aria-label="Profile"
                     onClick={() => { if (!composerOpen) openMyProfilePage(); }}
-                    className="shrink-0 self-start rounded-full"
+                    className={`shrink-0 rounded-full ${composerCompact ? '' : 'self-start'}`}
                   >
                   {profile?.avatar_url ? (
                     <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
@@ -8367,17 +8390,19 @@ aria-label={dict.searchPlaceholder}
                     <button
                       type="button"
                       onClick={() => { if (!composerOpen) openMyProfilePage(); }}
-                      className="text-xs text-amber-400 font-medium hover:underline"
+                      className={`text-xs text-amber-400 font-medium hover:underline ${composerCompact ? 'hidden' : ''}`}
                     >
                       @{getUsername(user)}
                     </button>
+                    <div className="relative">
                     <textarea
                       ref={postTextareaRef}
                       value={textWithoutStickers(content)}
                       onChange={(e) => setContent(joinStickers(e.target.value, stickerTokensOf(content)))}
+                      onFocus={() => setComposerActive(true)}
                       maxLength={MAX_POST_LENGTH}
-                      placeholder={dict.placeholder}
-                      rows={2}
+                      placeholder={composerCompact ? '' : dict.placeholder}
+                      rows={composerCompact ? 1 : 2}
                       onInput={(e) => {
                         const el = e.currentTarget;
                         el.style.height = 'auto';
@@ -8388,9 +8413,26 @@ aria-label={dict.searchPlaceholder}
                           ? { minHeight: Math.max(100, Math.min(Math.round(vv.h * 0.26), vv.h - 340)) }
                           : undefined
                       }
-                      className={`w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none mt-1 text-base leading-relaxed ${composerOpen ? 'max-h-none' : 'min-h-[56px] max-h-56'}`}
+                      className={`w-full text-white placeholder-gray-500 focus:outline-none resize-none text-base ${composerCompact ? 'h-10 min-h-0 py-[7px] ps-4 pe-12 leading-6 overflow-hidden rounded-full bg-gray-800' : `bg-transparent mt-1 leading-relaxed ${composerOpen ? 'max-h-none' : 'min-h-[56px] max-h-56'}`}`}
                       dir="auto"
                     />
+                    {composerCompact && (
+                      <>
+                        {/* the hint scrolls like a news ticker: to the left in Kurmancî, to the right in Soranî */}
+                        <div className="pointer-events-none absolute inset-y-0 start-4 end-12 overflow-hidden flex items-center text-gray-500 text-base whitespace-nowrap" dir={lang === 'so' ? 'rtl' : 'ltr'} aria-hidden="true">
+                          <span className={lang === 'so' ? 'rp-mq-r' : 'rp-mq-l'}>{dict.placeholder}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setComposerActive(true); postTextareaRef.current?.focus(); }}
+                          aria-label={dict.publish}
+                          className="absolute end-1 top-1 w-8 h-8 rounded-full bg-amber-500 text-gray-950 flex items-center justify-center"
+                        >
+                          <Send className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                    </div>
                     <StickerStrip value={content} onRemove={(i) => setContent((prev) => removeStickerAt(prev, i))} />
                     <MentionList
                       text={content}
@@ -8708,7 +8750,7 @@ aria-label={dict.searchPlaceholder}
                     setPostAspect(0);
                   }}
                 />
-                <div className="pt-3 mt-3 border-t border-gray-800">
+                <div className={`pt-3 mt-3 border-t border-gray-800 ${composerCompact ? 'hidden' : ''}`}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="relative flex flex-1 flex-nowrap items-center gap-1 min-w-0">
                     <button
