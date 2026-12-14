@@ -757,6 +757,19 @@ const t = {
     stDelete: 'Hejmara min jê bibe',
     stDeleteHint: 'Hejmara te 14 rojan tê veşartin. Eger di nav wê demê de venegerî, hejmar û hemû datayên te bi her tim têne jêbirin. Vegera te di vê demê de jêbirinê betal dike.',
     stDeleteType: 'Ji bo erêkirinê navê bikarhêner binivîse:',
+    drTitle: 'Berî ku tu biçî',
+    drSub: 'Ev bijarte ye. Bersiva te alîkariya me dike ku em Rûpelê baştir bikin.',
+    drNothing: 'Min tiştekî balkêş nedît',
+    drNoone: 'Li vir kesî nas nakim',
+    drUnclear: 'Min fêm nekir ka ew çawa dixebite',
+    drEmail: 'Piştrastkirina E-Mailê zehmet bû',
+    drPrivacy: 'Li ser parastina Taybetmediya xwe nîgeran im',
+    drMistake: 'Min ew bi şaşî vekir / hesabekî min ê din heye',
+    drBreak: 'Tenê bêhnvedanê dixwazim',
+    drTech: 'Pirsgirêkeke teknîkî',
+    drOther: 'Sedemeke din',
+    drOtherPh: 'Bi kurtî binivîse (bijarte)',
+    drPause: 'Tenê bêhnvedan dixwazî? Hejmara xwe demkî veşêre û paşê vegere.',
     stDeleteConfirm: 'Jê bibe',
     stUserMismatch: 'Navê bikarhêner rast nîne.',
     stWelcomeBack: 'Bi xêr hatî vegerê!',
@@ -1257,6 +1270,19 @@ const t = {
     stDelete: 'سڕینەوەی هەژمارەکەم',
     stDeleteHint: 'هەژمارەکەت ١٤ ڕۆژ دەشاردرێتەوە. ئەگەر لەو ماوەیەدا نەگەڕایتەوە، هەژمار و هەموو داتاکانت بۆ هەمیشە دەسڕدرێنەوە. گەڕانەوەت لەو ماوەیەدا سڕینەوەکە هەڵدەوەشێنێتەوە.',
     stDeleteType: 'بۆ دڵنیابوونەوە ناوی بەکارهێنەر بنووسە:',
+    drTitle: 'پێش ئەوەی بڕۆیت',
+    drSub: 'ئەمە ئارەزوومەندانەیە. وەڵامەکەت یارمەتیمان دەدات رووپەل باشتر بکەین.',
+    drNothing: 'هیچ شتێکی بەدڵم نەدۆزیەوە',
+    drNoone: 'لێرە کەسێک ناناسم',
+    drUnclear: 'تێنەگەیشتم چۆن کار دەکات',
+    drEmail: 'پشتڕاستکردنەوەی ئیمەیڵ ئاڵۆز بوو',
+    drPrivacy: 'لەسەر پاراستنی نهێنییەکانم نیگەرانم',
+    drMistake: 'بە هەڵە دروستم کرد / هەژمارێکی ترم هەیە',
+    drBreak: 'تەنها پشوویەکم دەوێت',
+    drTech: 'کێشەیەکی تەکنیکی',
+    drOther: 'هۆکارێکی تر',
+    drOtherPh: 'بە کورتی بنووسە (ئارەزوومەندانە)',
+    drPause: 'تەنها پشوو دەدەیت؟ هەژمارەکەت بۆ ماوەیەک بشارەوە و دواتر بگەڕێوە.',
     stDeleteConfirm: 'بیسڕەوە',
     stUserMismatch: 'ناوی بەکارهێنەر ڕاست نییە.',
     stWelcomeBack: 'بەخێربێیتەوە!',
@@ -2728,6 +2754,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [dzPass, setDzPass] = useState('');
   const [dzUser, setDzUser] = useState('');
   const [dzBusy, setDzBusy] = useState(false);
+  const [dzReasons, setDzReasons] = useState<string[]>([]);
+  const [dzOther, setDzOther] = useState('');
   const [pwCur, setPwCur] = useState('');
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [recoveryPending, setRecoveryPending] = useState(false);
@@ -4892,6 +4920,8 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     setDzUser('');
     setDzDate('');
     setDzDays('7');
+    setDzReasons([]);
+    setDzOther('');
   };
   const dzVerify = async (): Promise<boolean> => {
     const prov = String((user as any)?.app_metadata?.provider || 'email');
@@ -4907,13 +4937,14 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
     return true;
   };
-  const dzFinish = async (rpcName: string, args?: any) => {
+  const dzFinish = async (rpcName: string, args?: any, after?: () => Promise<void>) => {
     const res = await supabase.rpc(rpcName, args);
     if (res.error) {
       const m = String(res.error.message || '');
       setToastMsg(/function|does not exist|schema cache/i.test(m) ? dict.stNotReady : kuErr(m, lang));
       return;
     }
+    if (after) { try { await after(); } catch {} }
     dzClose();
     await dropDevicePush();
     await supabase.auth.signOut();
@@ -4943,7 +4974,11 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       return;
     }
     setDzBusy(true);
-    if (await dzVerify()) await dzFinish('request_delete_me');
+    if (await dzVerify()) {
+      await dzFinish('request_delete_me', undefined, async () => {
+        if (dzReasons.length || dzOther.trim()) await supabase.rpc('log_delete_reasons', { p_reasons: dzReasons, p_other: dzReasons.includes('other') ? dzOther.trim() : null });
+      });
+    }
     setDzBusy(false);
   };
   const signOutEverywhere = async () => {
@@ -8056,6 +8091,42 @@ aria-label={dict.searchPlaceholder}
                     return d && !isNaN(d.getTime()) ? d.toLocaleDateString(lang === 'so' ? 'ckb' : 'tr') : '—';
                   })()}
                 </p>
+              </div>
+            )}
+            {dzMode === 'delete' && (
+              <div className="space-y-2 pt-1">
+                <p className="text-sm font-bold text-amber-400" dir="auto">{dict.drTitle}</p>
+                <p className="text-xs text-gray-400" dir="auto">{dict.drSub}</p>
+                {([['nothing', 'drNothing'], ['noone', 'drNoone'], ['unclear', 'drUnclear'], ['email', 'drEmail'], ['privacy', 'drPrivacy'], ['mistake', 'drMistake'], ['break', 'drBreak'], ['tech', 'drTech'], ['other', 'drOther']] as [string, string][]).map(([k, label]) => (
+                  <label key={k} className="flex items-start gap-3 rounded-xl border border-gray-800 bg-gray-950 px-3 py-2.5 text-sm text-gray-200 cursor-pointer" dir="auto">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 accent-amber-500"
+                      checked={dzReasons.includes(k)}
+                      onChange={(e) => setDzReasons((prev) => (e.target.checked ? [...prev, k] : prev.filter((x) => x !== k)))}
+                    />
+                    <span>{(dict as any)[label]}</span>
+                  </label>
+                ))}
+                {dzReasons.includes('other') && (
+                  <textarea
+                    value={dzOther}
+                    onChange={(e) => setDzOther(e.target.value)}
+                    maxLength={200}
+                    rows={2}
+                    dir="auto"
+                    placeholder={dict.drOtherPh}
+                    className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
+                  />
+                )}
+                {dzReasons.includes('break') && (
+                  <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 px-3 py-3 space-y-2" dir="auto">
+                    <p className="text-sm text-gray-100">{dict.drPause}</p>
+                    <button type="button" onClick={() => setDzMode('deactivate')} className="rounded-full bg-amber-500 px-4 py-2 text-xs font-bold text-gray-950 hover:bg-amber-400 transition">
+                      {dict.stDeactivate}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             {dzMode === 'delete' && (
