@@ -105,7 +105,6 @@ export const STICKER_PACKS: StickerPack[] = [
   items: [
    ["silav", "Silav û rêz"],
    ["dixwinim", "Ez dixwînim"],
-   ["derman", "Derman e!"],
    ["hmm", "Hmm…"],
    ["sad", "Ez şad im!"],
    ["spas", "Spas!"],
@@ -116,7 +115,19 @@ export const STICKER_PACKS: StickerPack[] = [
    ["xemnexwe", "Xem nexwe!"],
    ["asiti", "Aştî!"],
    ["na", "Na!"],
-   ["sevxwes", "Şev xweş"]
+   ["sevxwes", "Şev xweş"],
+   ["aferin", "Aferîn!"],
+   ["rojbas", "Roj baş!"],
+   ["piroz", "Pîroz be!"],
+   ["bibore", "Bibore!"],
+   ["xew", "Xewa min tê"],
+   ["xwarin", "Xwarin amade ye!"],
+   ["jikerema", "Ji kerema xwe"],
+   ["serkeftin", "Serkeftin!"],
+   ["rojbun", "Rojbûna te pîroz be!"],
+   ["nizanim", "Ez nizanim"],
+   ["bele", "Belê!"],
+   ["cima", "Çima?"]
   ]
  }
 ];

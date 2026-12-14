@@ -67,7 +67,7 @@ const DECO: Deco[] = [
   { k: 's', v: 'kawa/zordesti', side: 'r', x: -14, y: 590, r: 10 },
   { k: 'i', v: 'pin', side: 'l', x: 10, y: 650, r: 8 },
   { k: 'e', v: '✨', side: 'r', x: 4, y: 700, r: 0 },
-  { k: 's', v: 'sah/derman', side: 'l', x: -14, y: 720, r: -10 },
+  { k: 's', v: 'sah/rojbas', side: 'l', x: -14, y: 720, r: -10 },
   { k: 'e', v: '🕊️', side: 'r', x: 8, y: 790, r: -8 },
   { k: 'i', v: 'newpost', side: 'l', x: 14, y: 830, r: 12 },
   { k: 's', v: 'sah/newroz', side: 'r', x: -14, y: 860, r: -6 },
