@@ -95,6 +95,7 @@ type Prefs = {
   nRepost: boolean;
   nFollow: boolean;
   nMention: boolean;
+  nSound: boolean;
 };
 const DEFAULT_PREFS: Prefs = {
   interests: [],
@@ -111,6 +112,7 @@ const DEFAULT_PREFS: Prefs = {
   nRepost: true,
   nFollow: true,
   nMention: true,
+  nSound: true,
 };
 // one-time "what's new" popup: bump WHATS_NEW_ID to show it again after the next release
 const WHATS_NEW_ID = '2026-12-12';
@@ -770,6 +772,7 @@ const t = {
     notifReply: 'bersiv da şîroveya te',
     notifCommentLike: 'şîroveya te hez kir',
     stNMention: 'Behskirin (@)',
+    stNSound: 'Dengê agahdariyê (dema Rûpel vekirî ye)',
     stUsername: 'Navê bikarhêner',
     stUsernameHint: 'Tu dikarî her 30 rojan carekê biguherînî.',
     stUsernameNew: 'Navê nû',
@@ -1268,6 +1271,7 @@ const t = {
     notifReply: 'وەڵامی کۆمێنتەکەی تۆی دایەوە',
     notifCommentLike: 'کۆمێنتەکەتی بەدڵ بوو',
     stNMention: 'ئاماژەپێکردن (@)',
+    stNSound: 'دەنگی ئاگادارکردنەوە (کاتێک رووپەل کراوەیە)',
     stUsername: 'ناوی بەکارهێنەر',
     stUsernameHint: 'دەتوانیت هەر ٣٠ ڕۆژ جارێک بیگۆڕیت.',
     stUsernameNew: 'ناوی نوێ',
@@ -2433,6 +2437,9 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
 
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
+  const prefsRef = useRef<Prefs>(DEFAULT_PREFS);
+  prefsRef.current = prefs;
+  const lastNotifSound = useRef(0);
   const [prefsPage, setPrefsPage] = useState<'account' | 'content' | 'bijare' | 'notifs' | 'lang'>('account');
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [pushState, setPushState] = useState<'unsupported' | 'off' | 'on' | 'denied' | 'busy'>('off');
@@ -3559,6 +3566,26 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
           setTimeout(() => { fetchNotifications().catch(() => {}); }, 0);
         }
         if (add.length === 0) return changed ? next : prev;
+        // a short soft sound for a fresh notification while the app is open (never for old ones caught up by polling)
+        try {
+          const pf = prefsRef.current;
+          const fresh = add.some((n: any) => {
+            if (n.isRead || (n.actorId && String(n.actorId) === uid)) return false;
+            if (Date.now() - Date.parse(n.createdAt) > 90000) return false;
+            if ((n.type === 'like' || n.type === 'comment_like') && !pf.nLike) return false;
+            if ((n.type === 'comment' || n.type === 'reply') && !pf.nComment) return false;
+            if (n.type === 'repost' && !pf.nRepost) return false;
+            if (n.type === 'follow' && !pf.nFollow) return false;
+            if (n.type === 'mention' && !pf.nMention) return false;
+            return true;
+          });
+          if (fresh && pf.nSound !== false && document.visibilityState === 'visible' && Date.now() - lastNotifSound.current > 2500) {
+            lastNotifSound.current = Date.now();
+            const a = new Audio('/sounds/rupel-notify.mp3');
+            a.volume = 0.6;
+            a.play().catch(() => {});
+          }
+        } catch {}
         return [...add, ...next].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
       });
     };
@@ -10405,6 +10432,7 @@ aria-label={dict.searchPlaceholder}
                   {head(dict.stNHow)}
                   <div className={card}>
                     {row('inapp', dict.notificationsTitle, null, <PcToggle on={true} onChange={() => {}} label="in-app" />)}
+                    {row('nsound', dict.stNSound, null, <PcToggle on={prefs.nSound !== false} onChange={(v) => setP({ nSound: v })} label={dict.stNSound} />)}
                     {row('push', dict.stNPush, pushState === 'denied' ? dict.stPushDenied : null, (
                       pushState === 'unsupported' || pushState === 'denied' ? (
                         <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-gray-800 text-gray-400">
