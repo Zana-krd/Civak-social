@@ -14,3 +14,10 @@ jobs:
         run: |
           test -n "$CRON_SECRET" || { echo "CRON_SECRET is not set in GitHub secrets"; exit 1; }
           curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" https://rupel.app/api/cron-bots
+      - name: Call /api/cron-photo-bot
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$CRON_SECRET" || { echo "CRON_SECRET is not set in GitHub secrets"; exit 1; }
+          curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" https://rupel.app/api/cron-photo-bot

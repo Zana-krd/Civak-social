@@ -8,7 +8,7 @@ type Bot = { id: string; account_id: string; username: string; full_name: string
 type Item = { id: string; body: string; used_at: string | null };
 
 const KINDS: [string, string][] = [
-  ['poetry', 'شعر كلاسيكي'], ['proverb', 'أمثال وحكم'], ['question', 'سؤال اليوم'],
+  ['photo', 'صور (Wikimedia Commons)'], ['poetry', 'شعر كلاسيكي'], ['proverb', 'أمثال وحكم'], ['question', 'سؤال اليوم'],
   ['didyouknow', 'هل تعلم؟'], ['history', 'في مثل هذا اليوم'], ['riddle', 'ألغاز'],
   ['words', 'تعلّم كلمات (كرمانجي ↔ سوراني)'], ['names', 'أسماء كردية ومعانيها'], ['food', 'المطبخ الكردي'],
   ['places', 'جمال كردستان (أماكن وطبيعة)'], ['music', 'أغنية اليوم (رابط يوتيوب)'], ['folk', 'حكايات وأساطير شعبية'],
