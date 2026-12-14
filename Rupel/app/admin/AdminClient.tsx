@@ -134,9 +134,9 @@ function ReportsTab() {
 
 const GROUPS: { title: string; items: [string, string, string][] }[] = [
   { title: 'الرئيسية', items: [['overview', 'نظرة عامة', '📊']] },
-  { title: 'المجتمع', items: [['reports', 'البلاغات', '🚩'], ['users', 'المستخدمون', '👥'], ['content', 'المحتوى', '📝']] },
-  { title: 'الأتمتة والحسابات', items: [['official', 'حسابات رسمية', '✅'], ['news', 'الأخبار', '📰'], ['bots', 'البوتات', '🤖']] },
-  { title: 'النمو', items: [['waitlist', 'الدعوات', '🎟️'], ['notices', 'إعلانات رسمية', '📢'], ['ads', 'إعلانات تجارية', '💰']] },
+  { title: 'المجتمع', items: [['users', 'المستخدمون', '👥'], ['reports', 'البلاغات', '🚩'], ['content', 'المحتوى والأخبار', '📝']] },
+  { title: 'الحسابات الخاصة', items: [['official', 'حسابات رسمية', '✅'], ['bots', 'البوتات', '🤖']] },
+  { title: 'الإعلانات', items: [['notices', 'إعلانات رسمية', '📢'], ['ads', 'إعلانات تجارية', '💰']] },
   { title: 'النظام', items: [['audit', 'سجل الإجراءات', '🧾'], ['settings', 'الإعدادات', '⚙️']] },
 ];
 const TABS: [string, string][] = GROUPS.flatMap((g) => g.items.map(([k, l]) => [k, l] as [string, string]));
@@ -147,6 +147,7 @@ export default function AdminClient() {
   const [newReports, setNewReports] = useState(0);
   const [waitPending, setWaitPending] = useState(0);
   const [contentKind, setContentKind] = useState<'post' | 'comment'>('post');
+  const [contentSub, setContentSub] = useState<'posts' | 'news'>('posts');
 
   useEffect(() => {
     (async () => {
@@ -196,7 +197,7 @@ export default function AdminClient() {
   );
 
   const badgeOf = (k: string) => (k === 'reports' ? newReports : 0);
-  const go = (k: string) => { setTab(k); window.scrollTo(0, 0); };
+  const go = (k: string) => { if (k === 'news') { setContentSub('news'); k = 'content'; } setTab(k); window.scrollTo(0, 0); };
   return (
     <div className={wrap} dir="rtl">
       <div className="max-w-6xl mx-auto">
@@ -238,14 +239,22 @@ export default function AdminClient() {
             </nav>
           </aside>
           <div className="flex-1 min-w-0">
-        {tab === 'overview' && <StatsTab onOpen={(t, k) => { if (k) setContentKind(k); setTab(t); window.scrollTo(0, 0); }} />}
+        {tab === 'overview' && <StatsTab onOpen={(t, k) => { if (k) setContentKind(k); if (t === 'news') { setContentSub('news'); t = 'content'; } else if (t === 'content') setContentSub('posts'); setTab(t); window.scrollTo(0, 0); }} />}
         {tab === 'reports' && <ReportsTab />}
         {tab === 'users' && <UsersTab />}
         {tab === 'official' && <OfficialTab />}
-        {tab === 'news' && <NewsTab />}
         {tab === 'bots' && <BotsTab />}
-        {tab === 'waitlist' && <WaitlistTab />}
-        {tab === 'content' && <ContentTab key={contentKind} initialKind={contentKind} />}
+        {tab === 'content' && (
+          <div className="space-y-3">
+            <div className="flex gap-2">
+              {([['posts', 'المنشورات والتعليقات'], ['news', 'مصادر الأخبار']] as const).map(([k, l]) => (
+                <button key={k} type="button" onClick={() => setContentSub(k)}
+                  className={`px-4 h-9 rounded-full text-sm font-semibold border ${contentSub === k ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-700'}`}>{l}</button>
+              ))}
+            </div>
+            {contentSub === 'news' ? <NewsTab /> : <ContentTab key={contentKind} initialKind={contentKind} />}
+          </div>
+        )}
         {tab === 'notices' && <AnnouncementsTab />}
         {tab === 'ads' && <AdsTab />}
         {tab === 'audit' && <AuditTab />}

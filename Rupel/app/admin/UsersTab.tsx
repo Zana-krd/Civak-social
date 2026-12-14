@@ -27,6 +27,9 @@ const ago = (v?: string | null) => {
 };
 const daysLeft = (u: U) => Math.max(0, 7 - Math.floor((Date.now() - new Date(u.created_at).getTime()) / 86400000));
 const kindOf = (u: U) => (u.is_bot ? 'bot' : u.official ? 'official' : u.banned ? 'banned' : !u.confirmed ? 'unconfirmed' : 'member');
+const lastActive = (u: U): number => Math.max(u.last_sign_in_at ? Date.parse(u.last_sign_in_at) : 0, ...u.clients.map((c) => (c.last ? Date.parse(c.last) : 0)), 0);
+const DORMANT_DAYS = 14;
+const isDormant = (u: U) => kindOf(u) === 'member' && Date.now() - Math.max(lastActive(u), Date.parse(u.created_at) || 0) > DORMANT_DAYS * 86400000;
 const platOf = (u: U) => (u.clients.length ? u.clients[0].platform : 'unknown');
 
 function Chip({ on, onClick, children }: { on?: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -52,6 +55,7 @@ export default function UsersTab() {
   const [plat, setPlat] = useState('all');
   const [flag, setFlag] = useState<'' | 'pwa' | 'push' | 'nopush' | 'ku' | 'so'>('');
   const [state, setState] = useState<'' | 'deactivated' | 'deleting' | 'banned'>('');
+  const [sort, setSort] = useState<'active' | 'joined' | 'login' | 'posts'>('active');
   useEffect(() => { supabase.rpc('admin_founder_id').then((r) => { if (!r.error && r.data) setFounderId(String(r.data)); }); }, []);
 
   const load = useCallback(async (query: string) => {
@@ -83,13 +87,14 @@ export default function UsersTab() {
   };
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: rows.length, member: 0, unconfirmed: 0, bot: 0, official: 0, banned: 0, ios: 0, android: 0, desktop: 0, unknown: 0 };
-    rows.forEach((u) => { c[kindOf(u)]++; const p = platOf(u); c[p] = (c[p] || 0) + 1; });
+    const c: Record<string, number> = { all: rows.length, member: 0, unconfirmed: 0, dormant: 0, bot: 0, official: 0, banned: 0, ios: 0, android: 0, desktop: 0, unknown: 0 };
+    rows.forEach((u) => { c[kindOf(u)]++; if (isDormant(u)) c.dormant++; const p = platOf(u); c[p] = (c[p] || 0) + 1; });
     return c;
   }, [rows]);
 
-  const shown = rows.filter((u) => {
-    if (kind !== 'all' && kindOf(u) !== kind) return false;
+  const shown0 = rows.filter((u) => {
+    if (kind === 'dormant') { if (!isDormant(u)) return false; }
+    else if (kind !== 'all' && kindOf(u) !== kind) return false;
     if (plat !== 'all' && !(plat === 'unknown' ? u.clients.length === 0 : u.clients.some((c) => c.platform === plat))) return false;
     if (state === 'deactivated' && !(u.deactivated_until && !u.delete_after)) return false;
     if (state === 'deleting' && !u.delete_after) return false;
@@ -100,6 +105,12 @@ export default function UsersTab() {
     if ((flag === 'ku' || flag === 'so') && !u.clients.some((c) => c.lang === flag)) return false;
     return true;
   });
+  const sorted = [...shown0].sort((a, b) =>
+    sort === 'joined' ? Date.parse(b.created_at) - Date.parse(a.created_at)
+    : sort === 'login' ? (b.last_sign_in_at ? Date.parse(b.last_sign_in_at) : 0) - (a.last_sign_in_at ? Date.parse(a.last_sign_in_at) : 0)
+    : sort === 'posts' ? (b.posts + b.comments) - (a.posts + a.comments)
+    : lastActive(b) - lastActive(a));
+  const shown = sorted;
 
   const exportCsv = () => {
     const esc = (s: unknown) => `"${String(s ?? '').replace(/"/g, '""')}"`;
@@ -123,8 +134,14 @@ export default function UsersTab() {
       <Card>
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <span className="text-xs text-gray-500 w-12">النوع</span>
-          {([['all', 'الكل'], ['member', 'أعضاء'], ['unconfirmed', 'غير مؤكد'], ['bot', '🤖 بوتات'], ['official', '✅ رسمي'], ['banned', 'موقوف']] as const).map(([k, l]) => (
+          {([['all', 'الكل'], ['member', 'أعضاء'], ['unconfirmed', 'غير مؤكد'], ['dormant', '😴 خاملون'], ['bot', '🤖 بوتات'], ['official', '✅ رسمي'], ['banned', 'موقوف']] as const).map(([k, l]) => (
             <Chip key={k} on={kind === k} onClick={() => setKind(k)}>{l} {counts[k] ?? 0}</Chip>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <span className="text-xs text-gray-500 w-12">الترتيب</span>
+          {([['active', 'آخر نشاط'], ['joined', 'الأحدث انضمامًا'], ['login', 'آخر دخول'], ['posts', 'الأكثر نشرًا']] as const).map(([k, l]) => (
+            <Chip key={k} on={sort === k} onClick={() => setSort(k)}>{l}</Chip>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 mb-2">
