@@ -8,6 +8,7 @@ import Landing from './Landing';
 import { StickerPicker, StickerIcon, StickerStrip, renderWithStickers } from './StickerParts';
 import { stickerToken, stripStickers, stickerTokensOf, textWithoutStickers, joinStickers, removeStickerAt } from '../lib/stickers';
 import { convertScript, hasArabicScript } from '../lib/kurdishScript';
+import { readClientInfo } from '../lib/clientInfo';
 import { VoiceCard, VoiceRecorderPanel, MicIcon, voiceOf, voiceToken, voiceT, type Recorded } from './VoiceParts';
 import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, mediaTokensOf, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
 import {
@@ -2449,6 +2450,17 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from(raw, (c) => c.charCodeAt(0));
   };
+  // coarse device/browser info for the admins (no IP): once per browser tab session
+  useEffect(() => {
+    if (!user?.id || typeof window === 'undefined') return;
+    try {
+      const k = 'rupel.client.' + user.id;
+      if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, '1');
+    } catch {}
+    const ci = readClientInfo();
+    supabase.rpc('log_client', { p_platform: ci.platform, p_os: ci.os, p_device: ci.device, p_browser: ci.browser, p_pwa: ci.pwa, p_lang: lang }).then(() => {}, () => {});
+  }, [user?.id]);
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (!VAPID_PUB || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {

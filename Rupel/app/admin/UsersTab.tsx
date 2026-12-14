@@ -1,110 +1,225 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
 
+type Client = { platform: string; os: string; device: string; browser: string; pwa: boolean; lang: string; last: string };
 type U = {
   id: string; username: string; email: string; created_at: string; last_sign_in_at: string | null;
   posts: number; comments: number; is_admin: boolean; banned: boolean; ban_until: string | null; ban_reason: string | null; hidden: boolean; verified: boolean; official: boolean; no_tier: boolean; founder: boolean; friend: boolean;
+  confirmed: boolean; is_bot: boolean; clients: Client[]; push: string[];
 };
+
+const PLAT: Record<string, string> = { ios: '🍎', android: '🤖', desktop: '💻', other: '❔' };
+const PUSH: Record<string, string> = { apple: 'Apple', fcm: 'FCM', mozilla: 'Mozilla', other: 'Push' };
+const uname = (u: U) => String(u.username).replace(/^@+/, '') || '—';
+const ago = (v?: string | null) => {
+  if (!v) return '—';
+  const m = Math.max(0, Math.round((Date.now() - new Date(v).getTime()) / 60000));
+  if (m < 2) return 'الآن';
+  if (m < 60) return `قبل ${m} د`;
+  if (m < 48 * 60) return `قبل ${Math.round(m / 60)} س`;
+  return `قبل ${Math.round(m / 1440)} يوم`;
+};
+const kindOf = (u: U) => (u.is_bot ? 'bot' : u.official ? 'official' : u.banned ? 'banned' : !u.confirmed ? 'unconfirmed' : 'member');
+const platOf = (u: U) => (u.clients.length ? u.clients[0].platform : 'unknown');
+
+function Chip({ on, onClick, children }: { on?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={`px-3 h-8 rounded-full text-xs font-semibold border whitespace-nowrap ${on ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'}`}>
+      {children}
+    </button>
+  );
+}
 
 export default function UsersTab() {
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<U[]>([]);
   const [error, setError] = useState('');
-  const [open, setOpen] = useState<{ id: string; mode: 'ban' | 'delete' } | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
+  const [mode, setMode] = useState<'ban' | 'delete' | null>(null);
   const [days, setDays] = useState('7');
   const [reason, setReason] = useState('');
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [founderId, setFounderId] = useState<string | null>(null);
+  const [kind, setKind] = useState('all');
+  const [plat, setPlat] = useState('all');
+  const [flag, setFlag] = useState<'' | 'pwa' | 'push' | 'nopush' | 'ku' | 'so'>('');
   useEffect(() => { supabase.rpc('admin_founder_id').then((r) => { if (!r.error && r.data) setFounderId(String(r.data)); }); }, []);
 
   const load = useCallback(async (query: string) => {
     setError('');
-    const r = await supabase.rpc('admin_users', { p_query: query, p_limit: 50 });
-    if (r.error) { setError(r.error.message); return; }
-    setRows((r.data as U[]) || []);
+    const r = await supabase.rpc('admin_users2', { p_query: query, p_limit: 200 });
+    if (r.error) { setError(r.error.message.includes('admin_users2') ? 'شغّل ملف admin_users_v2.sql في Supabase أولاً.' : r.error.message); return; }
+    setRows(((r.data as U[]) || []).map((u) => ({ ...u, clients: u.clients || [], push: u.push || [] })));
   }, []);
   useEffect(() => { load(''); }, [load]);
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {
-    setBusy(true);
-    setError('');
+    setBusy(true); setError('');
     const r = await fn();
     setBusy(false);
     if (r.error) { setError(r.error.message); return; }
-    setOpen(null); setReason(''); setTyped('');
+    setMode(null); setReason(''); setTyped('');
     load(q);
   };
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: rows.length, member: 0, unconfirmed: 0, bot: 0, official: 0, banned: 0, ios: 0, android: 0, desktop: 0, unknown: 0 };
+    rows.forEach((u) => { c[kindOf(u)]++; const p = platOf(u); c[p] = (c[p] || 0) + 1; });
+    return c;
+  }, [rows]);
+
+  const shown = rows.filter((u) => {
+    if (kind !== 'all' && kindOf(u) !== kind) return false;
+    if (plat !== 'all' && !(plat === 'unknown' ? u.clients.length === 0 : u.clients.some((c) => c.platform === plat))) return false;
+    if (flag === 'pwa' && !u.clients.some((c) => c.pwa)) return false;
+    if (flag === 'push' && u.push.length === 0) return false;
+    if (flag === 'nopush' && u.push.length > 0) return false;
+    if ((flag === 'ku' || flag === 'so') && !u.clients.some((c) => c.lang === flag)) return false;
+    return true;
+  });
+
+  const exportCsv = () => {
+    const esc = (s: unknown) => `"${String(s ?? '').replace(/"/g, '""')}"`;
+    const head = ['username', 'email', 'created', 'last_sign_in', 'confirmed', 'type', 'posts', 'comments', 'systems', 'push'];
+    const lines = shown.map((u) => [uname(u), u.email, u.created_at, u.last_sign_in_at, u.confirmed, kindOf(u), u.posts, u.comments, u.clients.map((c) => `${c.device || c.os} ${c.browser}${c.pwa ? ' PWA' : ''}`).join(' | '), u.push.join('+')].map(esc).join(','));
+    const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rupel-users.csv'; a.click();
+  };
+
+  const u = rows.find((x) => x.id === sel) || null;
 
   return (
     <div className="space-y-3">
       <form onSubmit={(e) => { e.preventDefault(); load(q); }} className="flex gap-2">
         <input className={inputCls} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم المستخدم أو البريد" />
         <Btn kind="primary" onClick={() => load(q)}>بحث</Btn>
+        <Btn onClick={exportCsv}>CSV</Btn>
       </form>
-      {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
-      {rows.length === 0 && !error && <p className="text-gray-500">لا نتائج.</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
 
-      {rows.map((u) => (
-        <Card key={u.id}>
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <b dir="ltr">@{String(u.username).replace(/^@+/, '') || '—'}</b>
-            {u.is_admin && <Badge tone="dark">مشرف</Badge>}
-            {u.hidden && <Badge>مخفي من الاكتشاف</Badge>}
-            {u.official && <Badge tone="amber">حساب رسمي</Badge>}
-            {u.no_tier && <Badge>المستوى مخفي</Badge>}
-            {u.founder && <Badge tone="dark">مؤسس</Badge>}
-            {u.friend && <Badge tone="amber">Hevalê Rûpelê</Badge>}
-            {u.verified && !u.official && <Badge tone="amber">موثّق</Badge>}
-            {u.banned && <Badge tone="red">{u.ban_until ? `موقوف حتى ${fmtDate(u.ban_until)}` : 'موقوف نهائياً'}</Badge>}
+      <Card>
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <span className="text-xs text-gray-500 w-12">النوع</span>
+          {([['all', 'الكل'], ['member', 'أعضاء'], ['unconfirmed', 'غير مؤكد'], ['bot', '🤖 بوتات'], ['official', '✅ رسمي'], ['banned', 'موقوف']] as const).map(([k, l]) => (
+            <Chip key={k} on={kind === k} onClick={() => setKind(k)}>{l} {counts[k] ?? 0}</Chip>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-gray-500 w-12">النظام</span>
+          {([['all', 'الكل'], ['ios', '🍎 iOS'], ['android', '🤖 Android'], ['desktop', '💻 كمبيوتر'], ['unknown', 'غير معروف']] as const).map(([k, l]) => (
+            <Chip key={k} on={plat === k} onClick={() => setPlat(k)}>{l} {k === 'all' ? '' : counts[k] ?? 0}</Chip>
+          ))}
+          <span className="text-gray-300">|</span>
+          {([['pwa', 'PWA مثبّت'], ['push', 'إشعارات مفعّلة'], ['nopush', 'بلا إشعارات'], ['ku', 'كرمانجي'], ['so', 'سوراني']] as const).map(([k, l]) => (
+            <Chip key={k} on={flag === k} onClick={() => setFlag(flag === k ? '' : k)}>{l}</Chip>
+          ))}
+        </div>
+        <p className="text-xs text-gray-500 mt-2">{shown.length} من {rows.length} · «النظام» يُسجَّل عندما يفتح العضو التطبيق بعد هذا التحديث، لذا الحسابات القديمة تظهر «غير معروف» إلى أن تدخل. لا IP ولا بصمة جهاز.</p>
+      </Card>
+
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
+        <table className="w-full text-sm min-w-[680px]">
+          <thead>
+            <tr className="text-xs text-gray-500">
+              <th className="text-start font-semibold p-2">الحساب</th>
+              <th className="text-start font-semibold p-2">النظام / المتصفح</th>
+              <th className="text-start font-semibold p-2">الإشعارات</th>
+              <th className="text-start font-semibold p-2">آخر دخول</th>
+              <th className="text-start font-semibold p-2">نشاط</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.length === 0 && <tr><td colSpan={5} className="p-4 text-gray-500">لا نتائج.</td></tr>}
+            {shown.map((x) => (
+              <tr key={x.id} onClick={() => { setSel(x.id); setMode(null); }} className={`border-t border-gray-100 cursor-pointer ${sel === x.id ? 'bg-amber-50' : ''}`}>
+                <td className="p-2 align-top">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <b dir="ltr">@{uname(x)}</b>
+                    {x.is_bot && <Badge tone="dark">🤖 بوت</Badge>}
+                    {x.is_admin && <Badge tone="dark">مشرف</Badge>}
+                    {x.official && <Badge tone="amber">رسمي</Badge>}
+                    {x.banned && <Badge tone="red">موقوف</Badge>}
+                    {!x.confirmed && !x.is_bot && <Badge tone="amber">غير مؤكد</Badge>}
+                  </div>
+                  <div className="text-xs text-gray-500 max-w-[220px] truncate" dir="ltr">{x.email}</div>
+                </td>
+                <td className="p-2 align-top text-xs">
+                  {x.clients.length === 0 ? <span className="text-gray-400">—</span> : x.clients.slice(0, 2).map((c, i) => (
+                    <div key={i}>{PLAT[c.platform] || '❔'} {c.device || c.os} · {c.browser}{c.pwa && <span className="ms-1 px-1.5 rounded-full bg-blue-50 text-blue-700 font-bold">PWA</span>}</div>
+                  ))}
+                </td>
+                <td className="p-2 align-top text-xs">{x.push.length ? x.push.map((p) => PUSH[p] || p).join(' + ') + ' ✓' : <span className="text-gray-400">لا</span>}</td>
+                <td className="p-2 align-top text-xs whitespace-nowrap">{ago(x.last_sign_in_at)}</td>
+                <td className="p-2 align-top text-xs whitespace-nowrap">{x.posts} / {x.comments}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {u && (
+        <div className="border-2 border-amber-400 rounded-2xl bg-white p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <b className="text-base" dir="ltr">@{uname(u)}</b>
+                {u.is_bot && <Badge tone="dark">🤖 بوت</Badge>}
+                {u.is_admin && <Badge tone="dark">مشرف</Badge>}
+                {u.hidden && <Badge>مخفي من الاكتشاف</Badge>}
+                {u.official && <Badge tone="amber">حساب رسمي</Badge>}
+                {u.no_tier && <Badge>المستوى مخفي</Badge>}
+                {u.founder && <Badge tone="dark">مؤسس</Badge>}
+                {u.friend && <Badge tone="amber">Hevalê Rûpelê</Badge>}
+                {u.verified && !u.official && <Badge tone="amber">موثّق</Badge>}
+                {u.confirmed ? <Badge tone="green">بريد مؤكد</Badge> : !u.is_bot && <Badge tone="amber">البريد غير مؤكد</Badge>}
+                {u.banned && <Badge tone="red">{u.ban_until ? `موقوف حتى ${fmtDate(u.ban_until)}` : 'موقوف نهائياً'}</Badge>}
+              </div>
+              <p className="text-sm text-gray-600 mt-1" dir="ltr">{u.email}</p>
+            </div>
+            <button type="button" className="text-sm text-gray-500" onClick={() => { setSel(null); setMode(null); }}>✕ إغلاق</button>
           </div>
-          <p className="text-sm text-gray-600" dir="ltr">{u.email}</p>
-          <p className="text-xs text-gray-500 mt-1">
-            انضم {fmtDate(u.created_at)} · آخر دخول {fmtDate(u.last_sign_in_at)} · {u.posts} منشور · {u.comments} تعليق
-          </p>
-          {u.ban_reason && <p className="text-xs text-red-700 mt-1">السبب: {u.ban_reason}</p>}
 
-          <div className="mt-3 flex flex-wrap gap-2">
-            {!u.official && (
-              <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_verified', { p_user: u.id, p_verified: !u.verified }))}>
-                {u.verified ? 'سحب التوثيق' : 'منح التوثيق'}
-              </Btn>
-            )}
-            {!u.official && (
-              <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_friend', { p_user: u.id, p_value: !u.friend }))}>
-                {u.friend ? 'إزالة «Hevalê Rûpelê»' : 'منح «Hevalê Rûpelê»'}
-              </Btn>
-            )}
-            {founderId === u.id && (
-              <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_founder', { p_user: u.id, p_value: !u.founder }))}>
-                {u.founder ? 'إزالة وسم المؤسس' : 'وسم المؤسس'}
-              </Btn>
-            )}
-            {!u.official && (
-              <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_no_tier', { p_user: u.id, p_value: !u.no_tier }))}>
-                {u.no_tier ? 'إظهار المستوى' : 'إخفاء المستوى'}
-              </Btn>
-            )}
-            <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_hidden', { p_user: u.id, p_hidden: !u.hidden }))}>
-              {u.hidden ? 'إظهار في الاقتراحات والبحث' : 'إخفاء من الاقتراحات والبحث'}
-            </Btn>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            {[['انضم', fmtDate(u.created_at)], ['آخر دخول', fmtDate(u.last_sign_in_at)], ['منشورات', String(u.posts)], ['تعليقات', String(u.comments)]].map(([a, b]) => (
+              <div key={a} className="border border-gray-200 rounded-xl p-2"><div className="text-xs text-gray-500">{a}</div><div className="text-sm font-bold">{b}</div></div>
+            ))}
+          </div>
+
+          <div>
+            <p className="text-xs font-bold text-gray-500 mb-1">الأجهزة والأنظمة</p>
+            {u.clients.length === 0 ? <p className="text-sm text-gray-400">لم تُسجَّل بعد (تظهر عندما يفتح العضو التطبيق).</p> : u.clients.map((c, i) => (
+              <p key={i} className="text-sm">{PLAT[c.platform] || '❔'} {c.device ? `${c.device} · ` : ''}{c.os} · {c.browser}{c.pwa ? ' · PWA' : ''}{c.lang ? ` · ${c.lang === 'so' ? 'سوراني' : 'كرمانجي'}` : ''} <span className="text-xs text-gray-500">({ago(c.last)})</span></p>
+            ))}
+            <p className="text-sm mt-1">الإشعارات: {u.push.length ? u.push.map((p) => PUSH[p] || p).join(' + ') : 'غير مفعّلة'}</p>
+          </div>
+          {u.ban_reason && <p className="text-xs text-red-700">سبب الإيقاف: {u.ban_reason}</p>}
+
+          <div>
+            <p className="text-xs font-bold text-gray-500 mb-1">التوثيق والظهور</p>
+            <div className="flex flex-wrap gap-2">
+              {!u.official && <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_verified', { p_user: u.id, p_verified: !u.verified }))}>{u.verified ? 'سحب التوثيق' : 'منح التوثيق'}</Btn>}
+              {!u.official && <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_friend', { p_user: u.id, p_value: !u.friend }))}>{u.friend ? 'إزالة «Hevalê Rûpelê»' : 'منح «Hevalê Rûpelê»'}</Btn>}
+              {founderId === u.id && <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_founder', { p_user: u.id, p_value: !u.founder }))}>{u.founder ? 'إزالة وسم المؤسس' : 'وسم المؤسس'}</Btn>}
+              {!u.official && <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_no_tier', { p_user: u.id, p_value: !u.no_tier }))}>{u.no_tier ? 'إظهار المستوى' : 'إخفاء المستوى'}</Btn>}
+              <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_hidden', { p_user: u.id, p_hidden: !u.hidden }))}>{u.hidden ? 'إظهار في الاقتراحات والبحث' : 'إخفاء من الاقتراحات والبحث'}</Btn>
+            </div>
           </div>
 
           {!u.is_admin && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {u.banned ? (
-                <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_unban', { p_user: u.id }))}>رفع الإيقاف</Btn>
-              ) : (
-                <Btn onClick={() => setOpen({ id: u.id, mode: 'ban' })}>إيقاف</Btn>
-              )}
-              <Btn kind="danger" onClick={() => setOpen({ id: u.id, mode: 'delete' })}>حذف الحساب</Btn>
+            <div>
+              <p className="text-xs font-bold text-gray-500 mb-1">الإيقاف والحذف</p>
+              <div className="flex flex-wrap gap-2">
+                {u.banned ? <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_unban', { p_user: u.id }))}>رفع الإيقاف</Btn> : <Btn onClick={() => setMode('ban')}>إيقاف مؤقت</Btn>}
+                <Btn kind="danger" onClick={() => setMode('delete')}>حذف الحساب…</Btn>
+              </div>
             </div>
           )}
 
-          {open?.id === u.id && open.mode === 'ban' && (
-            <div className="mt-3 p-3 bg-gray-50 rounded-xl space-y-2">
+          {mode === 'ban' && (
+            <div className="p-3 bg-gray-50 rounded-xl space-y-2">
               <p className="text-xs text-gray-600">الموقوف يستطيع القراءة فقط، ولا ينشر ولا يعلّق ولا يتابع.</p>
               <Field label="المدة">
                 <select className={inputCls} value={days} onChange={(e) => setDays(e.target.value)}>
@@ -114,22 +229,22 @@ export default function UsersTab() {
               <Field label="السبب (اختياري)"><input className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
               <div className="flex gap-2">
                 <Btn kind="dangerSolid" disabled={busy} onClick={() => run(() => supabase.rpc('admin_ban', { p_user: u.id, p_days: days ? Number(days) : null, p_reason: reason }))}>تأكيد الإيقاف</Btn>
-                <Btn onClick={() => setOpen(null)}>إلغاء</Btn>
+                <Btn onClick={() => setMode(null)}>إلغاء</Btn>
               </div>
             </div>
           )}
-          {open?.id === u.id && open.mode === 'delete' && (
-            <div className="mt-3 p-3 bg-red-50 rounded-xl space-y-2">
+          {mode === 'delete' && (
+            <div className="p-3 bg-red-50 rounded-xl space-y-2">
               <p className="text-sm text-red-800">حذف نهائي للحساب وكل منشوراته وتعليقاته ولا يمكن التراجع. اكتب اسم المستخدم للتأكيد:</p>
-              <input className={inputCls} dir="ltr" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={String(u.username).replace(/^@+/, '')} />
+              <input className={inputCls} dir="ltr" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={uname(u)} />
               <div className="flex gap-2">
-                <Btn kind="dangerSolid" disabled={busy || typed.trim().toLowerCase() !== String(u.username).replace(/^@+/, '').toLowerCase()} onClick={() => run(() => supabase.rpc('admin_delete_user', { p_user: u.id }))}>حذف نهائي</Btn>
-                <Btn onClick={() => setOpen(null)}>إلغاء</Btn>
+                <Btn kind="dangerSolid" disabled={busy || typed.trim().toLowerCase() !== uname(u).toLowerCase()} onClick={() => run(async () => { const r = await supabase.rpc('admin_delete_user', { p_user: u.id }); if (!r.error) setSel(null); return r; })}>حذف نهائي</Btn>
+                <Btn onClick={() => setMode(null)}>إلغاء</Btn>
               </div>
             </div>
           )}
-        </Card>
-      ))}
+        </div>
+      )}
     </div>
   );
 }
