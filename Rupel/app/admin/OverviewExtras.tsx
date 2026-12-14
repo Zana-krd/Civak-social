@@ -24,8 +24,10 @@ const ago = (iso?: string | null) => {
   return `قبل ${Math.round(m / 1440)} يوم`;
 };
 
-function Row({ a, b }: { a: React.ReactNode; b: React.ReactNode }) {
-  return <div className="flex items-center justify-between gap-2 py-1.5 border-b border-gray-100 last:border-0 text-sm"><span>{a}</span><b>{b}</b></div>;
+function Row({ a, b, onClick }: { a: React.ReactNode; b: React.ReactNode; onClick?: () => void }) {
+  const cls = 'flex items-center justify-between gap-2 py-1.5 border-b border-gray-100 last:border-0 text-sm';
+  if (!onClick) return <div className={cls}><span>{a}</span><b>{b}</b></div>;
+  return <button type="button" onClick={onClick} className={`${cls} w-full text-start hover:bg-gray-50 rounded-lg px-1`}><span>{a} <span className="text-gray-300">›</span></span><b>{b}</b></button>;
 }
 
 function Switch({ on, onChange, disabled }: { on: boolean; onChange: () => void; disabled?: boolean }) {
@@ -88,6 +90,7 @@ export default function OverviewExtras({ part = 'overview', alerts = [], reports
   if (tomorrow > 0) chips.push({ text: `⏳ ${tomorrow} حساب يصله تنبيه غداً`, go: 'users' });
   if (x.botsStopped > 0) chips.push({ text: `🤖 ${x.botsStopped} بوت متوقف`, go: 'bots' });
   alerts.filter((a) => !/بلاغ/.test(a.text)).forEach((a) => chips.push({ text: a.text, go: a.go }));
+  const openUnconfirmed = () => { try { sessionStorage.setItem('rupel_admin_users_kind', 'unconfirmed'); } catch { /* ignore */ } onOpen?.('users'); };
   const maint = st.maintenance_full || { on: false, ku: '', so: '' };
 
   return (
@@ -137,10 +140,10 @@ export default function OverviewExtras({ part = 'overview', alerts = [], reports
           <h2 className="font-bold mb-1">تسلسل تأكيد البريد</h2>
           {!l ? <p className="text-xs text-gray-500">شغّل ملف verify_ladder.sql أولاً.</p> : (
             <>
-              <Row a="تنبيه 1 (تبقى 5 أيام) ينتظر" b={l.stage1} />
-              <Row a="تنبيه 2 (تبقى 3 أيام) ينتظر" b={l.stage2} />
-              <Row a="التنبيه الأخير ينتظر" b={x.purgeOn ? l.stage3 : `${l.stage3} (محجوز)`} />
-              <Row a="جاهز للحذف الآن" b={l.expired} />
+              <Row a="تنبيه 1 (تبقى 5 أيام) ينتظر" b={l.stage1} onClick={openUnconfirmed} />
+              <Row a="تنبيه 2 (تبقى 3 أيام) ينتظر" b={l.stage2} onClick={openUnconfirmed} />
+              <Row a="التنبيه الأخير ينتظر" b={x.purgeOn ? l.stage3 : `${l.stage3} (محجوز)`} onClick={openUnconfirmed} />
+              <Row a="جاهز للحذف الآن" b={l.expired} onClick={openUnconfirmed} />
               <Row a="الحذف الآلي" b={<span className={`px-2 py-0.5 rounded-full text-xs ${x.purgeOn ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{x.purgeOn ? 'مفعّل' : 'معطّل'}</span>} />
             </>
           )}

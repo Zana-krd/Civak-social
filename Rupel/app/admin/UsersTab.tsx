@@ -26,6 +26,7 @@ const ago = (v?: string | null) => {
   return `قبل ${Math.round(m / 1440)} يوم`;
 };
 const daysLeft = (u: U) => Math.max(0, 7 - Math.floor((Date.now() - new Date(u.created_at).getTime()) / 86400000));
+const bucketOf = (u: U): 'critical' | 'soon' | 'safe' => (daysLeft(u) <= 2 ? 'critical' : daysLeft(u) <= 4 ? 'soon' : 'safe');
 const kindOf = (u: U) => (u.is_bot ? 'bot' : u.official ? 'official' : u.banned ? 'banned' : !u.confirmed ? 'unconfirmed' : 'member');
 const lastActive = (u: U): number => Math.max(u.last_sign_in_at ? Date.parse(u.last_sign_in_at) : 0, ...u.clients.map((c) => (c.last ? Date.parse(c.last) : 0)), 0);
 const DORMANT_OPTIONS: [number, string][] = [[14, '14 يومًا'], [30, 'شهر'], [90, '3 أشهر'], [180, '6 أشهر'], [365, 'سنة']];
@@ -59,7 +60,9 @@ export default function UsersTab() {
   const [showFilters, setShowFilters] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [dormantDays, setDormantDays] = useState(14);
-  const [sort, setSort] = useState<'active' | 'joined' | 'login' | 'posts'>('active');
+  const [bucket, setBucket] = useState<'' | 'critical' | 'soon' | 'safe'>('');
+  const [warnMsg, setWarnMsg] = useState('');
+  const [sort, setSort] = useState<'active' | 'joined' | 'login' | 'posts' | 'deadline'>('active');
   useEffect(() => { supabase.rpc('admin_founder_id').then((r) => { if (!r.error && r.data) setFounderId(String(r.data)); }); }, []);
 
   const load = useCallback(async (query: string) => {
@@ -69,6 +72,7 @@ export default function UsersTab() {
     setRows(((r.data as U[]) || []).map((u) => ({ ...u, clients: u.clients || [], push: u.push || [] })));
   }, []);
   useEffect(() => { load(''); }, [load]);
+  useEffect(() => { try { const k = sessionStorage.getItem('rupel_admin_users_kind'); if (k) { setKind(k); sessionStorage.removeItem('rupel_admin_users_kind'); } } catch { /* ignore */ } }, []);
 
   // every admin action also goes to the action log
   const rpcA = async (name: string, args: Record<string, any>) => {
@@ -79,6 +83,18 @@ export default function UsersTab() {
       logAdmin(name.replace(/^admin_/, ''), t ? '@' + uname(t) : String(args.p_user || ''), det);
     }
     return r;
+  };
+
+  const warn = async (id: string) => {
+    setBusy(true); setWarnMsg('');
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin-accounts', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` }, body: JSON.stringify({ action: 'send', ids: [id] }) });
+      const j = await res.json();
+      if (j.ok && j.sent > 0) { logAdmin('warn_email', '@' + (rows.find((r) => r.id === id) ? uname(rows.find((r) => r.id === id)!) : id), 'تنبيه يدوي'); setWarnMsg('أُرسل التنبيه.'); }
+      else setWarnMsg(j.skipped ? 'أُرسل له قبل أقل من 10 دقائق. انتظر قليلًا.' : 'لم يُرسل: ' + (j.message || j.error || ''));
+    } catch { setWarnMsg('لم يُرسل.'); }
+    setBusy(false);
   };
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {
@@ -97,6 +113,7 @@ export default function UsersTab() {
   }, [rows, dormantDays]);
 
   const shown0 = rows.filter((u) => {
+    if (kind === 'unconfirmed' && bucket && bucketOf(u) !== bucket) return false;
     if (kind === 'dormant') { if (!isDormantAfter(u, dormantDays)) return false; }
     else if (kind !== 'all' && kindOf(u) !== kind) return false;
     if (plat !== 'all' && !(plat === 'unknown' ? u.clients.length === 0 : u.clients.some((c) => c.platform === plat))) return false;
@@ -111,7 +128,8 @@ export default function UsersTab() {
   });
   const filterCount = (state ? 1 : 0) + (plat !== 'all' ? 1 : 0) + (flag ? 1 : 0);
   const sorted = [...shown0].sort((a, b) =>
-    sort === 'joined' ? Date.parse(b.created_at) - Date.parse(a.created_at)
+    sort === 'deadline' ? Date.parse(a.created_at) - Date.parse(b.created_at)
+    : sort === 'joined' ? Date.parse(b.created_at) - Date.parse(a.created_at)
     : sort === 'login' ? (b.last_sign_in_at ? Date.parse(b.last_sign_in_at) : 0) - (a.last_sign_in_at ? Date.parse(a.last_sign_in_at) : 0)
     : sort === 'posts' ? (b.posts + b.comments) - (a.posts + a.comments)
     : lastActive(b) - lastActive(a));
@@ -147,7 +165,7 @@ export default function UsersTab() {
 
       <div className="flex gap-1 overflow-x-auto border-b border-gray-200">
         {([['all', 'الكل'], ['member', 'أعضاء'], ['unconfirmed', 'غير مؤكد'], ['dormant', 'خاملون'], ['bot', 'بوتات'], ['official', 'رسمي'], ['banned', 'موقوف']] as const).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setKind(k)}
+          <button key={k} type="button" onClick={() => { setKind(k); setBucket(''); if (k === 'unconfirmed') setSort('deadline'); else if (sort === 'deadline') setSort('active'); }}
             className={`px-4 py-2 text-sm whitespace-nowrap border-b-2 -mb-px ${kind === k ? 'border-gray-900 font-bold text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
             {l} <span className="text-xs text-gray-400">{counts[k] ?? 0}</span>
           </button>
@@ -229,10 +247,12 @@ export default function UsersTab() {
             </div>
           </div>
 
+          {warnMsg && <p className="text-sm">{warnMsg}</p>}
           {!u.is_admin && (
             <div>
               <p className="text-xs font-bold text-gray-500 mb-1">الإيقاف والحذف</p>
               <div className="flex flex-wrap gap-2">
+                {!u.confirmed && !u.is_bot && <Btn disabled={busy} onClick={() => warn(u.id)}>إرسال تنبيه التأكيد</Btn>}
                 {u.banned ? <Btn disabled={busy} onClick={() => run(() => rpcA('admin_unban', { p_user: u.id }))}>رفع الإيقاف</Btn> : <Btn onClick={() => setMode('ban')}>إيقاف مؤقت</Btn>}
                 <Btn kind="danger" onClick={() => setMode('delete')}>حذف الحساب…</Btn>
               </div>
@@ -266,7 +286,11 @@ export default function UsersTab() {
           )}
         </div>
       )}
-      {kind === 'unconfirmed' && <AccountsCard />}
+      {kind === 'unconfirmed' && (() => {
+        const un = rows.filter((r) => kindOf(r) === 'unconfirmed');
+        const counts = { critical: un.filter((r) => bucketOf(r) === 'critical').length, soon: un.filter((r) => bucketOf(r) === 'soon').length, safe: un.filter((r) => bucketOf(r) === 'safe').length };
+        return <AccountsCard counts={counts} bucket={bucket} onPick={setBucket} dueCount={un.filter((r) => daysLeft(r) <= 3).length} />;
+      })()}
       {kind === 'dormant' && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-xl p-3">
           <span>أعضاء مؤكَّدون لم يظهر لهم نشاط منذ:</span>
@@ -286,7 +310,7 @@ export default function UsersTab() {
           </div>
         </div>
       )}
-      {kind !== 'unconfirmed' && (
+      {(
       <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
         <table className="w-full text-sm min-w-[860px]">
           <thead>
@@ -294,9 +318,9 @@ export default function UsersTab() {
               <th className="text-start font-semibold p-2">الحساب</th>
               <th className="text-start font-semibold p-2">النظام / المتصفح</th>
               <th className="text-start font-semibold p-2">الإشعارات</th>
-              {([['active', 'آخر نشاط'], ['joined', 'انضمّ'], ['login', 'آخر دخول'], ['posts', 'نشاط']] as const).map(([k, l]) => (
+              {(kind === 'unconfirmed' ? [['deadline', 'المتبقي'], ['joined', 'انضمّ'], ['login', 'آخر دخول'], ['posts', 'نشاط']] : [['active', 'آخر نشاط'], ['joined', 'انضمّ'], ['login', 'آخر دخول'], ['posts', 'نشاط']] as const).map(([k, l]) => (
                 <th key={k} className="text-start font-semibold p-2">
-                  <button type="button" onClick={() => setSort(k)} className={`inline-flex items-center gap-1 ${sort === k ? 'text-gray-900 font-bold' : 'hover:text-gray-800'}`}>{l}<span className="text-[10px]">{sort === k ? '▼' : '⇅'}</span></button>
+                  <button type="button" onClick={() => setSort(k as any)} className={`inline-flex items-center gap-1 ${sort === k ? 'text-gray-900 font-bold' : 'hover:text-gray-800'}`}>{l}<span className="text-[10px]">{sort === k ? '▼' : '⇅'}</span></button>
                 </th>
               ))}
             </tr>
@@ -324,7 +348,7 @@ export default function UsersTab() {
                   ))}
                 </td>
                 <td className="p-2 align-top text-xs">{x.push.length ? x.push.map((p) => PUSH[p] || p).join(' + ') + ' ✓' : <span className="text-gray-400">لا</span>}</td>
-                <td className="p-2 align-top text-xs whitespace-nowrap">{lastActive(x) ? ago(new Date(lastActive(x)).toISOString()) : '—'}</td>
+                <td className="p-2 align-top text-xs whitespace-nowrap">{kind === 'unconfirmed' ? <Badge tone={bucketOf(x) === 'critical' ? 'red' : bucketOf(x) === 'soon' ? 'amber' : 'green'}>{daysLeft(x) > 0 ? `${daysLeft(x)} يوم` : 'انتهت المهلة'}</Badge> : (lastActive(x) ? ago(new Date(lastActive(x)).toISOString()) : '—')}</td>
                 <td className="p-2 align-top text-xs whitespace-nowrap">{fmtDate(x.created_at)}</td>
                 <td className="p-2 align-top text-xs whitespace-nowrap">{ago(x.last_sign_in_at)}</td>
                 <td className="p-2 align-top text-xs whitespace-nowrap">{x.posts} / {x.comments}</td>
