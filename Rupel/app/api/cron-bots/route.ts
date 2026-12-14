@@ -131,7 +131,7 @@ export async function GET(req: Request) {
   const dayStartUtc = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - TZ_OFFSET_H * 3600 * 1000).toISOString();
   if (hour < START_H || hour >= END_H) return Response.json({ ok: true, note: 'outside activity hours', reports: [] });
 
-  const { data: bots, error } = await admin.from('bots').select('*').eq('active', true);
+  const { data: bots, error } = await admin.from('bots').select('*').eq('active', true).neq('kind', 'photo'); // photo bots post through /api/cron-photo-bot
   if (error) return Response.json({ error: error.message }, { status: 500 });
   const list = (bots as any[]) || [];
 
