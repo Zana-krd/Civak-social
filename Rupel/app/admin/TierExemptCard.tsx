@@ -43,7 +43,7 @@ export default function TierExemptCard() {
     <Card>
       <h2 className="font-bold mb-1">حسابات مستثناة من المستوى</h2>
       <p className="text-xs text-gray-500 mb-3">هذه الحسابات لا يظهر عليها وسم المستوى (Nûhatî / Çalak / Bandor). الحسابات الرسمية مستثناة تلقائياً.</p>
-      {error && <p className="text-sm text-red-600 mb-2" dir="ltr">{error}</p>}
+      {error && <p className="text-sm text-red-700 mb-2" dir="ltr">{error}</p>}
       {rows.length === 0 && <p className="text-sm text-gray-500 mb-2">لا حسابات مستثناة.</p>}
       {rows.map((u) => (
         <div key={u.id} className="flex items-center justify-between gap-2 py-1 border-b border-gray-100 text-sm">

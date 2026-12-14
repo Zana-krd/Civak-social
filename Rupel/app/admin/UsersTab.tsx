@@ -142,7 +142,7 @@ export default function UsersTab() {
           )}
         </div>
       </form>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-700">{error}</p>}
 
       <div className="flex gap-1 overflow-x-auto border-b border-gray-200">
         {([['all', 'الكل'], ['member', 'أعضاء'], ['unconfirmed', 'غير مؤكد'], ['dormant', 'خاملون'], ['bot', 'بوتات'], ['official', 'رسمي'], ['banned', 'موقوف']] as const).map(([k, l]) => (
@@ -255,7 +255,7 @@ export default function UsersTab() {
           )}
           {mode === 'delete' && (
             <div className="p-3 bg-red-50 rounded-xl space-y-2">
-              <p className="text-sm text-red-800">حذف نهائي للحساب وكل منشوراته وتعليقاته ولا يمكن التراجع. اكتب اسم المستخدم للتأكيد:</p>
+              <p className="text-sm text-red-700">حذف نهائي للحساب وكل منشوراته وتعليقاته ولا يمكن التراجع. اكتب اسم المستخدم للتأكيد:</p>
               <input className={inputCls} dir="ltr" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={uname(u)} />
               <div className="flex gap-2">
                 <Btn kind="dangerSolid" disabled={busy || typed.trim().toLowerCase() !== uname(u).toLowerCase()} onClick={() => run(async () => { const r = await rpcA('admin_delete_user', { p_user: u.id }); if (!r.error) setSel(null); return r; })}>حذف نهائي</Btn>
@@ -313,7 +313,7 @@ export default function UsersTab() {
                 </td>
                 <td className="p-2 align-top text-xs">
                   {x.clients.length === 0 ? <span className="text-gray-400">—</span> : x.clients.slice(0, 2).map((c, i) => (
-                    <div key={i}>{PLAT[c.platform] || '❔'} {c.device || c.os} · {c.browser}{c.pwa && <span className="ms-1 px-1.5 rounded-full bg-blue-50 text-blue-700 font-bold">PWA</span>}</div>
+                    <div key={i}>{PLAT[c.platform] || '❔'} {c.device || c.os} · {c.browser}{c.pwa && <span className="ms-1 px-1.5 rounded-full bg-gray-100 text-gray-700 font-bold">PWA</span>}</div>
                   ))}
                 </td>
                 <td className="p-2 align-top text-xs">{x.push.length ? x.push.map((p) => PUSH[p] || p).join(' + ') + ' ✓' : <span className="text-gray-400">لا</span>}</td>

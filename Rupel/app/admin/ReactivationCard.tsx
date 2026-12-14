@@ -37,7 +37,7 @@ export default function ReactivationCard() {
   return (
     <Card>
       <div className="space-y-3">
-        <div className="font-bold text-gray-900">📧 رسالة «نشتاق إليك» (يدوية)</div>
+        <div className="font-bold text-gray-900">رسالة «نشتاق إليك» (يدوية)</div>
         <p className="text-sm text-gray-600">لا يُرسل شيء تلقائيًا. تختار أنت من تُرسل له، ويمكن إعادة الإرسال لمن وصلته. المؤهلون: أكّدوا بريدهم وغابوا بين 10 و60 يومًا. من ضغط «لا أريد» لا يمكن الإرسال له.</p>
         {info && <p className="text-sm text-gray-800">المؤهلون الآن: <b>{info.due}</b> · أُرسلت سابقًا: <b>{info.already_sent}</b> · ألغوا: <b>{info.opted_out}</b></p>}
         {d.length > 0 && (

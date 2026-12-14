@@ -78,7 +78,7 @@ export default function ContentTab({ initialKind = 'post' }: { initialKind?: 'po
         <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في النص أو في الكاتب" />
         <Btn kind="primary" onClick={() => load(kind, q)}>بحث</Btn>
       </form>
-      {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
+      {error && <p className="text-sm text-red-700" dir="ltr">{error}</p>}
       {kind === 'post' && promos.length > 0 && (
         <Card>
           <h3 className="font-bold text-sm mb-2">المنشورات المروَّجة</h3>

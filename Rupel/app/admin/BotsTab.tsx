@@ -74,13 +74,13 @@ export default function BotsTab() {
           </div>
           <Btn kind="primary" disabled={busy || !uname.trim() || !fname.trim()} onClick={() => run({ action: 'create', username: uname, fullName: fname, kind, lang, dailyMax: max }, 'أُنشئ البوت. أضف له محتوى من «المحتوى».', () => { setUname(''); setFname(''); })}>إنشاء</Btn>
           {msg && <p className="text-sm text-green-700">{msg}</p>}
-          {err && <p className="text-sm text-red-600">{err}</p>}
+          {err && <p className="text-sm text-red-700">{err}</p>}
         </div>
       </details>
 
-      {paused && <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">⏸ كل البوتات موقوفة الآن من «مفاتيح التحكم» في نظرة عامة، ولن تنشر حتى تعيد تشغيلها.</div>}
+      {paused && <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">كل البوتات موقوفة الآن من «مفاتيح التحكم» في نظرة عامة، ولن تنشر حتى تعيد تشغيلها.</div>}
       {msg && <p className="text-sm text-green-700">{msg}</p>}
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {err && <p className="text-sm text-red-700">{err}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {([['all', `الكل ${bots.length}`], ['on', `يعمل ${bots.filter((b) => b.active).length}`], ['off', `متوقف ${bots.filter((b) => !b.active).length}`], ['low', `بنك المحتوى قارب على النفاد ${bots.filter((b) => b.kind !== 'photo' && b.left <= 3).length}`]] as const).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setFilter(k)} className={`px-3 h-8 rounded-full text-xs font-semibold border ${filter === k ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'}`}>{l}</button>
@@ -96,7 +96,7 @@ export default function BotsTab() {
               <Badge tone="amber">{b.lang === 'ku' ? 'كرمانجي' : 'سوراني'}</Badge>
               <Badge tone={b.active ? 'green' : 'red'}>{b.active ? 'يعمل' : 'متوقف'}</Badge>
             </div>
-            <p className="text-xs text-gray-600">المتبقي في البنك: <b className={b.kind !== 'photo' && b.left <= 3 ? 'text-red-600' : ''}>{b.left}</b> · نُشر: {b.used} · أقصى يومياً: {b.daily_max} · آخر نشر: {fmtDate(b.last_post_at)}{b.last_status ? ` — ${b.last_status}` : ''}</p>
+            <p className="text-xs text-gray-600">المتبقي في البنك: <b className={b.kind !== 'photo' && b.left <= 3 ? 'text-red-700' : ''}>{b.left}</b> · نُشر: {b.used} · أقصى يومياً: {b.daily_max} · آخر نشر: {fmtDate(b.last_post_at)}{b.last_status ? ` — ${b.last_status}` : ''}</p>
             <div className="flex gap-2 flex-wrap">
               <Btn disabled={busy} onClick={() => run({ action: 'toggle', id: b.id }, 'تم.')}>{b.active ? 'إيقاف' : 'تشغيل'}</Btn>
               <Btn onClick={() => { setOpen(open?.id === b.id ? null : b); setText(''); setItems([]); if (open?.id !== b.id) loadItems(b); }}>المحتوى</Btn>
