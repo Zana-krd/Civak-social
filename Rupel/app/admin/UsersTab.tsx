@@ -234,7 +234,7 @@ export default function UsersTab() {
         </div>
       )}
       {kind === 'unconfirmed' && <AccountsCard />}
-      {kind === 'unconfirmed' && <ReactivationCard />}
+      {kind === 'member' && <ReactivationCard />}
       {state === 'deleting' && <DeleteReasonsCard />}
       {kind !== 'unconfirmed' && (
       <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
