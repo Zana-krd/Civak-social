@@ -9,7 +9,7 @@ type Client = { platform: string; os: string; device: string; browser: string; p
 type U = {
   id: string; username: string; email: string; created_at: string; last_sign_in_at: string | null;
   posts: number; comments: number; is_admin: boolean; banned: boolean; ban_until: string | null; ban_reason: string | null; hidden: boolean; verified: boolean; official: boolean; no_tier: boolean; founder: boolean; friend: boolean;
-  confirmed: boolean; is_bot: boolean; clients: Client[]; push: string[];
+  confirmed: boolean; is_bot: boolean; deactivated_until?: string | null; delete_after?: string | null; clients: Client[]; push: string[];
 };
 
 const PLAT: Record<string, string> = { ios: '🍎', android: '🤖', desktop: '💻', other: '❔' };
@@ -49,6 +49,7 @@ export default function UsersTab() {
   const [kind, setKind] = useState('all');
   const [plat, setPlat] = useState('all');
   const [flag, setFlag] = useState<'' | 'pwa' | 'push' | 'nopush' | 'ku' | 'so'>('');
+  const [state, setState] = useState<'' | 'deactivated' | 'deleting' | 'banned'>('');
   useEffect(() => { supabase.rpc('admin_founder_id').then((r) => { if (!r.error && r.data) setFounderId(String(r.data)); }); }, []);
 
   const load = useCallback(async (query: string) => {
@@ -88,6 +89,9 @@ export default function UsersTab() {
   const shown = rows.filter((u) => {
     if (kind !== 'all' && kindOf(u) !== kind) return false;
     if (plat !== 'all' && !(plat === 'unknown' ? u.clients.length === 0 : u.clients.some((c) => c.platform === plat))) return false;
+    if (state === 'deactivated' && !(u.deactivated_until && !u.delete_after)) return false;
+    if (state === 'deleting' && !u.delete_after) return false;
+    if (state === 'banned' && !u.banned) return false;
     if (flag === 'pwa' && !u.clients.some((c) => c.pwa)) return false;
     if (flag === 'push' && u.push.length === 0) return false;
     if (flag === 'nopush' && u.push.length > 0) return false;
@@ -121,6 +125,12 @@ export default function UsersTab() {
             <Chip key={k} on={kind === k} onClick={() => setKind(k)}>{l} {counts[k] ?? 0}</Chip>
           ))}
         </div>
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <span className="text-xs text-gray-500 w-12">الحالة</span>
+          <Chip on={state === 'deactivated'} onClick={() => setState(state === 'deactivated' ? '' : 'deactivated')}>⏸ عطّلوا حسابهم مؤقتاً {rows.filter((x) => x.deactivated_until && !x.delete_after).length}</Chip>
+          <Chip on={state === 'deleting'} onClick={() => setState(state === 'deleting' ? '' : 'deleting')}>🗑 طلبوا الحذف {rows.filter((x) => x.delete_after).length}</Chip>
+          <Chip on={state === 'banned'} onClick={() => setState(state === 'banned' ? '' : 'banned')}>⛔ أوقفتُهم أنا {rows.filter((x) => x.banned).length}</Chip>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-gray-500 w-12">النظام</span>
           {([['all', 'الكل'], ['ios', '🍎 iOS'], ['android', '🤖 Android'], ['desktop', '💻 كمبيوتر'], ['unknown', 'غير معروف']] as const).map(([k, l]) => (
@@ -149,6 +159,8 @@ export default function UsersTab() {
                 {u.friend && <Badge tone="amber">Hevalê Rûpelê</Badge>}
                 {u.verified && !u.official && <Badge tone="amber">موثّق</Badge>}
                 {u.confirmed ? <Badge tone="green">بريد مؤكد</Badge> : !u.is_bot && <Badge tone="amber">البريد غير مؤكد</Badge>}
+                {u.delete_after && <Badge tone="red">طلب الحذف بنفسه — يُحذف {fmtDate(u.delete_after)}</Badge>}
+                {u.deactivated_until && !u.delete_after && <Badge tone="amber">عطّل حسابه حتى {fmtDate(u.deactivated_until)}</Badge>}
                 {u.banned && <Badge tone="red">{u.ban_until ? `موقوف حتى ${fmtDate(u.ban_until)}` : 'موقوف نهائياً'}</Badge>}
               </div>
               <p className="text-sm text-gray-600 mt-1" dir="ltr">{u.email}</p>
@@ -243,6 +255,8 @@ export default function UsersTab() {
                     {x.is_admin && <Badge tone="dark">مشرف</Badge>}
                     {x.official && <Badge tone="amber">رسمي</Badge>}
                     {x.banned && <Badge tone="red">موقوف</Badge>}
+                    {x.delete_after && <Badge tone="red">طلب الحذف · {fmtDate(x.delete_after)}</Badge>}
+                    {x.deactivated_until && !x.delete_after && <Badge tone="amber">معطّل حتى {fmtDate(x.deactivated_until)}</Badge>}
                     {!x.confirmed && !x.is_bot && <Badge tone="amber">غير مؤكد · {daysLeft(x)} يوم</Badge>}
                   </div>
                   <div className="text-xs text-gray-500 max-w-[220px] truncate" dir="ltr">{x.email}</div>
