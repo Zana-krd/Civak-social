@@ -5,15 +5,19 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) {}
-  event.waitUntil(
-    self.registration.showNotification(d.title || 'Rûpel', {
+  event.waitUntil((async () => {
+    // the app is open and in front: no device notification (the app shows it itself, with its own sound)
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const seen = list.find((c) => c.visibilityState === 'visible' && c.focused);
+    if (seen) { try { seen.postMessage({ type: 'rupel-push' }); } catch (e) {} return; }
+    await self.registration.showNotification(d.title || 'Rûpel', {
       body: d.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       tag: d.tag,
       data: { url: d.url || '/' },
-    })
-  );
+    });
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {
