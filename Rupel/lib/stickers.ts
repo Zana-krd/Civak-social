@@ -121,7 +121,8 @@ export const STICKER_PACKS: StickerPack[] = [
    ["rojbas", "Roj baş!"],
    ["piroz", "Pîroz be!"],
    ["bibore", "Bibore!"],
-   ["xew", "Xewa min tê"]
+   ["xew", "Xewa min tê"],
+   ["xwarin", "Xwarin amade ye!"]
   ]
  }
 ];
