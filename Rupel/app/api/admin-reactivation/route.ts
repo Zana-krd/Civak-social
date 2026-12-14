@@ -49,7 +49,8 @@ export async function POST(req: Request) {
     }
     return Response.json({ ok: true, sent, skipped: skipped.length, failed });
   }
-  const due = await admin.rpc('reactivation_due');
+  const md = Number(body?.min_days);
+  const due = Number.isFinite(md) && md >= 7 ? await admin.rpc('reactivation_due', { p_min_days: Math.min(md, 730), p_max_days: 3650 }) : await admin.rpc('reactivation_due');
   if (due.error) return Response.json({ error: 'db', message: due.error.message }, { status: 500 });
   const sentRes = await admin.from('user_consents').select('user_id', { count: 'exact', head: true }).not('reactivation_sent_at', 'is', null);
   const optRes = await admin.from('user_consents').select('user_id', { count: 'exact', head: true }).eq('reactivation_optout', true);

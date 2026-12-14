@@ -23,8 +23,6 @@ export default function AccountsCard() {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
-  const [quietDays, setQuietDays] = useState(90);
-  const [showQuiet, setShowQuiet] = useState(false);
 
   const call = useCallback(async (payload: Record<string, unknown>) => {
     const { data } = await supabase.auth.getSession();
@@ -66,14 +64,27 @@ export default function AccountsCard() {
     load();
   };
 
-  const quiet = ve.filter((v) => Date.now() - Date.parse(v.last_active) > quietDays * 86400000);
 
   return (
     <Card>
       <h2 className="font-bold mb-1">حسابات بريدها غير مؤكَّد{un ? ` (${un.length})` : ''}</h2>
-      <p className="text-xs text-gray-500 mb-3">
-        الحساب غير المؤكَّد يستطيع القراءة والإعجاب والمتابعة فقط، ولا ينشر ولا يعلّق. تنبيهات آلية بالبريد: عند بقاء 5 أيام، ثم 3 أيام، ثم تنبيه أخير عند بقاء يوم واحد («سيُحذف بعد يوم واحد»). بعده يُحذف الحساب آلياً (إن كان الحذف الآلي مفعّلاً) ولا يُحذف أبداً قبل مرور 24 ساعة على التنبيه الأخير. من لديه نشاط (منشور أو تعليق) لا يُحذف ولا يصله هذا التسلسل. زر «تنبيه» يدوي لحالات خاصة.
-      </p>
+      {un && un.length > 0 && (
+        <div className="grid grid-cols-3 gap-2 mb-3 text-center">
+          {[['حرجة', 'يومان أو أقل', un.filter((u) => !u.has_activity && u.days_left <= 2).length], ['قريبًا', '3 إلى 4 أيام', un.filter((u) => !u.has_activity && u.days_left >= 3 && u.days_left <= 4).length], ['آمنة', '5 أيام أو أكثر', un.filter((u) => u.has_activity || u.days_left >= 5).length]].map(([t, sub, n]) => (
+            <div key={String(t)} className="bg-gray-50 border border-gray-200 rounded-xl p-2">
+              <div className="text-xl font-extrabold text-gray-900">{n as number}</div>
+              <div className="text-xs font-semibold text-gray-700">{t as string}</div>
+              <div className="text-[11px] text-gray-400">{sub as string}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <details className="mb-3 text-xs text-gray-500">
+        <summary className="cursor-pointer font-semibold text-gray-600">كيف يعمل التسلسل؟</summary>
+        <p className="mt-1 leading-6">
+          الحساب غير المؤكَّد يستطيع القراءة والإعجاب والمتابعة فقط، ولا ينشر ولا يعلّق. تنبيهات آلية بالبريد: عند بقاء 5 أيام، ثم 3 أيام، ثم تنبيه أخير عند بقاء يوم واحد («سيُحذف بعد يوم واحد»). بعده يُحذف الحساب آلياً (إن كان الحذف الآلي مفعّلاً) ولا يُحذف أبداً قبل مرور 24 ساعة على التنبيه الأخير. من لديه نشاط (منشور أو تعليق) لا يُحذف ولا يصله هذا التسلسل. زر «تنبيه» يدوي لحالات خاصة.
+        </p>
+      </details>
       {error && <p className="text-sm text-red-700 mb-2">{error}</p>}
       {!un && !error && <p className="text-sm text-gray-500">جارٍ التحميل…</p>}
       {un && un.length === 0 && <p className="text-sm text-gray-500">لا توجد حسابات غير مؤكَّدة.</p>}
@@ -112,29 +123,6 @@ export default function AccountsCard() {
         </>
       )}
 
-      <div className="mt-5 pt-4 border-t border-gray-100">
-        <h2 className="font-bold mb-1">حسابات مؤكَّدة خاملة</h2>
-        <div className="flex items-center gap-2 mb-2 text-sm">
-          <span>لم تدخل منذ:</span>
-          <select className="border border-gray-300 rounded-xl px-2 py-1" value={quietDays} onChange={(e) => setQuietDays(Number(e.target.value))}>
-            {[30, 60, 90, 180, 365].map((d) => <option key={d} value={d}>{d} يوماً</option>)}
-          </select>
-          <span className="font-bold">{quiet.length}</span>
-          <span className="text-gray-500">من {ve.length}</span>
-          {quiet.length > 0 && <Btn onClick={() => setShowQuiet((v) => !v)}>{showQuiet ? 'إخفاء' : 'عرض'}</Btn>}
-        </div>
-        <p className="text-xs text-gray-500">آخر نشاط = أحدث نشر أو تعليق أو إعجاب أو متابعة أو تصويت أو دخول. للمعلومة فقط: لا يُحذف شيء تلقائياً.</p>
-        {showQuiet && (
-          <ul className="divide-y divide-gray-100 mt-2">
-            {quiet.slice(0, 50).map((v, i) => (
-              <li key={i} className="py-1.5 text-sm flex justify-between gap-2">
-                <span className="truncate" dir="ltr">{v.email}</span>
-                <span className="text-xs text-gray-500 shrink-0">آخر نشاط {ago(v.last_active)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </Card>
   );
 }
