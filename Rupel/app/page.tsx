@@ -1527,6 +1527,7 @@ const KU_ERRORS: [RegExp, string, string][] = [
   [/invalid login credentials|invalid credentials/i, 'E-Mail an şîfre şaş e.', 'ئیمەیڵ یان وشەی نهێنی هەڵەیە.'],
   [/email not confirmed/i, 'E-Maila te hê nehatiye piştrastkirin.', 'ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە.'],
   [/already (registered|exists)|user already|duplicate key|unique/i, 'Ev jixwe heye.', 'ئەمە پێشتر هەیە.'],
+  [/different from the old|same.?password|should be different/i, 'Şîfreya nû divê ji ya berê cuda be.', 'وشەی نهێنی نوێ دەبێت جیاواز بێت لە کۆنەکە.'],
   [/password.*(short|least|characters|weak)|weak password/i, 'Şîfre herî kêm 8 tîp be.', 'وشەی نهێنی دەبێت لانیکەم ٨ پیت بێت.'],
   [/rate limit|too many|security purposes|over_.*_limit/i, 'Gelek hewl hatin dayîn. Piştî demekê dîsa biceribîne.', 'هەوڵی زۆر دراوە. دوای ماوەیەک دیسان هەوڵبدەرەوە.'],
   [/failed to fetch|networkerror|network request|load failed|fetch failed|offline|timeout|timed out/i, 'Girêdana înternetê tune ye. Dîsa biceribîne.', 'پەیوەندی ئینتەرنێت نییە. دیسان هەوڵبدەرەوە.'],
@@ -1542,6 +1543,38 @@ const kuErr = (raw: any, lang: string): string => {
     return lang === 'so' ? 'هەڵەیەک ڕوویدا. دیسان هەوڵبدەرەوە.' : 'Çewtiyek çêbû. Dîsa biceribîne.';
   }
   return lang === 'so' ? hit[2] : hit[1];
+};
+
+const PwField = ({ value, onChange, placeholder, autoComplete, className, showLabel, hideLabel }: { value: string; onChange: (v: string) => void; placeholder?: string; autoComplete?: string; className?: string; showLabel: string; hideLabel: string }) => {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        type={show ? 'text' : 'password'}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        className={`${className || ''} pe-11`}
+      />
+      <button
+        type="button"
+        onClick={() => setShow((v) => !v)}
+        aria-label={show ? hideLabel : showLabel}
+        title={show ? hideLabel : showLabel}
+        className="absolute inset-y-0 end-0 px-3 flex items-center text-gray-400 hover:text-amber-400"
+      >
+        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+          <circle cx="12" cy="12" r="3" />
+          {show && <path d="M3 3l18 18" />}
+        </svg>
+      </button>
+    </div>
+  );
 };
 
 const pcFormatTimeAgo = (iso: any, d: any): string => {
@@ -7900,14 +7933,7 @@ aria-label={dict.searchPlaceholder}
               </div>
             )}
             {String((user as any)?.app_metadata?.provider || 'email') === 'email' && (
-              <input
-                type="password"
-                value={dzPass}
-                onChange={(e) => setDzPass(e.target.value)}
-                placeholder={dict.stPassCur}
-                autoComplete="current-password"
-                className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-              />
+              <PwField value={dzPass} onChange={setDzPass} placeholder={dict.stPassCur} autoComplete="current-password" className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500" showLabel={dict.pwShow} hideLabel={dict.pwHide} />
             )}
             <div className="grid grid-cols-2 gap-3 pt-1">
               <button
@@ -8008,22 +8034,8 @@ aria-label={dict.searchPlaceholder}
               <X className="w-5 h-5" />
             </button>
             <h2 className="text-lg font-bold text-amber-400">{dict.stRecoverTitle}</h2>
-            <input
-              type="password"
-              value={pwNew}
-              onChange={(e) => setPwNew(e.target.value)}
-              placeholder={dict.stPass1}
-              autoComplete="new-password"
-              className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-            />
-            <input
-              type="password"
-              value={pwNew2}
-              onChange={(e) => setPwNew2(e.target.value)}
-              placeholder={dict.stPass2}
-              autoComplete="new-password"
-              className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-            />
+            <PwField value={pwNew} onChange={setPwNew} placeholder={dict.stPass1} autoComplete="new-password" className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500" showLabel={dict.pwShow} hideLabel={dict.pwHide} />
+            <PwField value={pwNew2} onChange={setPwNew2} placeholder={dict.stPass2} autoComplete="new-password" className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500" showLabel={dict.pwShow} hideLabel={dict.pwHide} />
             <button
               type="button"
               disabled={pwBusy || !pwNew}
@@ -9942,14 +9954,7 @@ aria-label={dict.searchPlaceholder}
                           dir="ltr"
                           className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
                         />
-                        <input
-                          type="password"
-                          value={emPass}
-                          onChange={(e) => setEmPass(e.target.value)}
-                          placeholder={dict.stPassCur}
-                          autoComplete="current-password"
-                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-                        />
+                        <PwField value={emPass} onChange={setEmPass} placeholder={dict.stPassCur} autoComplete="current-password" className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500" showLabel={dict.pwShow} hideLabel={dict.pwHide} />
                         <p className="text-xs text-gray-400">{dict.stEmailHint}</p>
                         <button
                           type="button"
@@ -9967,14 +9972,7 @@ aria-label={dict.searchPlaceholder}
                     {canPassword && (
                       <div className="py-3 border-t border-gray-800 space-y-2">
                         <p className="text-sm font-medium text-white">{dict.stPassword}</p>
-                        <input
-                          type="password"
-                          value={pwCur}
-                          onChange={(e) => setPwCur(e.target.value)}
-                          placeholder={dict.stPassCur}
-                          autoComplete="current-password"
-                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-                        />
+                        <PwField value={pwCur} onChange={setPwCur} placeholder={dict.stPassCur} autoComplete="current-password" className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500" showLabel={dict.pwShow} hideLabel={dict.pwHide} />
                         <button
                           type="button"
                           onClick={() => sendResetEmail(String(user?.email || ''))}
@@ -9982,22 +9980,8 @@ aria-label={dict.searchPlaceholder}
                         >
                           {dict.stForgot}
                         </button>
-                        <input
-                          type="password"
-                          value={pwNew}
-                          onChange={(e) => setPwNew(e.target.value)}
-                          placeholder={dict.stPass1}
-                          autoComplete="new-password"
-                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-                        />
-                        <input
-                          type="password"
-                          value={pwNew2}
-                          onChange={(e) => setPwNew2(e.target.value)}
-                          placeholder={dict.stPass2}
-                          autoComplete="new-password"
-                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
-                        />
+                        <PwField value={pwNew} onChange={setPwNew} placeholder={dict.stPass1} autoComplete="new-password" className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500" showLabel={dict.pwShow} hideLabel={dict.pwHide} />
+                        <PwField value={pwNew2} onChange={setPwNew2} placeholder={dict.stPass2} autoComplete="new-password" className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500" showLabel={dict.pwShow} hideLabel={dict.pwHide} />
                         <button
                           type="button"
                           disabled={pwBusy || !pwNew || !pwCur}
