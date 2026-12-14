@@ -2533,7 +2533,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const timer = setTimeout(() => setPushBanner(k), 10000);
     return () => clearTimeout(timer);
   }, [user?.id, pushState, hasPosted, returning]);
-  const [siteCfg, setSiteCfg] = useState<{ maintenance?: any; signups_open?: boolean }>({});
+  const [siteCfg, setSiteCfg] = useState<{ maintenance?: any; signups_open?: boolean; read_only?: boolean }>({});
   const [notices, setNotices] = useState<any[]>([]);
   const [ads, setAds] = useState<any[]>([]);
   const [modNotices, setModNotices] = useState<any[]>([]);
@@ -7121,10 +7121,11 @@ aria-label={dict.searchPlaceholder}
         const pick = (ku?: string | null, so?: string | null) => (lang === 'so' ? so || ku : ku || so) || '';
         const maint = siteCfg.maintenance;
         const maintText = maint?.on ? pick(maint.ku, maint.so) : '';
+        const roText = siteCfg.read_only === true ? pick('Rûpel demkî tenê ji bo xwendinê ye. Niha weşandina postan hatiye rawestandin.', 'ڕووپەل بە شێوەیەکی کاتی تەنها بۆ خوێندنەوەیە. ئێستا بڵاوکردنەوەی بابەت ڕاگیراوە.') : '';
         const shown = notices.filter((n) => !noticeHidden.includes(n.id));
         const fmt = (v: string) => new Date(v).toLocaleDateString(lang === 'so' ? 'ckb' : 'ku');
         const needVerify = !!(user && emailSt && !emailSt.verified);
-        if (!maintText && !myBan && shown.length === 0 && adminNew === 0 && !needVerify) return null;
+        if (!maintText && !roText && !myBan && shown.length === 0 && adminNew === 0 && !needVerify) return null;
         const tone: Record<string, string> = {
           info: 'bg-sky-500/10 border-sky-500/40',
           warning: 'bg-amber-500/10 border-amber-500/50',
@@ -7147,6 +7148,11 @@ aria-label={dict.searchPlaceholder}
             {maintText && (
               <div className="rounded-2xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-gray-100" dir="auto">
                 {maintText}
+              </div>
+            )}
+            {roText && (
+              <div className="rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-gray-100" dir="auto">
+                {roText}
               </div>
             )}
             {myBan && (

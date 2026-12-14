@@ -27,6 +27,7 @@ export async function GET(req: Request) {
   if ((req.headers.get('authorization') || '') !== `Bearer ${secret}`) return Response.json({ error: 'unauthorized' }, { status: 401 });
   const dry = new URL(req.url).searchParams.get('dry') === '1';
   const admin = createClient(url, service, { auth: { persistSession: false } });
+  try { const ps = await admin.from('site_settings').select('value').eq('key', 'bots_paused').maybeSingle(); if (ps.data && (ps.data as any).value === true) return Response.json({ ok: true, paused: true }); } catch {}
 
   const now = new Date();
   const local = new Date(now.getTime() + TZ_OFFSET_H * 3600 * 1000);

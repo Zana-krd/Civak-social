@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import AccountsCard from './AccountsCard';
+import OverviewExtras from './OverviewExtras';
 
 type Day = { day: string; users: number; posts: number; comments: number };
 type Ov = {
@@ -66,6 +67,7 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
     if (ov.health.news.errors) alerts.push({ text: `${ov.health.news.errors} مصدر أخبار فيه خطأ`, go: 'news' });
   }
   if (ov?.health.bots?.errors) alerts.push({ text: `${ov.health.bots.errors} بوت فيه خطأ أو نفد محتواه`, go: 'bots' });
+  if (vc?.to_delete) alerts.push({ text: `${vc.to_delete} حساب غير مؤكد تجاوز مهلته`, go: 'users' });
 
   const card = (label: string, v?: number, go?: [string, ('post' | 'comment')?]) => {
     const body = (
@@ -145,6 +147,7 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
       ) : (
         <div className="mb-5 rounded-2xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">✅ كل شيء يعمل، لا شيء يحتاج انتباهك الآن.</div>
       ))}
+      <OverviewExtras />
       {ov && (
         <>
           <h2 className="font-bold mb-3">اليوم</h2>

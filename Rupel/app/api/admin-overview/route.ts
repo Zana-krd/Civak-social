@@ -33,6 +33,26 @@ export async function POST(req: Request) {
   }, null);
   const waitlistPending = wl ? wl.filter((x) => x.status !== 'accepted' && x.status !== 'rejected').length : 0;
   if (action === 'badges') return Response.json({ ok: true, waitlistPending });
+  if (action === 'extras') {
+    const cl = await safe(async () => { const r = await admin.from('user_clients').select('user_id,platform,pwa'); return r.error ? null : ((r.data as any[]) || []); }, null);
+    const sub = await safe(async () => { const r = await admin.from('push_subscriptions').select('user_id,endpoint'); return r.error ? null : ((r.data as any[]) || []); }, null);
+    const due = await safe(async () => { const r = await admin.rpc('verify_ladder_due'); return r.error ? null : ((r.data as any[]) || []); }, null);
+    const exp = await safe(async () => { const r = await admin.rpc('unverified_expired'); return r.error ? null : ((r.data as any[]) || []); }, null);
+    const st = await safe(async () => { const r = await admin.from('site_settings').select('key,value'); return r.error ? [] : ((r.data as any[]) || []); }, [] as any[]);
+    const sv = (k: string, d: any) => { const x = (st as any[]).find((y) => y.key === k); return x ? x.value : d; };
+    const per = (pred: (r: any) => boolean) => new Set((cl || []).filter(pred).map((r) => String(r.user_id))).size;
+    const pushUsers = sub ? new Set(sub.map((r) => String(r.user_id))).size : null;
+    const kinds = { apple: 0, fcm: 0, other: 0 };
+    (sub || []).forEach((r) => { const e = String(r.endpoint); if (e.includes('web.push.apple.com')) kinds.apple++; else if (e.includes('fcm.googleapis.com')) kinds.fcm++; else kinds.other++; });
+    return Response.json({
+      ok: true,
+      systems: cl ? { known: per(() => true), ios: per((r) => r.platform === 'ios'), android: per((r) => r.platform === 'android'), desktop: per((r) => r.platform === 'desktop'), pwa: per((r) => !!r.pwa) } : null,
+      push: sub ? { users: pushUsers, ...kinds } : null,
+      ladder: due ? { stage1: due.filter((r) => Number(r.stage) === 1).length, stage2: due.filter((r) => Number(r.stage) === 2).length, stage3: due.filter((r) => Number(r.stage) === 3).length, expired: exp ? exp.length : 0 } : null,
+      purgeOn: process.env.PURGE_UNVERIFIED === '1',
+      settings: { signups_open: sv('signups_open', true) !== false, read_only: sv('read_only', false) === true, bots_paused: sv('bots_paused', false) === true, maintenance: !!(sv('maintenance', {}) || {}).on },
+    });
+  }
   if (action !== 'overview') return Response.json({ error: 'unknown_action' }, { status: 400 });
 
   const now = Date.now();
