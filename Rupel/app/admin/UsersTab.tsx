@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
+import AccountsCard from './AccountsCard';
 
 type Client = { platform: string; os: string; device: string; browser: string; pwa: boolean; lang: string; last: string };
 type U = {
@@ -21,6 +22,7 @@ const ago = (v?: string | null) => {
   if (m < 48 * 60) return `قبل ${Math.round(m / 60)} س`;
   return `قبل ${Math.round(m / 1440)} يوم`;
 };
+const daysLeft = (u: U) => Math.max(0, 7 - Math.floor((Date.now() - new Date(u.created_at).getTime()) / 86400000));
 const kindOf = (u: U) => (u.is_bot ? 'bot' : u.official ? 'official' : u.banned ? 'banned' : !u.confirmed ? 'unconfirmed' : 'member');
 const platOf = (u: U) => (u.clients.length ? u.clients[0].platform : 'unknown');
 
@@ -120,46 +122,6 @@ export default function UsersTab() {
         <p className="text-xs text-gray-500 mt-2">{shown.length} من {rows.length} · «النظام» يُسجَّل عندما يفتح العضو التطبيق بعد هذا التحديث، لذا الحسابات القديمة تظهر «غير معروف» إلى أن تدخل. لا IP ولا بصمة جهاز.</p>
       </Card>
 
-      <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
-        <table className="w-full text-sm min-w-[680px]">
-          <thead>
-            <tr className="text-xs text-gray-500">
-              <th className="text-start font-semibold p-2">الحساب</th>
-              <th className="text-start font-semibold p-2">النظام / المتصفح</th>
-              <th className="text-start font-semibold p-2">الإشعارات</th>
-              <th className="text-start font-semibold p-2">آخر دخول</th>
-              <th className="text-start font-semibold p-2">نشاط</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.length === 0 && <tr><td colSpan={5} className="p-4 text-gray-500">لا نتائج.</td></tr>}
-            {shown.map((x) => (
-              <tr key={x.id} onClick={() => { setSel(x.id); setMode(null); }} className={`border-t border-gray-100 cursor-pointer ${sel === x.id ? 'bg-amber-50' : ''}`}>
-                <td className="p-2 align-top">
-                  <div className="flex flex-wrap items-center gap-1">
-                    <b dir="ltr">@{uname(x)}</b>
-                    {x.is_bot && <Badge tone="dark">🤖 بوت</Badge>}
-                    {x.is_admin && <Badge tone="dark">مشرف</Badge>}
-                    {x.official && <Badge tone="amber">رسمي</Badge>}
-                    {x.banned && <Badge tone="red">موقوف</Badge>}
-                    {!x.confirmed && !x.is_bot && <Badge tone="amber">غير مؤكد</Badge>}
-                  </div>
-                  <div className="text-xs text-gray-500 max-w-[220px] truncate" dir="ltr">{x.email}</div>
-                </td>
-                <td className="p-2 align-top text-xs">
-                  {x.clients.length === 0 ? <span className="text-gray-400">—</span> : x.clients.slice(0, 2).map((c, i) => (
-                    <div key={i}>{PLAT[c.platform] || '❔'} {c.device || c.os} · {c.browser}{c.pwa && <span className="ms-1 px-1.5 rounded-full bg-blue-50 text-blue-700 font-bold">PWA</span>}</div>
-                  ))}
-                </td>
-                <td className="p-2 align-top text-xs">{x.push.length ? x.push.map((p) => PUSH[p] || p).join(' + ') + ' ✓' : <span className="text-gray-400">لا</span>}</td>
-                <td className="p-2 align-top text-xs whitespace-nowrap">{ago(x.last_sign_in_at)}</td>
-                <td className="p-2 align-top text-xs whitespace-nowrap">{x.posts} / {x.comments}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
       {u && (
         <div className="border-2 border-amber-400 rounded-2xl bg-white p-4 space-y-3">
           <div className="flex items-start justify-between gap-2">
@@ -245,6 +207,49 @@ export default function UsersTab() {
           )}
         </div>
       )}
+      {kind === 'unconfirmed' && <AccountsCard />}
+      {kind !== 'unconfirmed' && (
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
+        <table className="w-full text-sm min-w-[680px]">
+          <thead>
+            <tr className="text-xs text-gray-500">
+              <th className="text-start font-semibold p-2">الحساب</th>
+              <th className="text-start font-semibold p-2">النظام / المتصفح</th>
+              <th className="text-start font-semibold p-2">الإشعارات</th>
+              <th className="text-start font-semibold p-2">آخر دخول</th>
+              <th className="text-start font-semibold p-2">نشاط</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.length === 0 && <tr><td colSpan={5} className="p-4 text-gray-500">لا نتائج.</td></tr>}
+            {shown.map((x) => (
+              <tr key={x.id} onClick={() => { setSel(x.id); setMode(null); }} className={`border-t border-gray-100 cursor-pointer ${sel === x.id ? 'bg-amber-50' : ''}`}>
+                <td className="p-2 align-top">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <b dir="ltr">@{uname(x)}</b>
+                    {x.is_bot && <Badge tone="dark">🤖 بوت</Badge>}
+                    {x.is_admin && <Badge tone="dark">مشرف</Badge>}
+                    {x.official && <Badge tone="amber">رسمي</Badge>}
+                    {x.banned && <Badge tone="red">موقوف</Badge>}
+                    {!x.confirmed && !x.is_bot && <Badge tone="amber">غير مؤكد · {daysLeft(x)} يوم</Badge>}
+                  </div>
+                  <div className="text-xs text-gray-500 max-w-[220px] truncate" dir="ltr">{x.email}</div>
+                </td>
+                <td className="p-2 align-top text-xs">
+                  {x.clients.length === 0 ? <span className="text-gray-400">—</span> : x.clients.slice(0, 2).map((c, i) => (
+                    <div key={i}>{PLAT[c.platform] || '❔'} {c.device || c.os} · {c.browser}{c.pwa && <span className="ms-1 px-1.5 rounded-full bg-blue-50 text-blue-700 font-bold">PWA</span>}</div>
+                  ))}
+                </td>
+                <td className="p-2 align-top text-xs">{x.push.length ? x.push.map((p) => PUSH[p] || p).join(' + ') + ' ✓' : <span className="text-gray-400">لا</span>}</td>
+                <td className="p-2 align-top text-xs whitespace-nowrap">{ago(x.last_sign_in_at)}</td>
+                <td className="p-2 align-top text-xs whitespace-nowrap">{x.posts} / {x.comments}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      )}
+
     </div>
   );
 }
