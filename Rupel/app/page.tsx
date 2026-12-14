@@ -1578,6 +1578,36 @@ const PwField = ({ value, onChange, placeholder, autoComplete, className, showLa
 };
 
 // the ready-made greeting of the welcome steps; it must never stay behind as a draft
+/** Push notifications belong to the device: drop this device's subscription (used before signing out). */
+async function dropDevicePush() {
+  try {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+    const sub = await reg?.pushManager.getSubscription();
+    if (!sub) return;
+    await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    await sub.unsubscribe();
+  } catch {}
+}
+/** If another account enabled notifications on this device earlier, release them (returns true when something was released). */
+async function releaseOthersPush(): Promise<boolean> {
+  try {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return false;
+    const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+    const sub = await reg?.pushManager.getSubscription();
+    if (!sub) return false;
+    const { data } = await supabase.auth.getSession();
+    const tk = data.session?.access_token;
+    if (!tk) return false;
+    const r = await fetch('/api/push-device', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tk}` },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    });
+    const j = await r.json().catch(() => ({}));
+    return Number(j?.released || 0) > 0;
+  } catch { return false; }
+}
 const isOnbHello = (v: string) => { const x = String(v || '').trim(); return x === t.ku.onbHello || x === t.so.onbHello; };
 
 const pcFormatTimeAgo = (iso: any, d: any): string => {
@@ -2425,7 +2455,15 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     navigator.serviceWorker
       .getRegistration('/sw.js')
       .then((reg) => reg?.pushManager.getSubscription())
-      .then((sub) => setPushState(sub && Notification.permission === 'granted' ? 'on' : 'off'))
+      .then(async (sub) => {
+        if (sub && user?.id && (await releaseOthersPush())) {
+          // somebody else had notifications on for this device: they stop here, this account starts clean
+          try { await sub.unsubscribe(); } catch {}
+          setPushState('off');
+          return;
+        }
+        setPushState(sub && Notification.permission === 'granted' ? 'on' : 'off');
+      })
       .catch(() => {});
   }, [VAPID_PUB, user?.id]);
   const [pushBanner, setPushBanner] = useState<'none' | 'enable' | 'ios'>('none');
@@ -2625,6 +2663,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
         setPushState(perm === 'denied' ? 'denied' : 'off');
         return;
       }
+      await releaseOthersPush();
       const sub = existing || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(VAPID_PUB) }));
       const j: any = sub.toJSON();
       const { error } = await supabase.from('push_subscriptions').upsert(
@@ -4805,6 +4844,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       return;
     }
     dzClose();
+    await dropDevicePush();
     await supabase.auth.signOut();
     setProfile(null);
     setViewedAuthor(null);
@@ -4837,6 +4877,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   };
   const signOutEverywhere = async () => {
     if (!window.confirm(dict.stSignOutAllConfirm)) return;
+    await dropDevicePush();
     await supabase.auth.signOut({ scope: 'global' });
     setProfile(null);
     setViewedAuthor(null);
@@ -4868,6 +4909,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   const handleLogout = async () => {
+    await dropDevicePush();
     await supabase.auth.signOut();
     setProfile(null);
     setViewedAuthor(null);
