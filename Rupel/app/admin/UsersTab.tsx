@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
 import AccountsCard from './AccountsCard';
+import DeleteReasonsCard from './DeleteReasonsCard';
 import { logAdmin } from '../../lib/adminLog';
 
 type Client = { platform: string; os: string; device: string; browser: string; pwa: boolean; lang: string; last: string };
@@ -232,6 +233,7 @@ export default function UsersTab() {
         </div>
       )}
       {kind === 'unconfirmed' && <AccountsCard />}
+      {state === 'deleting' && <DeleteReasonsCard />}
       {kind !== 'unconfirmed' && (
       <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
         <table className="w-full text-sm min-w-[680px]">
