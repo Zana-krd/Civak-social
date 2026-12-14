@@ -55,6 +55,7 @@ export default function UsersTab() {
   const [plat, setPlat] = useState('all');
   const [flag, setFlag] = useState<'' | 'pwa' | 'push' | 'nopush' | 'ku' | 'so'>('');
   const [state, setState] = useState<'' | 'deactivated' | 'deleting' | 'banned'>('');
+  const [showReasons, setShowReasons] = useState(false);
   const [sort, setSort] = useState<'active' | 'joined' | 'login' | 'posts'>('active');
   useEffect(() => { supabase.rpc('admin_founder_id').then((r) => { if (!r.error && r.data) setFounderId(String(r.data)); }); }, []);
 
@@ -128,13 +129,14 @@ export default function UsersTab() {
         <input className={inputCls} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم المستخدم أو البريد" />
         <Btn kind="primary" onClick={() => load(q)}>بحث</Btn>
         <Btn onClick={exportCsv}>CSV</Btn>
+        <Btn onClick={() => setShowReasons(true)}>أسباب طلبات الحذف</Btn>
       </form>
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       <Card>
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <span className="text-xs text-gray-500 w-12">النوع</span>
-          {([['all', 'الكل'], ['member', 'أعضاء'], ['unconfirmed', 'غير مؤكد'], ['dormant', '😴 خاملون'], ['bot', '🤖 بوتات'], ['official', '✅ رسمي'], ['banned', 'موقوف']] as const).map(([k, l]) => (
+          {([['all', 'الكل'], ['member', 'أعضاء'], ['unconfirmed', 'غير مؤكد'], ['dormant', 'خاملون'], ['bot', 'بوتات'], ['official', 'رسمي'], ['banned', 'موقوف']] as const).map(([k, l]) => (
             <Chip key={k} on={kind === k} onClick={() => setKind(k)}>{l} {counts[k] ?? 0}</Chip>
           ))}
         </div>
@@ -146,13 +148,13 @@ export default function UsersTab() {
         </div>
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <span className="text-xs text-gray-500 w-12">الحالة</span>
-          <Chip on={state === 'deactivated'} onClick={() => setState(state === 'deactivated' ? '' : 'deactivated')}>⏸ عطّلوا حسابهم مؤقتاً {rows.filter((x) => x.deactivated_until && !x.delete_after).length}</Chip>
-          <Chip on={state === 'deleting'} onClick={() => setState(state === 'deleting' ? '' : 'deleting')}>🗑 طلبوا الحذف {rows.filter((x) => x.delete_after).length}</Chip>
-          <Chip on={state === 'banned'} onClick={() => setState(state === 'banned' ? '' : 'banned')}>⛔ أوقفتُهم أنا {rows.filter((x) => x.banned).length}</Chip>
+          <Chip on={state === 'deactivated'} onClick={() => setState(state === 'deactivated' ? '' : 'deactivated')}>عطّلوا حسابهم مؤقتاً {rows.filter((x) => x.deactivated_until && !x.delete_after).length}</Chip>
+          <Chip on={state === 'deleting'} onClick={() => setState(state === 'deleting' ? '' : 'deleting')}>طلبوا الحذف {rows.filter((x) => x.delete_after).length}</Chip>
+          <Chip on={state === 'banned'} onClick={() => setState(state === 'banned' ? '' : 'banned')}>أوقفتُهم أنا {rows.filter((x) => x.banned).length}</Chip>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-gray-500 w-12">النظام</span>
-          {([['all', 'الكل'], ['ios', '🍎 iOS'], ['android', '🤖 Android'], ['desktop', '💻 كمبيوتر'], ['unknown', 'غير معروف']] as const).map(([k, l]) => (
+          {([['all', 'الكل'], ['ios', 'iOS'], ['android', 'Android'], ['desktop', 'كمبيوتر'], ['unknown', 'غير معروف']] as const).map(([k, l]) => (
             <Chip key={k} on={plat === k} onClick={() => setPlat(k)}>{l} {k === 'all' ? '' : counts[k] ?? 0}</Chip>
           ))}
           <span className="text-gray-300">|</span>
@@ -251,8 +253,19 @@ export default function UsersTab() {
         </div>
       )}
       {kind === 'unconfirmed' && <AccountsCard />}
-      {kind === 'member' && <ReactivationCard />}
-      {state === 'deleting' && <DeleteReasonsCard />}
+      {kind === 'dormant' && <div className="text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-xl p-3">الخاملون: أعضاء مؤكَّدون لم يظهر لهم نشاط منذ {DORMANT_DAYS} يومًا أو أكثر.</div>}
+      {kind === 'dormant' && <ReactivationCard />}
+      {showReasons && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center p-4 overflow-y-auto" onClick={() => setShowReasons(false)}>
+          <div className="bg-white rounded-2xl w-full max-w-2xl p-4 mt-8 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <b className="text-base">أسباب طلبات حذف الحسابات</b>
+              <button type="button" className="text-sm text-gray-500" onClick={() => setShowReasons(false)}>✕ إغلاق</button>
+            </div>
+            <DeleteReasonsCard />
+          </div>
+        </div>
+      )}
       {kind !== 'unconfirmed' && (
       <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
         <table className="w-full text-sm min-w-[680px]">

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import StatsTab from './StatsTab';
+import Icon from './icons';
 import UsersTab from './UsersTab';
 import ContentTab from './ContentTab';
 import AnnouncementsTab from './AnnouncementsTab';
@@ -133,11 +134,11 @@ function ReportsTab() {
 }
 
 const GROUPS: { title: string; items: [string, string, string][] }[] = [
-  { title: 'الرئيسية', items: [['overview', 'نظرة عامة', '📊'], ['analytics', 'تحليلات', '📈']] },
-  { title: 'المجتمع', items: [['users', 'المستخدمون', '👥'], ['reports', 'البلاغات', '🚩'], ['content', 'المحتوى والأخبار', '📝']] },
-  { title: 'الحسابات الخاصة', items: [['official', 'حسابات رسمية', '✅'], ['bots', 'البوتات', '🤖']] },
-  { title: 'الإعلانات', items: [['notices', 'إعلانات رسمية', '📢'], ['ads', 'إعلانات تجارية', '💰']] },
-  { title: 'النظام', items: [['audit', 'سجل الإجراءات', '🧾'], ['settings', 'الإعدادات', '⚙️']] },
+  { title: 'الرئيسية', items: [['overview', 'نظرة عامة', 'overview'], ['analytics', 'تحليلات', 'analytics']] },
+  { title: 'المجتمع', items: [['users', 'المستخدمون', 'users'], ['reports', 'البلاغات', 'reports'], ['content', 'المحتوى والأخبار', 'content']] },
+  { title: 'الحسابات الخاصة', items: [['official', 'حسابات رسمية', 'official'], ['bots', 'البوتات', 'bots']] },
+  { title: 'الإعلانات', items: [['notices', 'إعلانات رسمية', 'notices'], ['ads', 'إعلانات تجارية', 'ads']] },
+  { title: 'النظام', items: [['audit', 'سجل الإجراءات', 'audit'], ['settings', 'الإعدادات', 'settings']] },
 ];
 const TABS: [string, string][] = GROUPS.flatMap((g) => g.items.map(([k, l]) => [k, l] as [string, string]));
 
@@ -228,7 +229,7 @@ export default function AdminClient() {
                     {g.items.map(([k, label, icon]) => (
                       <button key={k} type="button" onClick={() => go(k)}
                         className={`w-full flex items-center gap-2 px-3 h-10 rounded-xl text-sm font-semibold text-start transition ${tab === k ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-amber-50'}`}>
-                        <span className="w-5 text-center">{icon}</span>
+                        <Icon name={icon} className="w-5 h-5 shrink-0" />
                         <span className="flex-1">{label}</span>
                         {badgeOf(k) > 0 && <span className="px-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold">{badgeOf(k)}</span>}
                       </button>

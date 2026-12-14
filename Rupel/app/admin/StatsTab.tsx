@@ -106,30 +106,28 @@ export default function StatsTab({ part = 'overview', onOpen }: { part?: 'overvi
           </h3>
           <span className="text-xs text-gray-500">المجموع: <b className="text-gray-900 text-base">{total}</b></span>
         </div>
-        <div className="flex gap-2" dir="ltr">
-          <div className="flex flex-col justify-between text-[10px] text-gray-400 h-32 text-right w-5">
-            <span>{top}</span>
-            <span>{Math.round(top / 2)}</span>
-            <span>0</span>
-          </div>
-          <div className="flex-1">
-            <div className="relative h-32 border-b border-gray-300">
-              <div className="absolute inset-x-0 top-0 border-t border-dashed border-gray-100" />
-              <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-gray-100" />
-              <div className="absolute inset-0 flex items-end gap-[2px]">
-                {days.map((d, i) => (
-                  <div key={d.day} className="flex-1 h-full flex items-end" title={`${d.day}: ${vals[i]}`}>
-                    <div style={{ height: `${(vals[i] / top) * 100}%`, background: color, minHeight: vals[i] > 0 ? 3 : 0 }} className="w-full rounded-t-sm" />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="flex mt-1 text-[10px] text-gray-400">
-              {days.map((d, i) => (
-                <span key={d.day} className="flex-1 text-center overflow-visible whitespace-nowrap">{i % step === 0 ? short(d.day) : ''}</span>
-              ))}
-            </div>
-          </div>
+        <div dir="ltr">
+          <svg viewBox="0 0 600 170" className="w-full h-44" role="img" aria-label={label}>
+            {[0, 0.5, 1].map((g) => (
+              <g key={g}>
+                <line x1="34" x2="596" y1={140 - g * 120} y2={140 - g * 120} stroke="#E5E7EB" strokeDasharray={g === 0 ? '0' : '3 4'} />
+                <text x="28" y={144 - g * 120} textAnchor="end" fontSize="10" fill="#9CA3AF">{Math.round(top * g)}</text>
+              </g>
+            ))}
+            {(() => {
+              const n = Math.max(1, vals.length - 1);
+              const pts = vals.map((v, i) => [34 + (i / n) * 562, 140 - (v / top) * 120] as const);
+              const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+              return (
+                <>
+                  <polygon points={`34,140 ${line} 596,140`} fill={color} opacity="0.10" />
+                  <polyline points={line} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+                  {pts.map(([x, y], i) => (vals[i] > 0 && vals.length <= 40 ? <circle key={i} cx={x} cy={y} r="3" fill={color}><title>{`${days[i].day}: ${vals[i]}`}</title></circle> : null))}
+                  {days.map((d, i) => (i % step === 0 ? <text key={d.day} x={34 + (i / n) * 562} y="160" textAnchor="middle" fontSize="10" fill="#9CA3AF">{short(d.day)}</text> : null))}
+                </>
+              );
+            })()}
+          </svg>
         </div>
       </div>
     );
@@ -178,7 +176,15 @@ export default function StatsTab({ part = 'overview', onOpen }: { part?: 'overvi
         const panel = 'bg-white border border-gray-200 rounded-2xl p-4';
         return (
           <div className="mt-8 space-y-4">
-            {isA ? <h2 className="font-bold">آخر 7 أيام</h2> : <h2 className="font-bold">آخر النشاط</h2>}
+            <h2 className="font-bold">آخر 7 أيام</h2>
+            {!isA && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {card('أعضاء نشطون', ov.week.activeMembers)}
+                {card('زيارات الصفحة الترحيبية', ov.visits?.uniques7)}
+                {card('حسابات جديدة', ov.visits?.signups7)}
+                <div className="bg-white border border-gray-200 rounded-2xl p-4 text-center"><div className="text-2xl font-extrabold text-amber-600">{ov.visits && ov.visits.uniques7 > 0 ? Math.min(100, Math.round((ov.visits.signups7 / ov.visits.uniques7) * 100)) + '%' : '—'}</div><div className="text-xs text-gray-500 mt-1">نسبة التسجيل</div></div>
+              </div>
+            )}
             {isA && (<>
             {ov.visits ? (() => {
               const v = ov.visits;
@@ -246,35 +252,7 @@ export default function StatsTab({ part = 'overview', onOpen }: { part?: 'overvi
                 </ul>
               </div>
               )}
-              {!isA && (
-              <div className={panel}>
-                <div className="text-sm font-bold mb-2">آخر الأعضاء انضماماً</div>
-                <ul className="text-sm space-y-1.5">
-                  {ov.latestMembers.map((m, i) => (
-                    <li key={i} className="flex justify-between gap-2"><span className="truncate">{m.full_name || m.username} <span dir="ltr" className="text-xs text-gray-400">@{m.username}</span></span><span className="text-xs text-gray-400 shrink-0">{ago(m.created_at)}</span></li>
-                  ))}
-                </ul>
-              </div>
-              )}
             </div>
-            {!isA && (
-            <div className={panel}>
-              <div className="flex items-center justify-between mb-2">
-                <div className="text-sm font-bold">آخر منشورات الأعضاء</div>
-                <button type="button" onClick={() => onOpen?.('content', 'post')} className="text-xs text-amber-700 font-semibold">إدارة المحتوى ›</button>
-              </div>
-              {ov.latestPosts.length === 0 ? <p className="text-xs text-gray-400">لا منشورات من الأعضاء في آخر 7 أيام.</p> : (
-                <ul className="divide-y divide-gray-100">
-                  {ov.latestPosts.map((p) => (
-                    <li key={p.id} className="py-2 text-sm">
-                      <div className="flex justify-between gap-2 text-xs text-gray-500"><span dir="ltr">@{p.handle}</span><span>{ago(p.at)}</span></div>
-                      <div className="text-gray-800 line-clamp-2" dir="auto">{p.text || '—'}</div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            )}
           </div>
         );
       })()}
