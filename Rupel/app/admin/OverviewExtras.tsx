@@ -110,7 +110,7 @@ export default function OverviewExtras({ alerts = [], reportsOpen = 0, onOpen }:
           <Kpi label="نشطون اليوم" v={x.daily.active ?? '—'} sub="دخلوا اليوم" />
           <Kpi label="منشورات" v={x.daily.posts[0] ?? '—'} pair={x.daily.posts} />
           <Kpi label="تأكيد البريد" v={confPct === null ? '—' : `${confPct}%`} sub={vc ? `${vc.unverified} معلّق` : ''} />
-          <Kpi label="إشعارات (داخل التطبيق)" v={x.daily.notifs[0] ?? '—'} pair={x.daily.notifs} />
+          <Kpi label="إشعارات اليوم للأعضاء" v={x.daily.notifs[0] ?? '—'} pair={x.daily.notifs} />
         </div>
       </Card>
 
