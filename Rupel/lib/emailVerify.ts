@@ -21,8 +21,10 @@ export async function issueAndSend(admin: any, user: { id: string; email: string
   if (up.error) return { ok: false as const, error: 'db' };
   const link = `${siteUrl()}/api/email-verify?t=${token}`;
   const subject = reminder ? 'Rûpel · Hesabê te tê jêbirin · هەژمارەکەت دەسڕدرێتەوە' : 'Rûpel · E-Maila xwe piştrast bike · ئیمەیڵەکەت پشتڕاست بکەرەوە';
+  const within = n === 1 ? 'di nav rojekê de' : `di nav ${n} rojan de`;
+  const withinSo = n === 1 ? 'لە ماوەی یەک ڕۆژدا' : `لە ماوەی ${nSo} ڕۆژدا`;
   const intro = reminder
-    ? [`Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Eger tu di nav ${n} rojan de piştrast nekî, hesabê te tê jêbirin.`, `هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. ئەگەر لە ماوەی ${nSo} ڕۆژدا پشتڕاستی نەکەیتەوە، هەژمارەکەت دەسڕدرێتەوە.`]
+    ? [`Hesabê te li Rûpelê ye, lê E-Mail hê nehatiye piştrastkirin. Eger tu ${within} piştrast nekî, hesabê te tê jêbirin.`, `هەژمارەکەت لە رووپەل هەیە، بەڵام ئیمەیڵەکەت هێشتا پشتڕاست نەکراوەتەوە. ئەگەر ${withinSo} پشتڕاستی نەکەیتەوە، هەژمارەکەت دەسڕدرێتەوە.`]
     : ['Ji bo piştrastkirina E-Maila xwe, bişkojka jêrîn bitikîne.', 'بۆ پشتڕاستکردنەوەی ئیمەیڵەکەت، دوگمەی خوارەوە دابگرە.'];
   const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px">
     <div style="font-size:42px;font-weight:800;color:#101828;text-align:center"><span style="color:#B45309">R</span>ûpel</div>
