@@ -117,7 +117,8 @@ export const STICKER_PACKS: StickerPack[] = [
    ["asiti", "Aştî!"],
    ["na", "Na!"],
    ["sevxwes", "Şev xweş"],
-   ["aferin", "Aferîn!"]
+   ["aferin", "Aferîn!"],
+   ["rojbas", "Roj baş!"]
   ]
  }
 ];
