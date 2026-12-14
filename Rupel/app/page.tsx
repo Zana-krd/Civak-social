@@ -3604,6 +3604,9 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       if (document.visibilityState === 'visible') poll();
     };
     document.addEventListener('visibilitychange', onVisible);
+    // the service worker skips the device notification while the app is in front and asks us to refresh instead
+    const onSw = (e: MessageEvent) => { if (e?.data?.type === 'rupel-push') poll(); };
+    try { navigator.serviceWorker?.addEventListener('message', onSw); } catch {}
 
     const channel = supabase
       .channel('notifications-realtime-' + uid)
@@ -3626,6 +3629,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      try { navigator.serviceWorker?.removeEventListener('message', onSw); } catch {}
       supabase.removeChannel(channel);
     };
   }, [user?.id]);
