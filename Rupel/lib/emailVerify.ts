@@ -36,6 +36,10 @@ export async function issueAndSend(admin: any, user: { id: string; email: string
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from, to: [user.email], subject, html }),
   });
-  if (!r.ok) return { ok: false as const, error: 'send_failed' };
+  if (!r.ok) {
+    let why = '';
+    try { const j: any = await r.json(); why = String(j?.message || j?.name || ''); } catch {}
+    return { ok: false as const, error: ('send_failed ' + r.status + (why ? ': ' + why : '')).slice(0, 240) };
+  }
   return { ok: true as const };
 }
