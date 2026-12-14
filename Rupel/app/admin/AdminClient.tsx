@@ -133,7 +133,7 @@ function ReportsTab() {
 }
 
 const GROUPS: { title: string; items: [string, string, string][] }[] = [
-  { title: 'الرئيسية', items: [['overview', 'نظرة عامة', '📊']] },
+  { title: 'الرئيسية', items: [['overview', 'نظرة عامة', '📊'], ['analytics', 'تحليلات', '📈']] },
   { title: 'المجتمع', items: [['users', 'المستخدمون', '👥'], ['reports', 'البلاغات', '🚩'], ['content', 'المحتوى والأخبار', '📝']] },
   { title: 'الحسابات الخاصة', items: [['official', 'حسابات رسمية', '✅'], ['bots', 'البوتات', '🤖']] },
   { title: 'الإعلانات', items: [['notices', 'إعلانات رسمية', '📢'], ['ads', 'إعلانات تجارية', '💰']] },
@@ -240,6 +240,7 @@ export default function AdminClient() {
           </aside>
           <div className="flex-1 min-w-0">
         {tab === 'overview' && <StatsTab onOpen={(t, k) => { if (k) setContentKind(k); if (t === 'news') { setContentSub('news'); t = 'content'; } else if (t === 'content') setContentSub('posts'); setTab(t); window.scrollTo(0, 0); }} />}
+        {tab === 'analytics' && <StatsTab part="analytics" />}
         {tab === 'reports' && <ReportsTab />}
         {tab === 'users' && <UsersTab />}
         {tab === 'official' && <OfficialTab />}
