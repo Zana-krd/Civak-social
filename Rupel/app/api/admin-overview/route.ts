@@ -44,13 +44,29 @@ export async function POST(req: Request) {
     const pushUsers = sub ? new Set(sub.map((r) => String(r.user_id))).size : null;
     const kinds = { apple: 0, fcm: 0, other: 0 };
     (sub || []).forEach((r) => { const e = String(r.endpoint); if (e.includes('web.push.apple.com')) kinds.apple++; else if (e.includes('fcm.googleapis.com')) kinds.fcm++; else kinds.other++; });
+    const H3 = 3 * H, nowMs = Date.now(), loc = new Date(nowMs + H3);
+    const d0 = Date.UTC(loc.getUTCFullYear(), loc.getUTCMonth(), loc.getUTCDate()) - H3;
+    const iso = (t: number) => new Date(t).toISOString();
+    const cnt = async (table: string, col: string, from: number, to: number) => safe(async () => { const r = await admin.from(table).select('id', { count: 'exact', head: true }).gte(col, iso(from)).lt(col, iso(to)); return r.error ? null : (r.count ?? 0); }, null as number | null);
+    const [uT, uY, pT, pY, nT, nY] = await Promise.all([
+      cnt('profiles', 'created_at', d0, d0 + 24 * H), cnt('profiles', 'created_at', d0 - 24 * H, d0),
+      cnt('posts', 'created_at', d0, d0 + 24 * H), cnt('posts', 'created_at', d0 - 24 * H, d0),
+      cnt('notifications', 'created_at', d0, d0 + 24 * H), cnt('notifications', 'created_at', d0 - 24 * H, d0),
+    ]);
+    const act = await safe(async () => { let n = 0; for (let pg = 1; pg <= 10; pg++) { const r = await admin.auth.admin.listUsers({ page: pg, perPage: 1000 }); const b = ((r.data?.users as any[]) || []); n += b.filter((u) => u.last_sign_in_at && Date.parse(u.last_sign_in_at) >= d0).length; if (b.length < 1000) break; } return n; }, null as number | null);
+    const lastRem = await safe(async () => { const r = await admin.from('user_consents').select('verify_reminded_at').not('verify_reminded_at', 'is', null).order('verify_reminded_at', { ascending: false }).limit(1); return r.error ? null : ((r.data as any[])[0]?.verify_reminded_at || null); }, null as string | null);
+    const lastNews = await safe(async () => { const r = await admin.from('news_sources').select('last_run').not('last_run', 'is', null).order('last_run', { ascending: false }).limit(1); return r.error ? null : ((r.data as any[])[0]?.last_run || null); }, null as string | null);
+    const botRows = await safe(async () => { const r = await admin.from('bots').select('active,last_post_at'); return r.error ? null : ((r.data as any[]) || []); }, null as any[] | null);
+    const daily = { users: [uT, uY], posts: [pT, pY], notifs: [nT, nY], active: act };
+    const runs = { reminder: lastRem, news: lastNews, bots: botRows ? (botRows.map((b) => b.last_post_at).filter(Boolean).sort().pop() || null) : null };
+    const botsStopped = botRows ? botRows.filter((b) => !b.active).length : 0;
     return Response.json({
-      ok: true,
+      ok: true, daily, runs, botsStopped,
       systems: cl ? { known: per(() => true), ios: per((r) => r.platform === 'ios'), android: per((r) => r.platform === 'android'), desktop: per((r) => r.platform === 'desktop'), pwa: per((r) => !!r.pwa) } : null,
       push: sub ? { users: pushUsers, ...kinds } : null,
       ladder: due ? { stage1: due.filter((r) => Number(r.stage) === 1).length, stage2: due.filter((r) => Number(r.stage) === 2).length, stage3: due.filter((r) => Number(r.stage) === 3).length, expired: exp ? exp.length : 0 } : null,
       purgeOn: process.env.PURGE_UNVERIFIED === '1',
-      settings: { signups_open: sv('signups_open', true) !== false, read_only: sv('read_only', false) === true, bots_paused: sv('bots_paused', false) === true, maintenance: !!(sv('maintenance', {}) || {}).on },
+      settings: { signups_open: sv('signups_open', true) !== false, read_only: sv('read_only', false) === true, bots_paused: sv('bots_paused', false) === true, maintenance: !!(sv('maintenance', {}) || {}).on, maintenance_full: sv('maintenance', { on: false, ku: '', so: '' }) },
     });
   }
   if (action !== 'overview') return Response.json({ error: 'unknown_action' }, { status: 400 });
