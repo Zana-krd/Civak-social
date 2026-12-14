@@ -52,10 +52,13 @@ export default function AccountsCard() {
     setBusy(true); setMsg(''); setConfirmAll(false);
     try {
       const j = await call({ action: 'send', ...payload });
-      if (!j.ok) setMsg('لم يُرسل: ' + (j.message || j.error || ''));
-      else setMsg(`أُرسل: ${j.sent} · فشل: ${j.failed} · تُخطّي (أُرسل قبل قليل): ${j.skipped}${j.error ? ' · السبب: ' + j.error : ''}`);
+      if (!j.ok) setMsg('❌ لم يُرسل: ' + (j.message || j.error || ''));
+      else if (j.sent > 0 && !j.failed) setMsg(`✅ أُرسل إلى ${j.sent} حساب${j.skipped ? ` · تُخطّي ${j.skipped} (أُرسل لهم قبل أقل من 10 دقائق)` : ''}. إن لم يصل: افحص البريد غير الهام (Spam).`);
+      else if (j.failed) setMsg(`❌ فشل الإرسال (${j.failed})${j.sent ? ` · نجح ${j.sent}` : ''}: ${j.error || 'سبب غير معروف'}`);
+      else if (j.skipped) setMsg('⏳ لم يُرسل شيء: أُرسل لهذا الحساب قبل أقل من 10 دقائق. انتظر قليلاً.');
+      else setMsg('لا يوجد من يستحق الإرسال (لا حسابات بقي لها 3 أيام أو أقل).');
     } catch (e: any) {
-      setMsg('لم يُرسل: ' + String(e?.message || e));
+      setMsg('❌ لم يُرسل: ' + String(e?.message || e));
     }
     setBusy(false);
     load();
@@ -103,6 +106,7 @@ export default function AccountsCard() {
               </li>
             ))}
           </ul>
+          {msg && <p className="sticky bottom-3 mt-3 bg-gray-900 text-white rounded-xl px-4 py-2 text-sm shadow-lg">{msg}</p>}
         </>
       )}
 
