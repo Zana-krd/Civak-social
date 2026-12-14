@@ -7,6 +7,31 @@ type Ad = {
   id: number; advertiser: string; title: string; body: string | null; image_url: string | null; link_url: string;
   starts_at: string; ends_at: string | null; active: boolean; max_impressions: number | null; impressions: number; clicks: number;
 };
+// Same look as the real sponsored card in the feed (dark app theme), so the admin sees what members will see.
+function AdPreview({ f }: { f: { advertiser: string; title: string; body: string; image_url: string } }) {
+  const [badImg, setBadImg] = useState(false);
+  useEffect(() => { setBadImg(false); }, [f.image_url]);
+  return (
+    <div className="rounded-2xl bg-gray-950 p-3" dir="ltr">
+      <div className="text-[11px] text-gray-500 mb-2" dir="rtl">معاينة كما سيراها الأعضاء في الخلاصة</div>
+      <div className="px-1 py-3">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-gray-800 text-gray-400">Sponsor</span>
+          <span className="text-xs text-gray-400" dir="auto">{f.advertiser || 'اسم المعلن'}</span>
+        </div>
+        <div className="block rounded-2xl overflow-hidden border border-gray-800 bg-gray-900">
+          {f.image_url && /^https:\/\//.test(f.image_url) && !badImg && /* eslint-disable-next-line @next/next/no-img-element */ <img src={f.image_url} alt="" onError={() => setBadImg(true)} className="w-full max-h-64 object-cover" />}
+          {f.image_url && badImg && <div className="p-3 text-xs text-red-400" dir="rtl">تعذّر تحميل الصورة، تحقق من الرابط.</div>}
+          <div className="p-3">
+            <p className="font-semibold text-white" dir="auto">{f.title || 'عنوان الإعلان'}</p>
+            {f.body && <p className="text-sm text-gray-400 mt-1" dir="auto">{f.body}</p>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const EMPTY = { id: null as number | null, advertiser: '', title: '', body: '', image_url: '', link_url: '', ends_at: '', active: true, max_impressions: '' };
 
 export default function AdsTab() {
@@ -71,6 +96,7 @@ export default function AdsTab() {
           <Field label="حد الظهور الأقصى (اختياري)"><input type="number" min={1} className={inputCls} value={f.max_impressions} onChange={(e) => set('max_impressions', e.target.value)} /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.active} onChange={(e) => set('active', e.target.checked)} /> مفعّل</label>
         </div>
+        <div className="mt-3"><AdPreview f={f} /></div>
         {error && <p className="mt-3 text-sm text-red-600" dir="ltr">{error}</p>}
         <div className="flex gap-2 mt-3">
           <Btn kind="primary" disabled={busy} onClick={save}>{f.id ? 'حفظ التعديل' : 'نشر الإعلان'}</Btn>

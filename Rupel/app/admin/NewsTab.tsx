@@ -127,6 +127,7 @@ export default function NewsTab() {
   };
 
   const n = items.filter((i) => sel[i.link]).length;
+  const [sub, setSub] = useState<'auto' | 'add' | 'one'>('auto');
 
   return (
     <div className="space-y-4">
@@ -143,9 +144,16 @@ export default function NewsTab() {
         </div>
       </Card>
 
-      <Card>
+      <div className="flex flex-wrap gap-2">
+        {([['auto', `المصادر التلقائية (${sources.length})`], ['add', 'إضافة وتجربة مصدر'], ['one', 'نشر رابط واحد']] as const).map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setSub(k)}
+            className={`px-4 h-9 rounded-full text-sm font-semibold border ${sub === k ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-700'}`}>{l}</button>
+        ))}
+      </div>
+
+      {sub === 'add' && (<Card>
         <div className="space-y-3">
-          <b>مصدر أخبار</b>
+          <b>إضافة وتجربة مصدر أخبار</b>
           <p className="text-xs text-gray-500">الصق عنوان موقع أو موجز (RSS / Sitemap)، فيُكتشف الموجز تلقائياً.</p>
           <div className="flex flex-wrap gap-2">
             {PRESETS.map(([l, u]) => <Btn key={u} onClick={() => setSrc(u)}>{l}</Btn>)}
@@ -169,18 +177,21 @@ export default function NewsTab() {
               <p className="text-xs text-gray-500">حتى 10 أخبار في المرة الواحدة. يُنشر عنوان الخبر مع رابطه، وتظهر بطاقة المعاينة تلقائياً.</p>
             </div>
           )}
+          <div className="pt-3 border-t border-gray-100 space-y-2">
+            <p className="text-xs text-gray-500">أعجبك المصدر؟ احفظه ليُنشر منه خبر جديد كل ساعتين تلقائياً (لا أقدم من يومين، ولا تكرار) باسم الحساب المختار في الأعلى.</p>
+            <Btn kind="primary" disabled={busy || !src.trim() || !accId} onClick={saveSource}>حفظ كمصدر تلقائي لهذا الحساب</Btn>
+            {autoNote && <p className="text-sm text-red-600">{autoNote}</p>}
+          </div>
         </div>
-      </Card>
+      </Card>)}
 
-      <Card>
+      {sub === 'auto' && (<Card>
         <div className="space-y-3">
-          <b>النشر التلقائي (خبر كل ساعتين)</b>
-          <p className="text-xs text-gray-500">اختر الحساب في الأعلى، والصق عنوان المصدر في خانة «مصدر أخبار»، ثم احفظه هنا. يُنشر منه خبر جديد كل ساعتين (لا أقدم من يومين، ولا تكرار).</p>
-          <Btn kind="primary" disabled={busy || !src.trim() || !accId} onClick={saveSource}>حفظ كمصدر تلقائي لهذا الحساب</Btn>
-          {autoNote && <p className="text-sm text-red-600">{autoNote}</p>}
+          <b>المصادر التلقائية (خبر كل ساعتين من كل مصدر)</b>
+          {sources.length === 0 && <p className="text-sm text-gray-500">لا مصادر محفوظة. أضف واحدًا من تبويب «إضافة وتجربة مصدر».</p>}
           {sources.map((s) => (
             <div key={s.id} className="p-3 bg-gray-50 rounded-xl space-y-1">
-              <div className="text-sm font-semibold">{s.label} ← {accName(s.account_id)} {s.active ? '' : '(متوقف)'}</div>
+              <div className="text-sm font-semibold flex flex-wrap items-center gap-2">{s.label} ← {accName(s.account_id)} <span className={`text-[11px] px-2 py-0.5 rounded-full ${s.active ? 'bg-green-50 text-green-700' : 'bg-gray-200 text-gray-600'}`}>{s.active ? 'يعمل' : 'متوقف'}</span></div>
               <div className="text-xs text-gray-500 break-all" dir="ltr">{s.url}</div>
               {s.last_run && <div className="text-xs text-gray-500">آخر تشغيل: {new Date(s.last_run).toLocaleString()} — {s.last_status}</div>}
               <div className="flex flex-wrap gap-2 pt-1">
@@ -208,9 +219,9 @@ export default function NewsTab() {
             </div>
           ))}
         </div>
-      </Card>
+      </Card>)}
 
-      <Card>
+      {sub === 'one' && (<Card>
         <div className="space-y-3">
           <b>نشر رابط خبر</b>
           <input className={inputCls} dir="ltr" value={one} onChange={(e) => setOne(e.target.value)} placeholder="https://…" />
@@ -218,7 +229,7 @@ export default function NewsTab() {
           <textarea className={inputCls} rows={2} dir="auto" value={oneTitle} onChange={(e) => setOneTitle(e.target.value)} placeholder="عنوان المنشور" />
           <Btn kind="primary" disabled={busy || !one.trim() || !oneTitle.trim() || !accId} onClick={publishOne}>نشر</Btn>
         </div>
-      </Card>
+      </Card>)}
     </div>
   );
 }
