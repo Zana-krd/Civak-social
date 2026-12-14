@@ -5,7 +5,7 @@ const EMAIL = 'info@rupel.app'
 type QA = { q: string; a: string }
 
 const KU: QA[] = [
-  { q: 'Ez çawa hesab çêkim?', a: 'Rûpelê veke, E-Mail û şîfreyekê binivîse. Kodek tê E-Maila te; wê binivîse û hesabê te amade ye. Eger E-Mail nehat, peldanka Spam jî kontrol bike.' },
+  { q: 'Ez çawa hesab çêkim?', a: 'Rûpelê veke, E-Mail û şîfreyekê binivîse. Lînkek tê E-Maila te; li ser lînkê bitikîne û hesabê te amade ye. Eger E-Mail nehat, peldanka Spam jî kontrol bike.' },
   { q: 'Şîfreya min ji bîr çû.', a: 'Li rûpela têketinê “Şîfre ji bîr kirî?” bitikîne. Girêdanek ji bo guhertina şîfreyê tê E-Maila te.' },
   { q: 'Ez çawa @navê xwe biguherînim?', a: 'Mîheng → Hesab → Navê bikarhêner. Tu dikarî her 30 rojan carekê biguherînî. Navê kevn 90 rojan ji bo kesî din nayê vekirin.' },
   { q: 'Kesek behsa min bike çi dibe?', a: 'Dema kesek di post an bersivekê de @navê te binivîse, agahdariyek digihîje te. Tu dikarî wê di Mîhengê de vemirînî.' },
@@ -17,7 +17,7 @@ const KU: QA[] = [
 ]
 
 const SO: QA[] = [
-  { q: 'چۆن هەژمار دروست بکەم؟', a: 'رووپەل بکەرەوە، E-Mail و وشەی نهێنییەک بنووسە. کۆدێک بۆ E-Mailەکەت دێت؛ بینووسە و هەژمارەکەت ئامادەیە. ئەگەر E-Mail نەهات، بوخچەی Spam بپشکنە.' },
+  { q: 'چۆن هەژمار دروست بکەم؟', a: 'رووپەل بکەرەوە، E-Mail و وشەی نهێنییەک بنووسە. بەستەرێک بۆ E-Mailەکەت دێت؛ کلیک لێ بکە و هەژمارەکەت ئامادەیە. ئەگەر E-Mail نەهات، بوخچەی Spam بپشکنە.' },
   { q: 'وشەی نهێنیم لەبیر چووە.', a: 'لە پەڕەی چوونەژوورەوە «وشەی نهێنیت لەبیرچووە؟» دابگرە. بەستەرێک بۆ گۆڕینی وشەی نهێنی دێت بۆ E-Mailەکەت.' },
   { q: 'چۆن @ناوی بەکارهێنەرەکەم بگۆڕم؟', a: 'ڕێکخستن ← هەژمار ← ناوی بەکارهێنەر. دەتوانیت هەر ٣٠ ڕۆژ جارێک بیگۆڕیت. ناوە کۆنەکە بۆ ٩٠ ڕۆژ بۆ کەسی تر نادرێتەوە.' },
   { q: 'ئەگەر کەسێک ئاماژەم پێ بکات چی دەبێت؟', a: 'کاتێک کەسێک لە پۆست یان لێدوانێکدا @ناوی تۆ بنووسێت، ئاگادارکردنەوەیەکت پێ دەگات. دەتوانیت لە ڕێکخستنەکان بیکوژێنیتەوە.' },

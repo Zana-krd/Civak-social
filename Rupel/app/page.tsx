@@ -720,6 +720,7 @@ const t = {
     wzNotifTitle: 'Agahdarî',
     wzNotifSub: 'Bizanibe gava kesek bersiv dide an te dişopîne.',
     wzDone: 'Biqede',
+    wzVerifySub: 'Me lînkek şand E-Maila te. Li ser lînka di E-Mailê de bitikîne, paşê vegere vir. Eger nehat, peldanka Spam jî binêre.',
     onbS2: 'Herî kêm 3 kesan bişopîne',
     onbS3: 'Agahdariyan çalak bike',
     onbS3Btn: 'Çalak bike',
@@ -794,10 +795,10 @@ const t = {
     cfClose: 'Baş e',
     cfExists: 'Bi vê E-Mailê hesabek heye. Têkeviyê an jî şîfreyê ji bîr kir bitikîne.',
     evTitle: 'E-Maila xwe piştrast bike',
-    evBody: 'Tu dikarî bixwînî û bigerî, lê ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike. Eger nekî, hesab di nav {d} rojan de tê jêbirin.',
+    evBody: 'Tu dikarî bixwînî, bigerî, hez bikî û kesan bişopînî. Ji bo nivîsandin û şîrovekirinê pêşî E-Maila xwe piştrast bike. Eger nekî, hesab di nav {d} rojan de tê jêbirin.',
     evBodyLate: 'Ji bo nivîsandin û bersivdanê, pêşî E-Maila xwe piştrast bike.',
-    evBodyHours: 'Tu dikarî bixwînî û bigerî, lê ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike. Eger nekî, hesab di nav {h} saetan de tê jêbirin.',
-    evBodyExpired: 'Tu dikarî bixwînî û bigerî, lê ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike. Mohleta te qediya, hesab di demek nêzîk de tê jêbirin.',
+    evBodyHours: 'Tu dikarî bixwînî, bigerî, hez bikî û kesan bişopînî. Ji bo nivîsandin û şîrovekirinê pêşî E-Maila xwe piştrast bike. Eger nekî, hesab di nav {h} saetan de tê jêbirin.',
+    evBodyExpired: 'Tu dikarî bixwînî, bigerî, hez bikî û kesan bişopînî. Ji bo nivîsandin û şîrovekirinê pêşî E-Maila xwe piştrast bike. Mohleta te qediya, hesab di demek nêzîk de tê jêbirin.',
     evCodePh: 'Koda 6-hejmarî',
     evCheck: 'Piştrast bike',
     evSend: 'Lînkê bişîne',
@@ -806,7 +807,7 @@ const t = {
     evBad: 'Kod şaş e.',
     evWait: 'Hinekî li bendê be, paşê dîsa biceribîne.',
     evDone: 'E-Mail hat piştrastkirin. Spas!',
-    evLocked: 'Ji bo nivîsandin û çalakiyê pêşî E-Maila xwe piştrast bike.',
+    evLocked: 'Ji bo nivîsandin û şîrovekirinê pêşî E-Maila xwe piştrast bike.',
     rcCodeTitle: 'Koda ji E-Maila xwe binivîse',
     rcCodeHint: 'Me kodek 6-hejmarî şand E-Maila te. Wê li vir binivîse.',
     rcCodeBtn: 'Bidomîne',
@@ -838,7 +839,7 @@ const t = {
     pcLinkCopied: 'Lînk hat kopîkirin',
     sdTitle: 'Hesabê te hat çêkirin',
     accountGone: 'Hesabê te nehat dîtin',
-    sdBody: 'Me E-Mailek ji te re şand. Li ser lînka di wê de bitikîne da ku E-Maila xwe piştrast bikî. Heta wê demê tu dikarî bixwînî, lê nikarî binivîsî an çalakî bikî. Eger tu E-Mailê nabînî, peldanka spam binêre.',
+    sdBody: 'Me E-Mailek ji te re şand. Li ser lînka di wê de bitikîne da ku E-Maila xwe piştrast bikî. Heta wê demê tu dikarî bixwînî, hez bikî û kesan bişopînî, lê nikarî binivîsî an şîrove bikî. Eger tu E-Mailê nabînî, peldanka spam binêre.',
     sdBtn: 'Baş e',
     pcLinkCopiedPaste: 'Girêdan hat kopîkirin. Di nivîsa postê de bixe.',
     pcShare: 'Parve bike',
@@ -1219,6 +1220,7 @@ const t = {
     wzNotifTitle: 'ئاگادارکردنەوە',
     wzNotifSub: 'بزانە کاتێک کەسێک وەڵام دەداتەوە یان شوێنت دەکەوێت.',
     wzDone: 'تەواو',
+    wzVerifySub: 'بەستەرێکمان بۆ ئیمەیڵەکەت نارد. کلیک لەسەر بەستەرەکەی ناو ئیمەیڵەکە بکە، پاشان بگەڕێوە ئێرە. ئەگەر نەگەیشت، فۆڵدەری Spam ببینە.',
     onbS2: 'لانی کەم ٣ کەس بەدوابکەوە',
     onbS3: 'ئاگادارکردنەوە چالاک بکە',
     onbS3Btn: 'چالاک بکە',
@@ -1293,10 +1295,10 @@ const t = {
     cfClose: 'باشە',
     cfExists: 'بەم ئیمەیڵە هەژمارێک هەیە. بچۆ ژوورەوە یان «وشەی نهێنیم بیرچووە» دابگرە.',
     evTitle: 'ئیمەیڵەکەت پشتڕاست بکەرەوە',
-    evBody: 'دەتوانیت بخوێنیتەوە و بگەڕێیت، بەڵام بۆ نووسین و چالاکی سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ئەگەر نەیکەیت، هەژمارەکە لە ماوەی {d} ڕۆژدا دەسڕدرێتەوە.',
+    evBody: 'دەتوانیت بخوێنیتەوە، بگەڕێیت، لایک بکەیت و شوێنی کەسان بکەویت. بەڵام بۆ نووسین و کۆمێنت سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ئەگەر نەیکەیت، هەژمارەکە لە ماوەی {d} ڕۆژدا دەسڕدرێتەوە.',
     evBodyLate: 'بۆ نووسین و وەڵامدانەوە، سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
-    evBodyHours: 'دەتوانیت بخوێنیتەوە و بگەڕێیت، بەڵام بۆ نووسین و چالاکی سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ئەگەر نەیکەیت، هەژمارەکە لە ماوەی {h} کاتژمێردا دەسڕدرێتەوە.',
-    evBodyExpired: 'دەتوانیت بخوێنیتەوە و بگەڕێیت، بەڵام بۆ نووسین و چالاکی سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ماوەکەت تەواو بوو، هەژمارەکە بەم زووانە دەسڕدرێتەوە.',
+    evBodyHours: 'دەتوانیت بخوێنیتەوە، بگەڕێیت، لایک بکەیت و شوێنی کەسان بکەویت. بەڵام بۆ نووسین و کۆمێنت سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ئەگەر نەیکەیت، هەژمارەکە لە ماوەی {h} کاتژمێردا دەسڕدرێتەوە.',
+    evBodyExpired: 'دەتوانیت بخوێنیتەوە، بگەڕێیت، لایک بکەیت و شوێنی کەسان بکەویت. بەڵام بۆ نووسین و کۆمێنت سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە. ماوەکەت تەواو بوو، هەژمارەکە بەم زووانە دەسڕدرێتەوە.',
     evCodePh: 'کۆدی 6 ژمارەیی',
     evCheck: 'پشتڕاستی بکەرەوە',
     evSend: 'بەستەرەکە بنێرە',
@@ -1305,7 +1307,7 @@ const t = {
     evBad: 'کۆدەکە هەڵەیە.',
     evWait: 'کەمێک چاوەڕێ بکە و دووبارە هەوڵ بدەرەوە.',
     evDone: 'ئیمەیڵەکەت پشتڕاست کرایەوە. سوپاس!',
-    evLocked: 'بۆ نووسین و چالاکی سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
+    evLocked: 'بۆ نووسین و کۆمێنت سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
     rcCodeTitle: 'کۆدی ئیمەیڵەکەت بنووسە',
     rcCodeHint: 'کۆدێکی ٦ ژمارەییمان بۆ ئیمەیڵەکەت نارد. لێرە بینووسە.',
     rcCodeBtn: 'بەردەوام بە',
@@ -1337,7 +1339,7 @@ const t = {
     pcLinkCopied: 'بەستەر کۆپی کرا',
     sdTitle: 'هەژمارەکەت دروست کرا',
     accountGone: 'هەژمارەکەت نەدۆزرایەوە',
-    sdBody: 'E-Mailێکمان بۆ ناردیت. کلیک لەسەر بەستەرەکەی ناویدا بکە بۆ پشتڕاستکردنەوەی E-Mailەکەت. تا ئەو کاتە دەتوانیت بخوێنیتەوە، بەڵام ناتوانیت بنووسیت یان کارلێک بکەیت. ئەگەر E-Mailەکەت نەدیت، بوخچەی spam ببینە.',
+    sdBody: 'E-Mailێکمان بۆ ناردیت. کلیک لەسەر بەستەرەکەی ناویدا بکە بۆ پشتڕاستکردنەوەی E-Mailەکەت. تا ئەو کاتە دەتوانیت بخوێنیتەوە، لایک بکەیت و شوێنی کەسان بکەویت، بەڵام ناتوانیت بنووسیت یان کۆمێنت بکەیت. ئەگەر E-Mailەکەت نەدیت، بوخچەی spam ببینە.',
     sdBtn: 'باشە',
     pcLinkCopiedPaste: 'بەستەر کۆپی کرا. لە نووسینی پۆستەکەدا دایبنێ.',
     pcShare: 'هاوبەشپێکردن',
@@ -2811,6 +2813,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [wizStep, setWizStep] = useState(0);
   const [wizName, setWizName] = useState('');
   const [wizBusy, setWizBusy] = useState(false);
+  const [wizVerifySkip, setWizVerifySkip] = useState(false);
   const wizFileRef = useRef<HTMLInputElement | null>(null);
   const wizDoneKey = user?.id ? 'rupel_wiz_done_' + user.id : '';
   // entering the hello step: put the ready-made greeting into the box (a placeholder alone would never be posted)
@@ -2854,6 +2857,14 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     loadEmailStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
+  // coming back from the mail app (link tapped there): ask again, so the lock disappears without a reload
+  useEffect(() => {
+    if (!user?.id || !emailSt || emailSt.verified) return;
+    const onVis = () => { if (document.visibilityState === 'visible') loadEmailStatus(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, emailSt?.verified]);
   const emailLeftMs = emailSt?.deadline ? Date.parse(emailSt.deadline) - Date.now() : 0;
   const emailLeftDays = Math.ceil(emailLeftMs / 86400000);
   const emailLocked = !!(emailSt && !emailSt.verified);
@@ -2914,11 +2925,12 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     } catch { return; }
     const created = Date.parse(String(user.created_at || ''));
     if (!created || Date.now() - created > 2 * 24 * 3600 * 1000) return; // only right after signup
+    if (!emailSt) return; // wait until we know if the e-mail is confirmed (the first screen depends on it)
     setWizName(String(profile.full_name || ''));
     setWizStep(0);
     setWizOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, profile?.id]);
+  }, [user?.id, profile?.id, !!emailSt]);
   const [allProfiles, setAllProfiles] = useState<any[]>([]);
   // people search safety net: the member list is loaded once, so a brand-new member can be missing from it.
   // When the typed name finds nobody locally, ask the database directly and merge what it returns.
@@ -3448,7 +3460,6 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
 
   const cmLikeNotified = useRef<Set<string>>(new Set());
   const toggleCommentLike = async (c: any) => {
-    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     if (!user) {
       setShowAuthModal(true);
       return;
@@ -4565,7 +4576,6 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     }
   };
   const handleToggleFollow = async (targetHandleRaw: string, targetUserId?: string) => {
-    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     if (!user) {
       setShowAuthModal(true);
       return;
@@ -5598,7 +5608,6 @@ const handleSaveEditedPost = async (id: number) => {
     };
 
   const handleLike = async (post: any) => {
-    if (emailLocked) { setToastMsg(dict.evLocked); return; }
     if (!user) {
       setShowAuthModal(true);
       return;
@@ -11116,9 +11125,32 @@ aria-label={dict.searchPlaceholder}
         const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
         const standalone = typeof window !== 'undefined' && ((navigator as any).standalone === true || window.matchMedia('(display-mode: standalone)').matches);
         const iosNeedsInstall = isIOS && !standalone;
-        const total = 4;
+        const total = emailLocked ? 3 : 4; // unconfirmed members cannot post yet: the hello-post step is left out
+        const stepIds = emailLocked ? [0, 1, 3] : [0, 1, 2, 3];
+        const nextId = (x: number) => (x + 1 === 2 && emailLocked ? 3 : x + 1);
+        const pos = stepIds.indexOf(wizStep);
         const prim = 'flex-1 h-12 rounded-full bg-amber-500 text-gray-950 text-sm font-bold hover:bg-amber-400 transition disabled:opacity-50';
         const ghost = 'h-12 px-5 rounded-full bg-gray-800 text-gray-200 text-sm font-semibold hover:bg-gray-700 transition';
+        if (emailLocked && !wizVerifySkip) {
+          return (
+            <div className="fixed inset-0 z-[65] bg-gray-950 flex flex-col" dir={lang === 'so' ? 'rtl' : 'ltr'}>
+              <div className="flex-1 overflow-y-auto px-4 pt-8 pb-4 max-w-lg w-full mx-auto space-y-5">
+                <div>
+                  <h2 className="text-xl font-extrabold text-amber-400" dir="auto">{dict.evTitle}</h2>
+                  <p className="text-sm text-gray-400 mt-1" dir="auto">{dict.wzVerifySub}</p>
+                </div>
+                <button type="button" disabled={evBusy} onClick={sendVerifyCode} className="w-full h-11 rounded-full bg-gray-800 text-gray-200 text-sm font-semibold hover:bg-gray-700 transition disabled:opacity-50">
+                  {evOpen ? dict.evResend : dict.evSend}
+                </button>
+              </div>
+              <div className="px-4 py-3 border-t border-gray-800">
+                <div className="max-w-lg w-full mx-auto flex gap-2">
+                  <button type="button" onClick={() => setWizVerifySkip(true)} className={ghost}>{dict.stSkip}</button>
+                </div>
+              </div>
+            </div>
+          );
+        }
         const next = async () => {
           if (wizStep === 0) {
             setWizBusy(true);
@@ -11131,22 +11163,22 @@ aria-label={dict.searchPlaceholder}
             }
             setWizBusy(false);
           }
-          if (wizStep >= total - 1) { closeWizard(); return; }
-          setWizStep((x) => x + 1);
+          if (wizStep >= 3) { closeWizard(); return; }
+          setWizStep((x) => nextId(x));
         };
         const publish = async () => {
-          if (!content.trim()) { setWizStep((x) => x + 1); return; }
+          if (!content.trim()) { setWizStep((x) => nextId(x)); return; }
           setWizBusy(true);
           await handlePost({ preventDefault() {} } as any);
           setWizBusy(false);
-          setWizStep((x) => x + 1);
+          setWizStep((x) => nextId(x));
         };
         return (
           <div className="fixed inset-0 z-[65] bg-gray-950 flex flex-col" dir={lang === 'so' ? 'rtl' : 'ltr'}>
             <div className="px-4 pt-4 pb-3 flex items-center justify-between max-w-lg w-full mx-auto">
               <div className="flex items-center gap-1.5">
                 {Array.from({ length: total }).map((_, i) => (
-                  <span key={i} className={'h-1.5 rounded-full transition-all ' + (i === wizStep ? 'w-6 bg-amber-500' : i < wizStep ? 'w-3 bg-amber-500/60' : 'w-3 bg-gray-700')} />
+                  <span key={i} className={'h-1.5 rounded-full transition-all ' + (i === pos ? 'w-6 bg-amber-500' : i < pos ? 'w-3 bg-amber-500/60' : 'w-3 bg-gray-700')} />
                 ))}
               </div>
               <button type="button" onClick={closeWizard} aria-label="close" className="text-gray-400 hover:text-gray-200 p-1">
@@ -11257,8 +11289,8 @@ aria-label={dict.searchPlaceholder}
             </div>
             <div className="px-4 py-3 border-t border-gray-800">
               <div className="max-w-lg w-full mx-auto flex gap-2">
-                {wizStep < total - 1 && (
-                  <button type="button" disabled={wizBusy} onClick={() => setWizStep((x) => x + 1)} className={ghost}>
+                {wizStep < 3 && (
+                  <button type="button" disabled={wizBusy} onClick={() => setWizStep((x) => nextId(x))} className={ghost}>
                     {dict.stSkip}
                   </button>
                 )}
@@ -11268,7 +11300,7 @@ aria-label={dict.searchPlaceholder}
                   </button>
                 ) : (
                   <button type="button" disabled={wizBusy || uploadingAvatar} onClick={next} className={prim}>
-                    {wizBusy ? '...' : wizStep === total - 1 ? dict.wzDone : dict.stNext}
+                    {wizBusy ? '...' : wizStep === 3 ? dict.wzDone : dict.stNext}
                   </button>
                 )}
               </div>
