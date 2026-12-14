@@ -85,8 +85,8 @@ export default function ErrorScreen({ error, reset }: { error: Error & { digest?
   const S = { ...P, background: '#111827', color: '#e5e7eb', border: '1px solid #374151' } as const;
 
   let icon: ReactNode;
-  let title = d.title;
-  let body = d.body;
+  let title: string = d.title;
+  let body: string = d.body;
   if (reloading) {
     icon = (
       <Glow c="#F59E0B">
