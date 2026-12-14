@@ -140,7 +140,7 @@ export default function NewsTab() {
             </select>
           </Field>
           {msg && <p className="text-sm text-green-700">{msg}</p>}
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-700">{error}</p>}
         </div>
       </Card>
 
@@ -180,7 +180,7 @@ export default function NewsTab() {
           <div className="pt-3 border-t border-gray-100 space-y-2">
             <p className="text-xs text-gray-500">أعجبك المصدر؟ احفظه ليُنشر منه خبر جديد كل ساعتين تلقائياً (لا أقدم من يومين، ولا تكرار) باسم الحساب المختار في الأعلى.</p>
             <Btn kind="primary" disabled={busy || !src.trim() || !accId} onClick={saveSource}>حفظ كمصدر تلقائي لهذا الحساب</Btn>
-            {autoNote && <p className="text-sm text-red-600">{autoNote}</p>}
+            {autoNote && <p className="text-sm text-red-700">{autoNote}</p>}
           </div>
         </div>
       </Card>)}

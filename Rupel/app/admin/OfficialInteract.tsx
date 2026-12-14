@@ -80,7 +80,7 @@ export default function OfficialInteract({ acc, unread, onChange }: { acc: { id:
         <Btn kind={view === 'posts' ? 'primary' : 'plain'} onClick={() => setView('posts')}>تفاعل مع المنشورات</Btn>
         <Btn kind={view === 'follow' ? 'primary' : 'plain'} onClick={() => setView('follow')}>المتابعة</Btn>
       </div>
-      {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
+      {error && <p className="text-sm text-red-700" dir="ltr">{error}</p>}
       {msg && <p className="text-sm text-green-700">{msg}</p>}
 
       {view === 'inbox' && (

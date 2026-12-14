@@ -36,7 +36,7 @@ export default function OfficialPosts({ accId, onDone }: { accId: string; onDone
 
   return (
     <div className="space-y-3">
-      {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
+      {error && <p className="text-sm text-red-700" dir="ltr">{error}</p>}
       {rows.length === 0 && !error && <p className="text-sm text-gray-500">لا توجد منشورات بعد.</p>}
       {rows.map((p) => {
         const editing = editId === p.id;
@@ -45,7 +45,7 @@ export default function OfficialPosts({ accId, onDone }: { accId: string; onDone
             <div className="flex items-center justify-between gap-2 text-xs text-gray-500 mb-2">
               <span>{fmtDate(p.created_at)}</span>
               <span className="flex gap-1">
-                {p.thread_id && <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">Rêz {(p.thread_pos || 0) + 1}</span>}
+                {p.thread_id && <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-bold">Rêz {(p.thread_pos || 0) + 1}</span>}
                 {p.image_url && <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-bold">صورة</span>}
                 {p.poll ? <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-bold">استطلاع</span> : null}
               </span>

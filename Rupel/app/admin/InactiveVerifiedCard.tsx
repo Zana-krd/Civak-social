@@ -38,7 +38,7 @@ export default function InactiveVerifiedCard() {
           {[3, 6, 9, 12].map((m) => <option key={m} value={m}>{m} أشهر</option>)}
         </select>
       </div>
-      {error && <p className="text-sm text-red-600 mb-2" dir="ltr">{error}</p>}
+      {error && <p className="text-sm text-red-700 mb-2" dir="ltr">{error}</p>}
       {rows.length === 0 && !error && <p className="text-sm text-gray-500">لا حسابات تستدعي المراجعة.</p>}
       {rows.map((u) => (
         <div key={u.id} className="py-2 border-b border-gray-100 text-sm">

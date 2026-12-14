@@ -75,7 +75,7 @@ function ReportsTab() {
         ))}
       </div>
 
-      {error && <p className="mb-3 text-sm text-red-600" dir="ltr">{error}</p>}
+      {error && <p className="mb-3 text-sm text-red-700" dir="ltr">{error}</p>}
       {reports.length === 0 && !error && <p className="text-gray-500">لا توجد بلاغات.</p>}
 
       <div className="space-y-3">

@@ -66,7 +66,7 @@ export default function OfficialProfile({ id, onDone, bot }: { id: string; onDon
 
   return (
     <div className="space-y-3">
-      {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
+      {error && <p className="text-sm text-red-700" dir="ltr">{error}</p>}
       <Field label="الاسم الظاهر"><input className={inputCls} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="النبذة"><textarea className={inputCls} rows={3} maxLength={300} value={bio} onChange={(e) => setBio(e.target.value)} /></Field>
       <Field label="المكان (اختياري)"><input className={inputCls} value={place} maxLength={60} onChange={(e) => setPlace(e.target.value)} /></Field>

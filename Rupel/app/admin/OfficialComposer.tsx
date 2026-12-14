@@ -92,7 +92,7 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
     <div className="space-y-3">
       <textarea className={inputCls} dir="auto" rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="نص المنشور" />
       <p className="text-xs text-gray-400 -mt-2" dir="ltr">{text.length} / 2000</p>
-      {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
+      {error && <p className="text-sm text-red-700" dir="ltr">{error}</p>}
 
       <div className="flex flex-wrap gap-2">
         <Tool k="img" label={`صور${files.length ? ` (${files.length})` : ''}`} on={!!open.img || files.length > 0} />

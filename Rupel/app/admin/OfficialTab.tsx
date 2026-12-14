@@ -81,7 +81,7 @@ export default function OfficialTab() {
           </p>
         )}
       </div>
-      {error && <p className="text-sm text-red-600" dir="ltr">{error}</p>}
+      {error && <p className="text-sm text-red-700" dir="ltr">{error}</p>}
       {msg && <p className="text-sm text-green-700">{msg}</p>}
 
       <div className="flex flex-wrap gap-2">

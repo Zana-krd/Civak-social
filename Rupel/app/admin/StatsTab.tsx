@@ -135,7 +135,7 @@ export default function StatsTab({ part = 'overview', onOpen }: { part?: 'overvi
 
   return (
     <div>
-      {error && <p className="mb-3 text-sm text-red-600" dir="ltr">{error}</p>}
+      {error && <p className="mb-3 text-sm text-red-700" dir="ltr">{error}</p>}
       <OverviewExtras part={part} alerts={alerts} reportsOpen={stats?.reports_open || 0} onOpen={(t) => onOpen?.(t)} />
       {!isA && (
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">

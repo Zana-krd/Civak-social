@@ -37,7 +37,7 @@ export default function AuditTab() {
   return (
     <div className="space-y-3">
       <Card>
-        <h2 className="font-bold mb-1">🧾 سجل إجراءات الإدارة</h2>
+        <h2 className="font-bold mb-1">سجل إجراءات الإدارة</h2>
         <p className="text-xs text-gray-500 mb-3">كل ما يُفعل من لوحة التحكم يُسجَّل: من، ومتى، وعلى من. يُسجَّل ابتداءً من تفعيل هذا السجل، لا بأثر رجعي.</p>
         <div className="flex flex-wrap gap-2 mb-3">
           {GROUP.map(([k, l]) => (
@@ -46,7 +46,7 @@ export default function AuditTab() {
         </div>
         <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في السجل" />
       </Card>
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {err && <p className="text-sm text-red-700">{err}</p>}
       <div className="bg-white border border-gray-200 rounded-2xl divide-y divide-gray-100">
         {shown.length === 0 && !err && <p className="p-4 text-sm text-gray-500">لا توجد إجراءات مسجَّلة بعد.</p>}
         {shown.map((r) => (

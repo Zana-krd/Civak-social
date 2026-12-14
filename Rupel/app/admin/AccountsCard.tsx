@@ -74,7 +74,7 @@ export default function AccountsCard() {
       <p className="text-xs text-gray-500 mb-3">
         الحساب غير المؤكَّد يستطيع القراءة والإعجاب والمتابعة فقط، ولا ينشر ولا يعلّق. تنبيهات آلية بالبريد: عند بقاء 5 أيام، ثم 3 أيام، ثم تنبيه أخير عند بقاء يوم واحد («سيُحذف بعد يوم واحد»). بعده يُحذف الحساب آلياً (إن كان الحذف الآلي مفعّلاً) ولا يُحذف أبداً قبل مرور 24 ساعة على التنبيه الأخير. من لديه نشاط (منشور أو تعليق) لا يُحذف ولا يصله هذا التسلسل. زر «تنبيه» يدوي لحالات خاصة.
       </p>
-      {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
+      {error && <p className="text-sm text-red-700 mb-2">{error}</p>}
       {!un && !error && <p className="text-sm text-gray-500">جارٍ التحميل…</p>}
       {un && un.length === 0 && <p className="text-sm text-gray-500">لا توجد حسابات غير مؤكَّدة.</p>}
       {un && un.length > 0 && (

@@ -159,7 +159,7 @@ export default function WaitlistTab() {
               <span className="flex-1 min-w-0 truncate" dir="ltr">{x.email}</span>
               <Badge>{x.lang === 'so' ? 'سوراني' : 'كرمانجي'}</Badge>
               <span className="text-xs text-gray-500">{fmtDate(x.created_at)}</span>
-              <button type="button" className="text-red-600 text-xs" onClick={(e) => { e.preventDefault(); del(x.id); }}>حذف</button>
+              <button type="button" className="text-red-700 text-xs" onClick={(e) => { e.preventDefault(); del(x.id); }}>حذف</button>
             </label>
           ))}
         </div>
@@ -174,7 +174,7 @@ export default function WaitlistTab() {
                   <span className="text-xs text-gray-500">{fmtDate(x.accepted_at)}</span>
                   <Btn onClick={() => resend(x)}>إعادة إرسال</Btn>
                   <Btn onClick={() => unaccept(x.id)}>إرجاع للانتظار</Btn>
-                  <button type="button" className="text-red-600 text-xs" onClick={() => del(x.id)}>حذف</button>
+                  <button type="button" className="text-red-700 text-xs" onClick={() => del(x.id)}>حذف</button>
                 </div>
               ))}
             </div>
