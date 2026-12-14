@@ -35,8 +35,6 @@ export async function issueAndSend(admin: any, user: { id: string; email: string
     <p style="font-size:16px;line-height:1.7;color:#374151">${esc(intro[0])}</p>
     <p dir="rtl" style="font-size:16px;line-height:1.9;color:#374151">${esc(intro[1])}</p>
     <p style="text-align:center;margin:22px 0"><a href="${link}" style="display:inline-block;background:#B45309;color:#fff;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:999px">Piştrast bike · پشتڕاستی بکەرەوە</a></p>
-    <p style="text-align:center;font-size:13px;color:#6B7280;margin:0">An koda jêrîn bi kar bîne · یان ئەم کۆدە بەکاربهێنە</p>
-    <p style="text-align:center;font-size:30px;letter-spacing:6px;font-weight:800;color:#101828;margin:6px 0 18px">${code}</p>
     <p style="font-size:12px;color:#6B7280;text-align:center">Eger te ev nexwestibe, guh nede. · ئەگەر تۆ داوات نەکردووە، گوێی پێ مەدە.</p>
   </div>`;
   const r = await fetch('https://api.resend.com/emails', {

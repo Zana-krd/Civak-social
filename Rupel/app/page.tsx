@@ -720,7 +720,7 @@ const t = {
     wzNotifTitle: 'Agahdarî',
     wzNotifSub: 'Bizanibe gava kesek bersiv dide an te dişopîne.',
     wzDone: 'Biqede',
-    wzVerifySub: 'Me koda 6-hejmarî şand E-Maila te. Wê li vir binivîse. Eger nehat, peldanka Spam jî binêre.',
+    wzVerifySub: 'Me lînkek şand E-Maila te. Li ser lînka di E-Mailê de bitikîne, paşê vegere vir. Eger nehat, peldanka Spam jî binêre.',
     onbS2: 'Herî kêm 3 kesan bişopîne',
     onbS3: 'Agahdariyan çalak bike',
     onbS3Btn: 'Çalak bike',
@@ -839,7 +839,7 @@ const t = {
     pcLinkCopied: 'Lînk hat kopîkirin',
     sdTitle: 'Hesabê te hat çêkirin',
     accountGone: 'Hesabê te nehat dîtin',
-    sdBody: 'Me E-Mailek ji te re şand. Li ser lînka di wê de bitikîne an koda wê binivîse da ku E-Maila xwe piştrast bikî. Heta wê demê tu dikarî bixwînî, hez bikî û kesan bişopînî, lê nikarî binivîsî an şîrove bikî. Eger tu E-Mailê nabînî, peldanka spam binêre.',
+    sdBody: 'Me E-Mailek ji te re şand. Li ser lînka di wê de bitikîne da ku E-Maila xwe piştrast bikî. Heta wê demê tu dikarî bixwînî, hez bikî û kesan bişopînî, lê nikarî binivîsî an şîrove bikî. Eger tu E-Mailê nabînî, peldanka spam binêre.',
     sdBtn: 'Baş e',
     pcLinkCopiedPaste: 'Girêdan hat kopîkirin. Di nivîsa postê de bixe.',
     pcShare: 'Parve bike',
@@ -1220,7 +1220,7 @@ const t = {
     wzNotifTitle: 'ئاگادارکردنەوە',
     wzNotifSub: 'بزانە کاتێک کەسێک وەڵام دەداتەوە یان شوێنت دەکەوێت.',
     wzDone: 'تەواو',
-    wzVerifySub: 'کۆدی ٦ ژمارەییمان بۆ ئیمەیڵەکەت نارد. لێرە بینووسە. ئەگەر نەگەیشت، فۆڵدەری Spam ببینە.',
+    wzVerifySub: 'بەستەرێکمان بۆ ئیمەیڵەکەت نارد. کلیک لەسەر بەستەرەکەی ناو ئیمەیڵەکە بکە، پاشان بگەڕێوە ئێرە. ئەگەر نەگەیشت، فۆڵدەری Spam ببینە.',
     onbS2: 'لانی کەم ٣ کەس بەدوابکەوە',
     onbS3: 'ئاگادارکردنەوە چالاک بکە',
     onbS3Btn: 'چالاک بکە',
@@ -1339,7 +1339,7 @@ const t = {
     pcLinkCopied: 'بەستەر کۆپی کرا',
     sdTitle: 'هەژمارەکەت دروست کرا',
     accountGone: 'هەژمارەکەت نەدۆزرایەوە',
-    sdBody: 'E-Mailێکمان بۆ ناردیت. کلیک لەسەر بەستەرەکەی ناویدا بکە یان کۆدەکەی بنووسە بۆ پشتڕاستکردنەوەی E-Mailەکەت. تا ئەو کاتە دەتوانیت بخوێنیتەوە، لایک بکەیت و شوێنی کەسان بکەویت، بەڵام ناتوانیت بنووسیت یان کۆمێنت بکەیت. ئەگەر E-Mailەکەت نەدیت، بوخچەی spam ببینە.',
+    sdBody: 'E-Mailێکمان بۆ ناردیت. کلیک لەسەر بەستەرەکەی ناویدا بکە بۆ پشتڕاستکردنەوەی E-Mailەکەت. تا ئەو کاتە دەتوانیت بخوێنیتەوە، لایک بکەیت و شوێنی کەسان بکەویت، بەڵام ناتوانیت بنووسیت یان کۆمێنت بکەیت. ئەگەر E-Mailەکەت نەدیت، بوخچەی spam ببینە.',
     sdBtn: 'باشە',
     pcLinkCopiedPaste: 'بەستەر کۆپی کرا. لە نووسینی پۆستەکەدا دایبنێ.',
     pcShare: 'هاوبەشپێکردن',
@@ -11139,20 +11139,6 @@ aria-label={dict.searchPlaceholder}
                   <h2 className="text-xl font-extrabold text-amber-400" dir="auto">{dict.evTitle}</h2>
                   <p className="text-sm text-gray-400 mt-1" dir="auto">{dict.wzVerifySub}</p>
                 </div>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={evCode}
-                  onChange={(e) => setEvCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder={dict.evCodePh}
-                  dir="ltr"
-                  className="w-full bg-gray-900 border border-gray-800 p-3 rounded-xl text-white text-2xl text-center tracking-[0.4em] focus:outline-none focus:border-amber-500"
-                />
-                <button type="button" disabled={evBusy || evCode.replace(/\D/g, '').length !== 6} onClick={checkVerifyCode} className="w-full h-12 rounded-full bg-amber-500 text-gray-950 text-sm font-bold hover:bg-amber-400 transition disabled:opacity-50">
-                  {evBusy ? '...' : dict.evCheck}
-                </button>
                 <button type="button" disabled={evBusy} onClick={sendVerifyCode} className="w-full h-11 rounded-full bg-gray-800 text-gray-200 text-sm font-semibold hover:bg-gray-700 transition disabled:opacity-50">
                   {evOpen ? dict.evResend : dict.evSend}
                 </button>
