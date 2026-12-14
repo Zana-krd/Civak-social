@@ -213,21 +213,8 @@ export default function AdminClient() {
           ))}
         </div>
 
-        {/* wide screens: content on the right, the tab column on the left (it is last in the RTL row) */}
+        {/* wide screens: the tab column on the right (first in the RTL row), content on the left */}
         <div className="flex gap-6 items-start">
-          <div className="flex-1 min-w-0">
-        {tab === 'overview' && <StatsTab onOpen={(t, k) => { if (k) setContentKind(k); setTab(t); window.scrollTo(0, 0); }} />}
-        {tab === 'reports' && <ReportsTab />}
-        {tab === 'users' && <UsersTab />}
-        {tab === 'official' && <OfficialTab />}
-        {tab === 'news' && <NewsTab />}
-        {tab === 'bots' && <BotsTab />}
-        {tab === 'waitlist' && <WaitlistTab />}
-        {tab === 'content' && <ContentTab key={contentKind} initialKind={contentKind} />}
-        {tab === 'notices' && <AnnouncementsTab />}
-        {tab === 'ads' && <AdsTab />}
-        {tab === 'settings' && <SettingsTab />}
-          </div>
           <aside className="hidden md:block w-56 shrink-0 sticky top-6 self-start">
             <nav className="bg-white border border-gray-200 rounded-2xl p-3 space-y-4">
               {GROUPS.map((g) => (
@@ -247,6 +234,19 @@ export default function AdminClient() {
               ))}
             </nav>
           </aside>
+          <div className="flex-1 min-w-0">
+        {tab === 'overview' && <StatsTab onOpen={(t, k) => { if (k) setContentKind(k); setTab(t); window.scrollTo(0, 0); }} />}
+        {tab === 'reports' && <ReportsTab />}
+        {tab === 'users' && <UsersTab />}
+        {tab === 'official' && <OfficialTab />}
+        {tab === 'news' && <NewsTab />}
+        {tab === 'bots' && <BotsTab />}
+        {tab === 'waitlist' && <WaitlistTab />}
+        {tab === 'content' && <ContentTab key={contentKind} initialKind={contentKind} />}
+        {tab === 'notices' && <AnnouncementsTab />}
+        {tab === 'ads' && <AdsTab />}
+        {tab === 'settings' && <SettingsTab />}
+          </div>
         </div>
       </div>
     </div>

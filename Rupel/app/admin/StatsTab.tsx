@@ -136,17 +136,7 @@ export default function StatsTab({ onOpen }: { onOpen?: (tab: string, kind?: 'po
   return (
     <div>
       {error && <p className="mb-3 text-sm text-red-600" dir="ltr">{error}</p>}
-      {ov && (alerts.length > 0 ? (
-        <div className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-1.5">
-          <div className="font-bold text-sm">⚠️ يحتاج انتباهك</div>
-          {alerts.map((a, i) => (
-            <button key={i} type="button" onClick={() => a.go && onOpen?.(a.go)} className="block text-sm text-gray-800 hover:underline text-start">• {a.text}</button>
-          ))}
-        </div>
-      ) : (
-        <div className="mb-5 rounded-2xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">✅ كل شيء يعمل، لا شيء يحتاج انتباهك الآن.</div>
-      ))}
-      <OverviewExtras />
+      <OverviewExtras alerts={alerts} reportsOpen={stats?.reports_open || 0} onOpen={(t) => onOpen?.(t)} />
       {ov && (
         <>
           <h2 className="font-bold mb-3">اليوم</h2>
