@@ -3004,6 +3004,23 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const isFriend = (handle: string) => friendSet.has(String(handle || '').replace(/^@+/, '').toLowerCase());
   const badgeOf = (handle: string) => verifiedMap.get(String(handle || '').replace(/^@+/, '').toLowerCase()) || null;
   const [verInfo, setVerInfo] = useState<'official' | 'founder' | 'verified' | null>(null);
+  // Ranking hints for follow suggestions (ids + score only; never shown). Falls back to no boost if the SQL is not run.
+  const [sugScores, setSugScores] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    if (!user?.id) return;
+    let off = false;
+    (async () => {
+      try {
+        const r = await supabase.rpc('suggestion_scores');
+        if (off) return;
+        if (r.error || !Array.isArray(r.data)) { setSugScores({}); return; }
+        const m: Record<string, number> = {};
+        (r.data as any[]).forEach((x) => { m[String(x.user_id)] = Number(x.score) || 0; });
+        setSugScores(m);
+      } catch { if (!off) setSugScores({}); }
+    })();
+    return () => { off = true; };
+  }, [user?.id]);
   // Official-account posts get top priority only until the reader has seen them PRIO_MAX_VIEWS times (counted on this device).
   const [seenPrio, setSeenPrio] = useState<string[]>([]);
   const [botHandles, setBotHandles] = useState<string[]>([]);
@@ -9236,6 +9253,7 @@ aria-label={dict.searchPlaceholder}
                     {user && index === Math.min(9, filteredPosts.length - 1) && (
                       <SuggestedUsersCard
                 getTier={(id: string, h: string) => getTierInfo(id, h).tier}
+                scores={sugScores}
                         dict={dict}
                         profiles={discoverProfiles}
                         follows={follows}
@@ -9665,6 +9683,7 @@ aria-label={dict.searchPlaceholder}
                         <div className="px-4 mt-5">
                           <SuggestedUsersCard
                 getTier={(id: string, h: string) => getTierInfo(id, h).tier}
+                scores={sugScores}
                             key={vaId || 'me'}
                             dict={dict}
                             profiles={discoverProfiles}
@@ -11306,6 +11325,7 @@ aria-label={dict.searchPlaceholder}
                   </div>
                   <SuggestedUsersCard
                     getTier={(id: string, h: string) => getTierInfo(id, h).tier}
+                scores={sugScores}
                     dict={dict}
                     profiles={discoverProfiles}
                     follows={follows}
@@ -11418,6 +11438,7 @@ aria-label={dict.searchPlaceholder}
             </div>
             <SuggestedUsersCard
                 getTier={(id: string, h: string) => getTierInfo(id, h).tier}
+                scores={sugScores}
               dict={dict}
               profiles={discoverProfiles}
               follows={follows}
