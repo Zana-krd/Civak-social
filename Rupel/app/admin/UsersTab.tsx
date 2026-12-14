@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
 import AccountsCard from './AccountsCard';
 import DeleteReasonsCard from './DeleteReasonsCard';
+import ReactivationCard from './ReactivationCard';
 import { logAdmin } from '../../lib/adminLog';
 
 type Client = { platform: string; os: string; device: string; browser: string; pwa: boolean; lang: string; last: string };
@@ -233,6 +234,7 @@ export default function UsersTab() {
         </div>
       )}
       {kind === 'unconfirmed' && <AccountsCard />}
+      {kind === 'unconfirmed' && <ReactivationCard />}
       {state === 'deleting' && <DeleteReasonsCard />}
       {kind !== 'unconfirmed' && (
       <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
