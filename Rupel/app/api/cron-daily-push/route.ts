@@ -1,5 +1,5 @@
 // GET /api/cron-daily-push — call ONCE a day (Vercel Cron, 15:00 UTC = 18:00 Erbil). Needs env CRON_SECRET as a Bearer token.
-// Sends a device push ("question of the day") to everyone who turned on notifications and has not posted today.
+// Sends ONE device push per person per day: "N people you follow posted today" if so, otherwise the "question of the day" (only if they have not posted today).
 // ?dry=1 shows what would be sent, without sending and without logging the day.
 // Needs: NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, SUPABASE_SERVICE_ROLE_KEY and the table from push_daily.sql.
 import { createClient } from '@supabase/supabase-js';
@@ -11,6 +11,13 @@ const TZ_OFFSET_H = 3;            // Erbil (UTC+3)
 const START_H = 16, END_H = 21;   // only send between 16:00 and 21:00 Erbil time
 
 const TITLE: Record<'ku' | 'so', string> = { ku: 'Pirsa Rojê', so: 'پرسیاری ڕۆژ' };
+
+// One aggregated push when people you follow posted today (replaces the question push for that person that day).
+const FOLLOW_TITLE = 'Rûpel';
+const followBody = (lang: 'ku' | 'so', n: number) =>
+  lang === 'so'
+    ? n === 1 ? 'یەکێک لەو کەسانەی شوێنیان دەکەویت ئەمڕۆ بابەتێکی بڵاوکردەوە' : `${n} کەس لەوانەی شوێنیان دەکەویت ئەمڕۆ بابەتیان بڵاوکردەوە`
+    : n === 1 ? 'Yek ji kesên tu dişopînî îro post weşand' : `${n} kesên tu dişopînî îro post weşandin`;
 
 const clean = (t: string) =>
   String(t || '')
@@ -68,8 +75,29 @@ export async function GET(req: Request) {
   const skip = new Set<string>(((posted.data as any[]) || []).map((r) => String(r.user_id)));
 
   const subsRes = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth, lang, user_id');
-  const subs = (((subsRes.data as any[]) || []).filter((s) => !skip.has(String(s.user_id)) && q[s.lang === 'so' ? 'so' : 'ku']));
-  if (dry) return Response.json({ dry: true, subscribers: (subsRes.data as any[])?.length || 0, wouldSend: subs.length, question: q });
+  // how many distinct people (not bots / official accounts) each user follows who posted today
+  const botRes = await admin.from('bots').select('account_id');
+  const offRes = await admin.from('profiles').select('id').eq('official', true);
+  const noisy = new Set<string>([...((botRes.data as any[]) || []).map((r) => String(r.account_id)), ...((offRes.data as any[]) || []).map((r) => String(r.id))]);
+  const authors = Array.from(skip).filter((id) => !noisy.has(id));
+  const followedPosted = new Map<string, Set<string>>();
+  for (let i = 0; i < authors.length; i += 200) {
+    const fr = await admin.from('follows').select('follower_id, following_id').in('following_id', authors.slice(i, i + 200)).limit(5000);
+    for (const r of ((fr.data as any[]) || [])) {
+      const k = String(r.follower_id);
+      if (!followedPosted.has(k)) followedPosted.set(k, new Set());
+      followedPosted.get(k)!.add(String(r.following_id));
+    }
+  }
+  const countFor = (uid: string) => {
+    const set = followedPosted.get(uid);
+    if (!set) return 0;
+    let n = 0;
+    set.forEach((id) => { if (id !== uid) n++; });
+    return n;
+  };
+  const subs = (((subsRes.data as any[]) || []).filter((s) => countFor(String(s.user_id)) > 0 || (!skip.has(String(s.user_id)) && q[s.lang === 'so' ? 'so' : 'ku'])));
+  if (dry) return Response.json({ dry: true, subscribers: (subsRes.data as any[])?.length || 0, wouldSend: subs.length, wouldSendFollowed: subs.filter((s) => countFor(String(s.user_id)) > 0).length, question: q });
 
   let sent = 0;
   const dead: string[] = [];
@@ -77,8 +105,11 @@ export async function GET(req: Request) {
     subs.map(async (s: any) => {
       const lang: 'ku' | 'so' = s.lang === 'so' ? 'so' : 'ku';
       const item = q[lang];
-      if (!item) return;
-      const payload = { title: TITLE[lang], body: item!.text, url: `/?p=${item!.id}&reply=1`, tag: 'daily-question' };
+      const n = countFor(String(s.user_id));
+      if (!item && n === 0) return;
+      const payload = n > 0
+        ? { title: FOLLOW_TITLE, body: followBody(lang, n), url: '/', tag: 'daily-question' }
+        : { title: TITLE[lang], body: item!.text, url: `/?p=${item!.id}&reply=1`, tag: 'daily-question' };
       try {
         const status = await sendPush(s, payload, { publicKey: pub, privateKey: prv, subject: 'mailto:info@rupel.app' });
         if (status === 404 || status === 410) dead.push(s.id);

@@ -43,6 +43,7 @@ type Props = {
   layout?: 'cards' | 'list';
   inviteLabel?: string;
   getTier?: (userId: string, handle: string) => string;
+  scores?: Record<string, number> | null; // null = still loading
 };
 
 const norm = (h?: string | null) =>
@@ -62,6 +63,7 @@ export default function SuggestedUsersCard({
   inviteLabel,
   layout = 'cards',
   getTier,
+  scores,
 }: Props) {
   const myKey = norm(myHandle);
   const excludeKey = (excludeIds || []).join(',');
@@ -108,7 +110,8 @@ export default function SuggestedUsersCard({
           (mutualCounts.get(p.id) || 0) * 3 +
           (sameLocation ? 2 : 0) +
           (p.avatar_url ? 0.5 : 0) +
-          (p.bio ? 0.25 : 0);
+          (p.bio ? 0.25 : 0) +
+          (scores?.[p.id] || 0);
         return { p, score };
       })
       .sort(
@@ -123,15 +126,21 @@ export default function SuggestedUsersCard({
       followedIds,
       followedHandles,
     };
-  }, [follows, profiles, currentUserId, myKey, excludeKey]);
+  }, [follows, profiles, currentUserId, myKey, excludeKey, scores]);
 
   // Freeze the list once, so people don't vanish from the card right after you follow them.
   const [shownIds, setShownIds] = useState<string[] | null>(null);
   useEffect(() => {
-    if (shownIds === null && candidates.length > 0) {
-      setShownIds(candidates.slice(0, limit).map((p) => p.id));
+    if (shownIds === null && candidates.length > 0 && scores !== null) {
+      // Shuffle inside the top 30 so the same few people are not always first (frozen once per visit).
+      const head = candidates.slice(0, 30);
+      for (let i = head.length - 1; limit <= 10 && i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [head[i], head[j]] = [head[j], head[i]];
+      }
+      setShownIds(head.concat(candidates.slice(30)).slice(0, limit).map((p) => p.id));
     }
-  }, [candidates, limit, shownIds]);
+  }, [candidates, limit, shownIds, scores]);
 
   const shown = (shownIds || [])
     .map((id) => profiles.find((p) => p.id === id))
