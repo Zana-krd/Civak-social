@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
 import AccountsCard from './AccountsCard';
+import { logAdmin } from '../../lib/adminLog';
 
 type Client = { platform: string; os: string; device: string; browser: string; pwa: boolean; lang: string; last: string };
 type U = {
@@ -57,6 +58,17 @@ export default function UsersTab() {
     setRows(((r.data as U[]) || []).map((u) => ({ ...u, clients: u.clients || [], push: u.push || [] })));
   }, []);
   useEffect(() => { load(''); }, [load]);
+
+  // every admin action also goes to the action log
+  const rpcA = async (name: string, args: Record<string, any>) => {
+    const r = await supabase.rpc(name, args);
+    if (!r.error) {
+      const t = rows.find((x) => x.id === args.p_user);
+      const det = Object.entries(args).filter(([k]) => k !== 'p_user').map(([k, v]) => `${k.replace(/^p_/, '')}=${v === null ? 'permanent' : v}`).join(' · ');
+      logAdmin(name.replace(/^admin_/, ''), t ? '@' + uname(t) : String(args.p_user || ''), det);
+    }
+    return r;
+  };
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {
     setBusy(true); setError('');
@@ -162,11 +174,11 @@ export default function UsersTab() {
           <div>
             <p className="text-xs font-bold text-gray-500 mb-1">التوثيق والظهور</p>
             <div className="flex flex-wrap gap-2">
-              {!u.official && <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_verified', { p_user: u.id, p_verified: !u.verified }))}>{u.verified ? 'سحب التوثيق' : 'منح التوثيق'}</Btn>}
-              {!u.official && <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_friend', { p_user: u.id, p_value: !u.friend }))}>{u.friend ? 'إزالة «Hevalê Rûpelê»' : 'منح «Hevalê Rûpelê»'}</Btn>}
-              {founderId === u.id && <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_founder', { p_user: u.id, p_value: !u.founder }))}>{u.founder ? 'إزالة وسم المؤسس' : 'وسم المؤسس'}</Btn>}
-              {!u.official && <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_no_tier', { p_user: u.id, p_value: !u.no_tier }))}>{u.no_tier ? 'إظهار المستوى' : 'إخفاء المستوى'}</Btn>}
-              <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_set_hidden', { p_user: u.id, p_hidden: !u.hidden }))}>{u.hidden ? 'إظهار في الاقتراحات والبحث' : 'إخفاء من الاقتراحات والبحث'}</Btn>
+              {!u.official && <Btn disabled={busy} onClick={() => run(() => rpcA('admin_set_verified', { p_user: u.id, p_verified: !u.verified }))}>{u.verified ? 'سحب التوثيق' : 'منح التوثيق'}</Btn>}
+              {!u.official && <Btn disabled={busy} onClick={() => run(() => rpcA('admin_set_friend', { p_user: u.id, p_value: !u.friend }))}>{u.friend ? 'إزالة «Hevalê Rûpelê»' : 'منح «Hevalê Rûpelê»'}</Btn>}
+              {founderId === u.id && <Btn disabled={busy} onClick={() => run(() => rpcA('admin_set_founder', { p_user: u.id, p_value: !u.founder }))}>{u.founder ? 'إزالة وسم المؤسس' : 'وسم المؤسس'}</Btn>}
+              {!u.official && <Btn disabled={busy} onClick={() => run(() => rpcA('admin_set_no_tier', { p_user: u.id, p_value: !u.no_tier }))}>{u.no_tier ? 'إظهار المستوى' : 'إخفاء المستوى'}</Btn>}
+              <Btn disabled={busy} onClick={() => run(() => rpcA('admin_set_hidden', { p_user: u.id, p_hidden: !u.hidden }))}>{u.hidden ? 'إظهار في الاقتراحات والبحث' : 'إخفاء من الاقتراحات والبحث'}</Btn>
             </div>
           </div>
 
@@ -174,7 +186,7 @@ export default function UsersTab() {
             <div>
               <p className="text-xs font-bold text-gray-500 mb-1">الإيقاف والحذف</p>
               <div className="flex flex-wrap gap-2">
-                {u.banned ? <Btn disabled={busy} onClick={() => run(() => supabase.rpc('admin_unban', { p_user: u.id }))}>رفع الإيقاف</Btn> : <Btn onClick={() => setMode('ban')}>إيقاف مؤقت</Btn>}
+                {u.banned ? <Btn disabled={busy} onClick={() => run(() => rpcA('admin_unban', { p_user: u.id }))}>رفع الإيقاف</Btn> : <Btn onClick={() => setMode('ban')}>إيقاف مؤقت</Btn>}
                 <Btn kind="danger" onClick={() => setMode('delete')}>حذف الحساب…</Btn>
               </div>
             </div>
@@ -190,7 +202,7 @@ export default function UsersTab() {
               </Field>
               <Field label="السبب (اختياري)"><input className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
               <div className="flex gap-2">
-                <Btn kind="dangerSolid" disabled={busy} onClick={() => run(() => supabase.rpc('admin_ban', { p_user: u.id, p_days: days ? Number(days) : null, p_reason: reason }))}>تأكيد الإيقاف</Btn>
+                <Btn kind="dangerSolid" disabled={busy} onClick={() => run(() => rpcA('admin_ban', { p_user: u.id, p_days: days ? Number(days) : null, p_reason: reason }))}>تأكيد الإيقاف</Btn>
                 <Btn onClick={() => setMode(null)}>إلغاء</Btn>
               </div>
             </div>
@@ -200,7 +212,7 @@ export default function UsersTab() {
               <p className="text-sm text-red-800">حذف نهائي للحساب وكل منشوراته وتعليقاته ولا يمكن التراجع. اكتب اسم المستخدم للتأكيد:</p>
               <input className={inputCls} dir="ltr" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={uname(u)} />
               <div className="flex gap-2">
-                <Btn kind="dangerSolid" disabled={busy || typed.trim().toLowerCase() !== uname(u).toLowerCase()} onClick={() => run(async () => { const r = await supabase.rpc('admin_delete_user', { p_user: u.id }); if (!r.error) setSel(null); return r; })}>حذف نهائي</Btn>
+                <Btn kind="dangerSolid" disabled={busy || typed.trim().toLowerCase() !== uname(u).toLowerCase()} onClick={() => run(async () => { const r = await rpcA('admin_delete_user', { p_user: u.id }); if (!r.error) setSel(null); return r; })}>حذف نهائي</Btn>
                 <Btn onClick={() => setMode(null)}>إلغاء</Btn>
               </div>
             </div>

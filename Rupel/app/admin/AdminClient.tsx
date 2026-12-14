@@ -11,6 +11,8 @@ import OfficialTab from './OfficialTab';
 import NewsTab from './NewsTab';
 import BotsTab from './BotsTab';
 import WaitlistTab from './WaitlistTab';
+import AuditTab from './AuditTab';
+import { logAdmin } from '../../lib/adminLog';
 
 type Report = {
   id: number; target_type: string; target_id: string; reason: string; details: string | null; status: string;
@@ -53,6 +55,7 @@ function ReportsTab() {
     setConfirmId(null);
     setReason('');
     if (res.error) { setError(res.error.message); return; }
+    logAdmin(action === 'delete' ? 'delete_content' : 'set_report_status', `${r.target_type} · @${String(r.target_user).replace(/^@+/, '')}`, action === 'delete' ? (reason.trim() ? `السبب: ${reason.trim()}` : '') : action === 'dismiss' ? 'رفض' : 'قيد المراجعة');
     load(filter);
   };
 
@@ -134,7 +137,7 @@ const GROUPS: { title: string; items: [string, string, string][] }[] = [
   { title: 'المجتمع', items: [['reports', 'البلاغات', '🚩'], ['users', 'المستخدمون', '👥'], ['content', 'المحتوى', '📝']] },
   { title: 'الأتمتة والحسابات', items: [['official', 'حسابات رسمية', '✅'], ['news', 'الأخبار', '📰'], ['bots', 'البوتات', '🤖']] },
   { title: 'النمو', items: [['waitlist', 'الدعوات', '🎟️'], ['notices', 'إعلانات رسمية', '📢'], ['ads', 'إعلانات تجارية', '💰']] },
-  { title: 'النظام', items: [['settings', 'الإعدادات', '⚙️']] },
+  { title: 'النظام', items: [['audit', 'سجل الإجراءات', '🧾'], ['settings', 'الإعدادات', '⚙️']] },
 ];
 const TABS: [string, string][] = GROUPS.flatMap((g) => g.items.map(([k, l]) => [k, l] as [string, string]));
 
@@ -245,6 +248,7 @@ export default function AdminClient() {
         {tab === 'content' && <ContentTab key={contentKind} initialKind={contentKind} />}
         {tab === 'notices' && <AnnouncementsTab />}
         {tab === 'ads' && <AdsTab />}
+        {tab === 'audit' && <AuditTab />}
         {tab === 'settings' && <SettingsTab />}
           </div>
         </div>

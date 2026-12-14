@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
 import OfficialProfile from './OfficialProfile';
+import { logAdmin } from '../../lib/adminLog';
 
 type Bot = { id: string; account_id: string; username: string; full_name: string; kind: string; lang: 'ku' | 'so'; daily_max: number; active: boolean; last_post_at: string | null; last_status: string | null; left: number; used: number };
 type Item = { id: string; body: string; used_at: string | null };
@@ -29,6 +30,10 @@ export default function BotsTab() {
   const [profOpen, setProfOpen] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [items, setItems] = useState<Item[]>([]);
+  const [filter, setFilter] = useState<'all' | 'on' | 'off' | 'low'>('all');
+  const [more, setMore] = useState<string | null>(null);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => { supabase.rpc('site_settings_public').then(({ data }) => setPaused(!!(data as any)?.bots_paused === true)); }, []);
 
   const call = useCallback(async (payload: any) => {
     const { data } = await supabase.auth.getSession();
@@ -47,14 +52,18 @@ export default function BotsTab() {
     const j = await call(payload);
     setBusy(false);
     if (!j.ok) return setErr(j.error === 'username_taken' ? 'اسم المستخدم مأخوذ.' : String(j.error || 'فشل'));
+    {
+      const bot = bots.find((x) => x.id === payload.id);
+      logAdmin('bot_' + payload.action, bot ? '@' + bot.username : String(payload.username || payload.kind || ''), payload.action === 'update' ? `daily_max=${payload.dailyMax}` : payload.action === 'content_add' ? `${payload.kind}/${payload.lang}` : '');
+    }
     setMsg(ok); load(); after?.();
   };
 
   return (
     <div className="space-y-4">
-      <Card>
-        <div className="space-y-3">
-          <b>إنشاء بوت جديد</b>
+      <details className="bg-white border border-gray-200 rounded-2xl p-4">
+        <summary className="cursor-pointer font-bold">➕ إنشاء بوت جديد</summary>
+        <div className="space-y-3 mt-3">
           <p className="text-xs text-gray-500">يُنشأ الحساب مباشرة بدون بريد إلكتروني، ولا يمكن تسجيل الدخول إليه. تظهر عليه علامة 🤖 دائماً.</p>
           <div className="grid grid-cols-2 gap-3">
             <Field label="اسم المستخدم (إنجليزي)"><input className={inputCls} dir="ltr" value={uname} onChange={(e) => setUname(e.target.value)} placeholder="helbesta_roje" /></Field>
@@ -67,9 +76,18 @@ export default function BotsTab() {
           {msg && <p className="text-sm text-green-700">{msg}</p>}
           {err && <p className="text-sm text-red-600">{err}</p>}
         </div>
-      </Card>
+      </details>
 
-      {bots.map((b) => (
+      {paused && <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">⏸ كل البوتات موقوفة الآن من «مفاتيح التحكم» في نظرة عامة، ولن تنشر حتى تعيد تشغيلها.</div>}
+      {msg && <p className="text-sm text-green-700">{msg}</p>}
+      {err && <p className="text-sm text-red-600">{err}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        {([['all', `الكل ${bots.length}`], ['on', `يعمل ${bots.filter((b) => b.active).length}`], ['off', `متوقف ${bots.filter((b) => !b.active).length}`], ['low', `بنك المحتوى قارب على النفاد ${bots.filter((b) => b.kind !== 'photo' && b.left <= 3).length}`]] as const).map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setFilter(k)} className={`px-3 h-8 rounded-full text-xs font-semibold border ${filter === k ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'}`}>{l}</button>
+        ))}
+      </div>
+
+      {bots.filter((b) => filter === 'all' || (filter === 'on' && b.active) || (filter === 'off' && !b.active) || (filter === 'low' && b.kind !== 'photo' && b.left <= 3)).map((b) => (
         <Card key={b.id}>
           <div className="space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
@@ -78,17 +96,22 @@ export default function BotsTab() {
               <Badge tone="amber">{b.lang === 'ku' ? 'كرمانجي' : 'سوراني'}</Badge>
               <Badge tone={b.active ? 'green' : 'red'}>{b.active ? 'يعمل' : 'متوقف'}</Badge>
             </div>
-            <p className="text-xs text-gray-600">المتبقي في البنك: {b.left} · نُشر: {b.used} · أقصى يومياً: {b.daily_max} · آخر نشر: {fmtDate(b.last_post_at)}{b.last_status ? ` — ${b.last_status}` : ''}</p>
+            <p className="text-xs text-gray-600">المتبقي في البنك: <b className={b.kind !== 'photo' && b.left <= 3 ? 'text-red-600' : ''}>{b.left}</b> · نُشر: {b.used} · أقصى يومياً: {b.daily_max} · آخر نشر: {fmtDate(b.last_post_at)}{b.last_status ? ` — ${b.last_status}` : ''}</p>
             <div className="flex gap-2 flex-wrap">
-              <Btn onClick={() => setProfOpen(profOpen === b.id ? null : b.id)}>الملف الشخصي</Btn>
-              <Btn onClick={() => { setOpen(open?.id === b.id ? null : b); setText(''); setItems([]); if (open?.id !== b.id) loadItems(b); }}>المحتوى</Btn>
-              <select className="h-9 rounded-full border border-gray-300 bg-white px-3 text-sm font-semibold" value={b.daily_max} disabled={busy}
-                onChange={(e) => run({ action: 'update', id: b.id, dailyMax: Number(e.target.value) }, 'تم تعديل العدد اليومي.')}>
-                {[1, 2, 3].map((n) => <option key={n} value={n}>{n} يومياً</option>)}
-              </select>
               <Btn disabled={busy} onClick={() => run({ action: 'toggle', id: b.id }, 'تم.')}>{b.active ? 'إيقاف' : 'تشغيل'}</Btn>
-              <Btn kind="danger" disabled={busy} onClick={() => { if (confirm('إلغاء تسجيل هذا البوت؟ يبقى الحساب ومنشوراته.')) run({ action: 'delete', id: b.id }, 'أُلغي تسجيل البوت.'); }}>إلغاء التسجيل</Btn>
+              <Btn onClick={() => { setOpen(open?.id === b.id ? null : b); setText(''); setItems([]); if (open?.id !== b.id) loadItems(b); }}>المحتوى</Btn>
+              <Btn onClick={() => setMore(more === b.id ? null : b.id)}>{more === b.id ? 'أقل ▲' : 'المزيد ▼'}</Btn>
             </div>
+            {more === b.id && (
+              <div className="flex gap-2 flex-wrap">
+                <Btn onClick={() => setProfOpen(profOpen === b.id ? null : b.id)}>الملف الشخصي</Btn>
+                <select className="h-9 rounded-full border border-gray-300 bg-white px-3 text-sm font-semibold" value={b.daily_max} disabled={busy}
+                  onChange={(e) => run({ action: 'update', id: b.id, dailyMax: Number(e.target.value) }, 'تم تعديل العدد اليومي.')}>
+                  {[1, 2, 3].map((n) => <option key={n} value={n}>{n} يومياً</option>)}
+                </select>
+                <Btn kind="danger" disabled={busy} onClick={() => { if (confirm('إلغاء تسجيل هذا البوت؟ يبقى الحساب ومنشوراته.')) run({ action: 'delete', id: b.id }, 'أُلغي تسجيل البوت.'); }}>إلغاء التسجيل</Btn>
+              </div>
+            )}
             {profOpen === b.id && (
               <div className="border-t pt-3">
                 <OfficialProfile id={b.account_id} bot onDone={(m) => { setMsg(m); setProfOpen(null); load(); }} />

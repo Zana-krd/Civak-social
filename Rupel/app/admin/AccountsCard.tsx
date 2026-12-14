@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { logAdmin } from '../../lib/adminLog';
 import { Badge, Btn, Card } from './ui';
 
 type Un = { id: string; email: string; created_at: string; deadline: string; days_left: number; last_sent_at: string | null; reminded: boolean; has_activity: boolean };
@@ -52,6 +53,7 @@ export default function AccountsCard() {
     setBusy(true); setMsg(''); setConfirmAll(false);
     try {
       const j = await call({ action: 'send', ...payload });
+      if (j.ok && j.sent > 0) logAdmin('warn_email', payload.all ? 'كل من بقي له 3 أيام أو أقل' : `${Array.isArray(payload.ids) ? payload.ids.length : 1} حساب`, `أُرسل ${j.sent}`);
       if (!j.ok) setMsg('❌ لم يُرسل: ' + (j.message || j.error || ''));
       else if (j.sent > 0 && !j.failed) setMsg(`✅ أُرسل إلى ${j.sent} حساب${j.skipped ? ` · تُخطّي ${j.skipped} (أُرسل لهم قبل أقل من 10 دقائق)` : ''}. إن لم يصل: افحص البريد غير الهام (Spam).`);
       else if (j.failed) setMsg(`❌ فشل الإرسال (${j.failed})${j.sent ? ` · نجح ${j.sent}` : ''}: ${j.error || 'سبب غير معروف'}`);

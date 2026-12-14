@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { logAdmin } from '../../lib/adminLog';
 import { Btn, fmtDate, inputCls } from './ui';
 
 type P = { id: number; content_ku: string; created_at: string; thread_id: string | null; thread_pos: number | null; image_url: string | null; poll: unknown };
@@ -27,6 +28,7 @@ export default function OfficialPosts({ accId, onDone }: { accId: string; onDone
     const r = await supabase.rpc('admin_edit_official_post', { p_post: id, p_content: text });
     setBusy(false);
     if (r.error) { setError(r.error.message); return; }
+    logAdmin('edit_official_post', '/p/' + id, text.slice(0, 80));
     setEditId(null);
     await load();
     onDone('تم حفظ التعديل.');

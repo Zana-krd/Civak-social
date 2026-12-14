@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Card } from './ui';
+import { logAdmin } from '../../lib/adminLog';
 
 type Pair = (number | null)[];
 type X = {
@@ -71,6 +72,7 @@ export default function OverviewExtras({ alerts = [], reportsOpen = 0, onOpen }:
     const r = await supabase.rpc('admin_set_setting', { p_key: key, p_value: value });
     setBusy(false);
     if (r.error) { setMsg(r.error.message.includes('bad_key') ? 'شغّل ملف site_controls.sql في Supabase أولاً.' : r.error.message); return; }
+    logAdmin('set_setting', key, typeof value === 'boolean' ? (value ? 'تشغيل' : 'إيقاف') : JSON.stringify(value).slice(0, 120));
     setMsg('تم الحفظ ✓');
     load();
   };
