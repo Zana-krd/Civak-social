@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { logAdmin } from '../../lib/adminLog';
 import { Btn, Card, Field, inputCls } from './ui';
 import TierExemptCard from './TierExemptCard';
 import InactiveVerifiedCard from './InactiveVerifiedCard';
@@ -26,6 +27,7 @@ export default function SettingsTab() {
     setMsg('');
     const r = await supabase.rpc('admin_set_setting', { p_key: key, p_value: value });
     setBusy(false);
+    if (!r.error) logAdmin('set_setting', key, typeof value === 'boolean' ? (value ? 'تشغيل' : 'إيقاف') : JSON.stringify(value).slice(0, 120));
     setMsg(r.error ? r.error.message : 'تم الحفظ ✓');
   };
 
