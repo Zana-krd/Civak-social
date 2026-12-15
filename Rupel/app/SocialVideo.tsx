@@ -44,7 +44,7 @@ export const pcSocialVideo = (url: string): SocialVideo | null => {
   }
 };
 
-const VideoIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
+export const VideoIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="2.5" y="6" width="13" height="12" rx="2.5" />
     <path d="m15.5 10.5 6-3.5v10l-6-3.5" />

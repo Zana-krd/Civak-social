@@ -2,7 +2,7 @@
 
 import { Fragment, useState, useEffect, useRef, useMemo, type ReactNode } from 'react';
 import PostImageCarousel from './PostImageCarousel';
-import { SocialVideoCard, pcSocialVideo } from './SocialVideo';
+import { SocialVideoCard, VideoIcon, pcSocialVideo } from './SocialVideo';
 import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
@@ -9018,7 +9018,7 @@ aria-label={dict.searchPlaceholder}
                       aria-label="Song"
                       title={lang === 'so' ? 'گۆرانی' : 'Stran'}
                     >
-                      <NoteIcon className="w-4 h-4" />
+                      <VideoIcon className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
