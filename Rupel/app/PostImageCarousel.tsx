@@ -72,7 +72,7 @@ export default function PostImageCarousel({
       <div
         ref={tr}
         onScroll={onScroll}
-        className="flex gap-1.5 overflow-x-auto rounded-xl items-start"
+        className="flex gap-1.5 overflow-x-auto overflow-y-hidden rounded-xl items-start"
         style={{ scrollSnapType: 'x mandatory', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', height: h, transition: 'height .25s ease' }}
       >
         {urls.map((u, i) => (
