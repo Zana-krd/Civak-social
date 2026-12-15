@@ -3245,6 +3245,16 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       const isNewToday = window.localStorage.getItem('rupel_cs_day') !== today;
       window.localStorage.setItem('rupel_cs_day', today);
       supabase.rpc('track_visit', { p_page: 'coming_soon', p_unique: isNewToday }).then(() => {}, () => {});
+      // where did this visitor come from? (?utm_source=meta) a short word only; the first source is kept for signup
+      const raw = (new URLSearchParams(window.location.search).get('utm_source') || '').toLowerCase();
+      if (/^[a-z0-9_-]{1,24}$/.test(raw) && !window.localStorage.getItem('rupel_src')) window.localStorage.setItem('rupel_src', raw);
+      const src = /^[a-z0-9_-]{1,24}$/.test(raw) ? raw : '';
+      if (src) {
+        const seenKey = 'rupel_src_day_' + src;
+        const newSrcToday = window.localStorage.getItem(seenKey) !== today;
+        window.localStorage.setItem(seenKey, today);
+        supabase.rpc('track_source_visit', { p_source: src, p_unique: newSrcToday }).then(() => {}, () => {});
+      }
     } catch {
       supabase.rpc('track_visit', { p_page: 'coming_soon', p_unique: false }).then(() => {}, () => {});
     }
@@ -4715,6 +4725,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
             terms_accepted: regTerms,
             terms_version: TERMS_VERSION,
             digest_optin: regDigest,
+            ...(() => { try { const q = window.localStorage.getItem('rupel_src') || ''; return /^[a-z0-9_-]{1,24}$/.test(q) ? { signup_source: q } : {}; } catch { return {}; } })(),
             ...(inviteCode ? { invite: inviteCode } : {}),
           },
         },

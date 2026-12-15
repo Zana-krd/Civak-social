@@ -100,6 +100,15 @@ export async function POST(req: Request) {
     signupsAll: (signupsRows || []).filter((r) => !visitsRows.length || String(r.created_at).slice(0, 10) >= String(visitsRows[0].day)).length,
   } : null;
 
+  // sources (needs utm_source.sql; null when not run yet): visits per source and new accounts per source (last 7 days + all time)
+  const srcVisits = await safe(async () => { const r = await admin.from('page_visit_sources').select('day,source,views,uniques'); return r.error ? null : ((r.data as any[]) || []); }, null);
+  const srcSignups = await safe(async () => { const r = await admin.from('user_consents').select('signup_source,created_at').not('signup_source', 'is', null).limit(5000); return r.error ? null : ((r.data as any[]) || []); }, null);
+  const srcMap = new Map<string, { source: string; uniques7: number; uniquesAll: number; signups7: number; signupsAll: number }>();
+  const srcGet = (k: string) => { let o = srcMap.get(k); if (!o) { o = { source: k, uniques7: 0, uniquesAll: 0, signups7: 0, signupsAll: 0 }; srcMap.set(k, o); } return o; };
+  (srcVisits || []).forEach((r) => { const o = srcGet(String(r.source)); o.uniquesAll += Number(r.uniques) || 0; if (String(r.day) >= day7) o.uniques7 += Number(r.uniques) || 0; });
+  (srcSignups || []).forEach((r) => { const o = srcGet(String(r.signup_source)); o.signupsAll += 1; if (String(r.created_at) >= since7) o.signups7 += 1; });
+  const sources = srcVisits === null && srcSignups === null ? null : { list: Array.from(srcMap.values()).sort((a, b) => b.signupsAll - a.signupsAll || b.uniquesAll - a.uniquesAll), withSource: (srcSignups || []).length };
+
   const plist = posts || [];
   const botIds = new Set((botsR || []).map((b) => String(b.account_id)));
   const hOf = (p: any) => String(p.author_handle || '').replace(/^@+/, '').toLowerCase();
@@ -144,6 +153,7 @@ export async function POST(req: Request) {
       waitlistPending,
     },
     visits,
+    sources,
     latestMembers: latestUsers || [],
     latestPosts: mine.slice(0, 8).map((p) => ({ id: p.id, handle: hOf(p), name: p.author_name, text: String(p.content_ku || '').replace(/\[\[[^\]]*\]\]/g, '').trim().slice(0, 140), at: p.created_at })),
   });
