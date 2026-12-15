@@ -6046,6 +6046,7 @@ const handleSaveEditedPost = async (id: number) => {
         favoriteIds.includes(modAuthorId(p)) && (Date.parse(String(p.created_at || '')) || 0) >= cutoff;
       list = [...list.filter(isFavRecent), ...list.filter((p) => !isFavRecent(p))];
     }
+    let priN = 0; // how many posts at the very top are pinned / main-official priority posts
     if (feedPrio.length && feedMode !== 'following' && !selectedTag && !searchQuery.trim()) {
       // Priority goes to pinned posts and to the two main official accounts only; the news accounts post constantly and must not crowd out regular users.
       const MAIN_OFFICIAL = ['rupel_ku', 'rupel_so'];
@@ -6057,6 +6058,26 @@ const handleSaveEditedPost = async (id: number) => {
         .filter((p) => order.has(String(p.id)))
         .sort((a, b) => (order.get(String(a.id)) as number) - (order.get(String(b.id)) as number));
       list = [...pri, ...list.filter((p) => !order.has(String(p.id)))];
+      priN = pri.length;
+    }
+    // Newest posts of real members first: right after the pinned/official ones, the 4 latest posts (from the last 3 days) written by
+    // ordinary members come up, so a visitor sees people before news and bots. Nothing is removed, the others just follow. Main feed only.
+    if (feedMode !== 'following' && !selectedTag && !searchQuery.trim()) {
+      const NEWS_H = ['rupel_nuce', 'rupel_hawal'];
+      const hOfM = (p: any) => String(p.author_handle || (p.author ? `@${p.author}` : '')).replace(/^@+/, '').toLowerCase();
+      const since = Date.now() - 3 * 24 * 3600 * 1000;
+      const isMember = (p: any) => {
+        const h = hOfM(p);
+        return Boolean(h) && !NEWS_H.includes(h) && !isBot(h) && verifiedMap.get(h) !== 'official';
+      };
+      const head = list.slice(0, priN);
+      const rest = list.slice(priN);
+      const ts = (p: any) => Date.parse(String(p.created_at || '')) || 0;
+      const top = rest.filter((p) => isMember(p) && ts(p) >= since).sort((x, y) => ts(y) - ts(x)).slice(0, 4);
+      if (top.length) {
+        const ids = new Set(top.map((p) => String(p.id)));
+        list = [...head, ...top, ...rest.filter((p) => !ids.has(String(p.id)))];
+      }
     }
     // Spread bot and news-account posts: at most one of them in any 6 consecutive posts, so real users stay visible.
     // Extra ones are only delayed (placed later), never removed. Applies to the main feed only.
