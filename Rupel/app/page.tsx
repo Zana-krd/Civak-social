@@ -2340,6 +2340,8 @@ useEffect(() => {
   const [composerMore, setComposerMore] = useState(false);
   const [composerMoreUp, setComposerMoreUp] = useState(false); // open the "..." menu upward when the button is near the bottom of the screen
   const [showSongPicker, setShowSongPicker] = useState(false);
+  const [showVideoDlg, setShowVideoDlg] = useState(false);
+  const [videoDlgUrl, setVideoDlgUrl] = useState('');
   // sticker picker: opened for the post composer or for the comment box of one post
   const [stkTarget, setStkTarget] = useState<{ kind: 'post' } | { kind: 'comment'; id: any } | null>(null);
   const [profileSongId, setProfileSongId] = useState('');
@@ -9065,10 +9067,10 @@ aria-label={dict.searchPlaceholder}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setShowSongPicker(true)}
-                      className={`inline-flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerSong ? 'text-amber-400 border-amber-500/40' : ''}`}
-                      aria-label="Song"
-                      title={lang === 'so' ? 'گۆرانی' : 'Stran'}
+                      onClick={() => { setVideoDlgUrl(''); setShowVideoDlg(true); }}
+                      className={`inline-flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerSong || pcVideoUrlOf(content) ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      aria-label="Video"
+                      title={lang === 'so' ? 'ڤیدیۆ' : 'Vîdyo'}
                     >
                       <VideoIcon className="w-4 h-4" />
                     </button>
@@ -11662,6 +11664,50 @@ aria-label={dict.searchPlaceholder}
     }}
   />
 )}
+{showVideoDlg && (() => {
+  const v = videoDlgUrl.trim();
+  const ok = pcIsVideoUrl(v);
+  const so = lang === 'so';
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setShowVideoDlg(false)}>
+      <div className="w-full max-w-lg rounded-2xl border border-gray-700 bg-gray-900 p-4 shadow-2xl space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-gray-800 pb-2">
+          <span className="text-sm font-bold text-amber-400 inline-flex items-center gap-1.5"><VideoIcon className="w-4 h-4" />{so ? 'ڤیدیۆیەک زیاد بکە' : 'Vîdyoyek zêde bike'}</span>
+          <button type="button" onClick={() => setShowVideoDlg(false)} aria-label="Close" className="text-xs px-2.5 py-1 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700">✕</button>
+        </div>
+        <input
+          type="url"
+          value={videoDlgUrl}
+          onChange={(e) => setVideoDlgUrl(e.target.value)}
+          placeholder={so ? 'لینکی TikTok، Instagram، Facebook یان YouTube لێرە دابنێ…' : 'Lînka TikTok, Instagram, Facebook an YouTube li vir bixe…'}
+          dir="ltr"
+          autoFocus
+          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+        />
+        {v && !ok && <div className="text-xs text-red-400 px-1" dir="auto">{so ? 'ئەم لینکە ڤیدیۆی پشتگیریکراو نییە' : 'Ev lînka vîdyoyê nayê piştgirîkirin'}</div>}
+        <button
+          type="button"
+          disabled={!ok}
+          onClick={() => {
+            setContent((prev) => (prev.trimEnd() ? prev.trimEnd() + '\n' : '') + v);
+            setShowVideoDlg(false);
+            setTimeout(() => postTextareaRef.current?.focus(), 0);
+          }}
+          className="w-full py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-sm font-semibold text-gray-950 transition"
+        >
+          {so ? 'بەکاری بهێنە' : 'Bikar bîne'}
+        </button>
+        <button
+          type="button"
+          onClick={() => { setShowVideoDlg(false); setShowSongPicker(true); }}
+          className="w-full text-xs font-semibold text-amber-400 hover:underline"
+        >
+          {so ? 'یان گۆرانییەک هەڵبژێرە' : 'An stranek hilbijêre'}
+        </button>
+      </div>
+    </div>
+  );
+})()}
 {showSongPicker && (
   <SongPicker
     lang={lang}
