@@ -1833,11 +1833,18 @@ const pcHideUrl = (text: string, url: string): string => {
   const mid = /[ \t]$/.test(before) && /^[ \t]/.test(after) ? ' ' : '';
   return (before.replace(/[ \t]+$/, '') + mid + after.replace(/^[ \t]+/, '')).replace(/\n{3,}/g, '\n\n').trim();
 };
-const pcVideoCard = (url: string) => {
-  const y = pcYouTubeId(url);
-  if (y) return <YouTubeInline id={y} url={url} />;
+const pcIsShort = (url: string): boolean => /\/shorts\//i.test(url);
+// the video's own proportions (best known per platform), used by the media slider so a video is never cropped
+const pcVideoRatio = (url: string): string => {
+  if (pcYouTubeId(url)) return pcIsShort(url) ? '9 / 16' : '16 / 9';
   const sv = pcSocialVideo(url);
-  return sv ? <SocialVideoCard v={sv} url={url} /> : null;
+  return sv ? sv.ratio : '16 / 9';
+};
+const pcVideoCard = (url: string, fill = false) => {
+  const y = pcYouTubeId(url);
+  if (y) return <YouTubeInline id={y} url={url} fill={fill} portrait={pcIsShort(url)} />;
+  const sv = pcSocialVideo(url);
+  return sv ? <SocialVideoCard v={sv} url={url} fill={fill} /> : null;
 };
 
 // bump when the terms/privacy texts change materially
@@ -6679,13 +6686,21 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         }
         return <PcLinkCard url={firstUrl} />;
       })()}
-            {Array.isArray(post.image_urls) && post.image_urls.length > 1 ? (
-              <PostImageCarousel
-                urls={post.image_urls.slice(0, 4)}
-                onOpen={(i) => setLightbox({ urls: post.image_urls.slice(0, 4), idx: i, postId: post.id })}
-              />
-            ) : (
-              postImage && (
+            {(() => {
+              const imgList: string[] = Array.isArray(post.image_urls) && post.image_urls.length > 1 ? post.image_urls.slice(0, 4) : postImage ? [postImage] : [];
+              // a video link next to the pictures goes into the same slider (quotes show theirs inside the quote frame)
+              const mv = imgList.length > 0 && !renderEmbeddedPostCard(String(cleanPostBody || '').trim()) ? pcVideoUrlOf(String(cleanPostBody || '')) : '';
+              if (imgList.length > 1 || (imgList.length === 1 && mv)) {
+                return (
+                  <PostImageCarousel
+                    urls={imgList}
+                    onOpen={(i) => setLightbox({ urls: imgList, idx: i, postId: post.id })}
+                    video={mv ? { ratio: pcVideoRatio(mv), render: () => pcVideoCard(mv, true) } : undefined}
+                  />
+                );
+              }
+              if (!postImage) return null;
+              return (
                 <div
                   className="overflow-hidden rounded-xl border border-gray-800 bg-gray-950 cursor-zoom-in"
                   onClick={(e) => {
@@ -6695,13 +6710,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 >
                   <img src={postImage} alt="Post attachment" className="w-full max-h-80 object-cover" />
                 </div>
-              )
-            )}
-            {postImage && (() => {
-              // pictures and a video in the same post: the video card comes under the pictures (quotes show theirs inside the quote frame)
-              const fu = pcVideoUrlOf(String(cleanPostBody || ''));
-              if (!fu || renderEmbeddedPostCard(String(cleanPostBody || '').trim())) return null;
-              return pcVideoCard(fu);
+              );
             })()}
             {postSongId && <SongCard id={postSongId} lang={lang} />}
             {postVoice && (

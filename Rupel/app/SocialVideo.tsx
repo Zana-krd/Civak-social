@@ -51,12 +51,12 @@ export const VideoIcon = ({ className = 'w-4 h-4' }: { className?: string }) => 
   </svg>
 );
 
-export function SocialVideoCard({ v, url }: { v: SocialVideo; url: string }) {
+export function SocialVideoCard({ v, url, fill = false }: { v: SocialVideo; url: string; fill?: boolean }) {
   const [on, setOn] = useState(false);
   const box = v.kind === 'facebook' ? { aspectRatio: v.ratio } : { aspectRatio: v.ratio, maxHeight: 620 };
   if (on) {
     return (
-      <div className="relative overflow-hidden rounded-xl border border-gray-800 bg-black mx-auto w-full" style={{ ...box, maxWidth: v.ratio === '16 / 9' ? '100%' : 360 }} onClick={(e) => e.stopPropagation()}>
+      <div className="relative overflow-hidden rounded-xl border border-gray-800 bg-black mx-auto w-full" style={fill ? { height: '100%' } : { ...box, maxWidth: v.ratio === '16 / 9' ? '100%' : 360 }} onClick={(e) => e.stopPropagation()}>
         <iframe
           src={v.embed}
           title={v.name}
@@ -78,7 +78,7 @@ export function SocialVideoCard({ v, url }: { v: SocialVideo; url: string }) {
       onClick={(e) => { e.stopPropagation(); setOn(true); }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); setOn(true); } }}
       className="relative overflow-hidden rounded-xl border border-gray-800 cursor-pointer w-full flex items-center justify-center"
-      style={{ aspectRatio: '16 / 9', background: 'linear-gradient(135deg,#1f2937,#111827)' }}
+      style={{ ...(fill ? { height: '100%' } : { aspectRatio: '16 / 9' }), background: 'linear-gradient(135deg,#1f2937,#111827)' }}
       aria-label={v.name}
     >
       <span className="absolute top-2.5 start-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'rgba(0,0,0,0.55)', color: '#fff' }}>

@@ -321,15 +321,15 @@ export function SongPicker({ onPick, onClose, lang = 'ku' }: { onPick: (s: Picke
 }
 
 /** YouTube link card that plays right inside the page after one tap (privacy-friendly youtube-nocookie player). */
-export function YouTubeInline({ id, url }: { id: string; url: string }) {
+export function YouTubeInline({ id, url, fill = false, portrait = false }: { id: string; url: string; fill?: boolean; portrait?: boolean }) {
   const [on, setOn] = useState(false);
   if (on) {
     return (
-      <div className="relative overflow-hidden rounded-xl border border-gray-800 bg-black" onClick={(e) => e.stopPropagation()}>
+      <div className={`relative overflow-hidden rounded-xl border border-gray-800 bg-black ${fill ? 'h-full' : ''}`} onClick={(e) => e.stopPropagation()}>
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`}
           title="YouTube"
-          className="w-full aspect-video"
+          className={`w-full ${fill ? 'h-full' : 'aspect-video'}`}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
@@ -344,14 +344,14 @@ export function YouTubeInline({ id, url }: { id: string; url: string }) {
       tabIndex={0}
       onClick={(e) => { e.stopPropagation(); setOn(true); }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); setOn(true); } }}
-      className="block relative overflow-hidden rounded-xl border border-gray-800 bg-gray-950 cursor-pointer"
+      className={`block relative overflow-hidden rounded-xl border border-gray-800 bg-gray-950 cursor-pointer ${fill ? 'h-full' : ''}`}
     >
       <img
         src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
         alt="YouTube"
         loading="lazy"
         referrerPolicy="no-referrer"
-        className="w-full aspect-video object-cover"
+        className={`w-full ${fill ? 'h-full' : 'aspect-video'} ${portrait ? 'object-contain bg-black' : 'object-cover'}`}
         onError={(e) => { const a = e.currentTarget.parentElement; if (a) (a as HTMLElement).style.display = 'none'; }}
       />
       <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
