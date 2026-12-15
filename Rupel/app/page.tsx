@@ -6532,8 +6532,8 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
   const parsed = renderEmbeddedPostCard(rawBody0);
   if (parsed) {
     // a quote shows the video of the quoted text inside its frame (and the video of the person's own comment under the comment)
-    const cvu = !postImage ? pcVideoUrlOf(parsed.userComment) : '';
-    const qvu = !postImage ? pcVideoUrlOf(parsed.quotedBody) : '';
+    const cvu = pcVideoUrlOf(parsed.userComment);
+    const qvu = pcVideoUrlOf(parsed.quotedBody);
     const cText = cvu ? pcHideUrl(parsed.userComment, cvu) : parsed.userComment;
     const qText = qvu ? pcHideUrl(parsed.quotedBody, qvu) : parsed.quotedBody;
     return (
@@ -6560,7 +6560,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       </div>
     );
   }
-  const vu = !postImage ? pcVideoUrlOf(rawBody0) : '';
+  const vu = pcVideoUrlOf(rawBody0);
   const rawBody = vu ? pcHideUrl(rawBody0, vu) : rawBody0;
   const hasRepost = repostHandles.length > 0 || repostLines.length > 0;
   if (!rawBody && !hasRepost) return null;
@@ -6697,6 +6697,12 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 </div>
               )
             )}
+            {postImage && (() => {
+              // pictures and a video in the same post: the video card comes under the pictures (quotes show theirs inside the quote frame)
+              const fu = pcVideoUrlOf(String(cleanPostBody || ''));
+              if (!fu || renderEmbeddedPostCard(String(cleanPostBody || '').trim())) return null;
+              return pcVideoCard(fu);
+            })()}
             {postSongId && <SongCard id={postSongId} lang={lang} />}
             {postVoice && (
               <VoiceCard url={supabase.storage.from('voice').getPublicUrl(postVoice.path).data.publicUrl} secs={postVoice.secs} lang={lang} />
