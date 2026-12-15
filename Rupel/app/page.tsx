@@ -4548,7 +4548,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     try {
       const { makeMarkedImage } = await import('../lib/imageMark');
       const id = postId !== null && postId !== undefined && String(postId) !== '' ? String(postId) : '';
-      const blob = await makeMarkedImage(url, id ? `rupel.app/p/${id}` : 'rupel.app', getComputedStyle(document.body).fontFamily || 'sans-serif');
+      const blob = await makeMarkedImage(url, 'rupel.app', getComputedStyle(document.body).fontFamily || 'sans-serif');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `rupel-${id || 'wene'}-${n}.jpg`;
