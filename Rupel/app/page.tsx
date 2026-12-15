@@ -2,6 +2,7 @@
 
 import { Fragment, useState, useEffect, useRef, useMemo, type ReactNode } from 'react';
 import PostImageCarousel from './PostImageCarousel';
+import { SocialVideoCard, VideoIcon, pcSocialVideo } from './SocialVideo';
 import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
@@ -1817,6 +1818,35 @@ const pcYouTubeId = (url: string): string => {
   }
 };
 
+// A link that turns into a video card (YouTube, TikTok, Instagram, Facebook) is shown only as the card: its text is hidden.
+// Only the display changes. The stored text keeps the link, so reposts and quotes carry the video along.
+const pcIsVideoUrl = (url: string): boolean => Boolean(url) && (Boolean(pcYouTubeId(url)) || Boolean(pcSocialVideo(url)));
+const pcVideoUrlOf = (text: string): string => {
+  const u = pcFirstUrl(text);
+  return u && pcIsVideoUrl(u) ? u : '';
+};
+const pcHideUrl = (text: string, url: string): string => {
+  const i = url ? text.indexOf(url) : -1;
+  if (i < 0) return text;
+  const before = text.slice(0, i);
+  const after = text.slice(i + url.length);
+  const mid = /[ \t]$/.test(before) && /^[ \t]/.test(after) ? ' ' : '';
+  return (before.replace(/[ \t]+$/, '') + mid + after.replace(/^[ \t]+/, '')).replace(/\n{3,}/g, '\n\n').trim();
+};
+const pcIsShort = (url: string): boolean => /\/shorts\//i.test(url);
+// the video's own proportions (best known per platform), used by the media slider so a video is never cropped
+const pcVideoRatio = (url: string): string => {
+  if (pcYouTubeId(url)) return pcIsShort(url) ? '9 / 16' : '16 / 9';
+  const sv = pcSocialVideo(url);
+  return sv ? sv.ratio : '16 / 9';
+};
+const pcVideoCard = (url: string, fill = false) => {
+  const y = pcYouTubeId(url);
+  if (y) return <YouTubeInline id={y} url={url} fill={fill} portrait={pcIsShort(url)} />;
+  const sv = pcSocialVideo(url);
+  return sv ? <SocialVideoCard v={sv} url={url} fill={fill} /> : null;
+};
+
 // bump when the terms/privacy texts change materially
 const TERMS_VERSION = '2026-12';
 const pcIsImageUrl = (url: string): boolean => {
@@ -2310,6 +2340,8 @@ useEffect(() => {
   const [composerMore, setComposerMore] = useState(false);
   const [composerMoreUp, setComposerMoreUp] = useState(false); // open the "..." menu upward when the button is near the bottom of the screen
   const [showSongPicker, setShowSongPicker] = useState(false);
+  const [showVideoDlg, setShowVideoDlg] = useState(false);
+  const [videoDlgUrl, setVideoDlgUrl] = useState('');
   // sticker picker: opened for the post composer or for the comment box of one post
   const [stkTarget, setStkTarget] = useState<{ kind: 'post' } | { kind: 'comment'; id: any } | null>(null);
   const [profileSongId, setProfileSongId] = useState('');
@@ -6467,13 +6499,30 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         {editingPostId === post.id ? (
           <div className="space-y-2">
             <textarea
-              value={textWithoutStickers(editingPostContent)}
-              onChange={(e) => setEditingPostContent(joinStickers(e.target.value, stickerTokensOf(editingPostContent)))}
+              value={(() => { const pt = textWithoutStickers(editingPostContent); const vu = pcVideoUrlOf(pt); return vu ? pcHideUrl(pt, vu).trim() : pt; })()}
+              onChange={(e) => { const vu = pcVideoUrlOf(textWithoutStickers(editingPostContent)); const base = vu ? (e.target.value.trimEnd() + '\n' + vu).trim() : e.target.value; setEditingPostContent(joinStickers(base, stickerTokensOf(editingPostContent))); }}
               maxLength={MAX_POST_LENGTH}
               rows={3}
               className="w-full bg-gray-950 border border-gray-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
               dir="auto"
             />
+            {(() => {
+              const vu = pcVideoUrlOf(textWithoutStickers(editingPostContent));
+              if (!vu) return null;
+              const nm = pcSocialVideo(vu)?.name || 'YouTube';
+              return (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-gray-950 ps-2.5 pe-1 py-1 text-xs font-semibold text-amber-400">
+                  <VideoIcon className="w-3.5 h-3.5" />
+                  <span>{lang === 'so' ? 'ڤیدیۆ' : 'Vîdyo'} {nm}</span>
+                  <button
+                    type="button"
+                    aria-label="Remove video"
+                    onClick={() => setEditingPostContent((prev) => { const u = pcVideoUrlOf(textWithoutStickers(prev)); return u ? pcHideUrl(prev, u).trim() : prev; })}
+                    className="w-5 h-5 rounded-full bg-gray-800 text-gray-300 hover:bg-gray-700 leading-none"
+                  >✕</button>
+                </div>
+              );
+            })()}
             <StickerStrip value={editingPostContent} onRemove={(i) => setEditingPostContent((prev) => removeStickerAt(prev, i))} size={48} />
                       {(() => { const qInfo = splitEditableQuote(stripSong(String(post?.content_ku || post?.content || ""))); if (!qInfo.isQuoted) return null; return (<div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
                             <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">{qInfo.quotedBody}</div>
@@ -6504,21 +6553,30 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           <>
             {frameWrap(<>
             {(() => {
-  const rawBody = String(cleanPostBody || "").trim();
-  if (!rawBody) return null;
-  const parsed = renderEmbeddedPostCard(rawBody);
+  const rawBody0 = String(cleanPostBody || "").trim();
+  if (!rawBody0) return null;
+  const parsed = renderEmbeddedPostCard(rawBody0);
   if (parsed) {
+    // a quote shows the video of the quoted text inside its frame (and the video of the person's own comment under the comment)
+    const cvu = pcVideoUrlOf(parsed.userComment);
+    const qvu = pcVideoUrlOf(parsed.quotedBody);
+    const cText = cvu ? pcHideUrl(parsed.userComment, cvu) : parsed.userComment;
+    const qText = qvu ? pcHideUrl(parsed.quotedBody, qvu) : parsed.quotedBody;
     return (
       <div className="space-y-2.5">
-        {parsed.userComment && (
+        {cText && (
           <div className="text-base text-gray-100 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
-            {renderContentWithTagsAndMentions(parsed.userComment)}
+            {renderContentWithTagsAndMentions(cText)}
           </div>
         )}
+        {cvu && pcVideoCard(cvu)}
         <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
+          {qText && (
           <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
-            {renderContentWithTagsAndMentions(parsed.quotedBody)}
+            {renderContentWithTagsAndMentions(qText)}
           </div>
+          )}
+          {qvu && pcVideoCard(qvu)}
               {parsed.quotedHandle && (
             <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
               <span>@{parsed.quotedHandle}</span>
@@ -6528,7 +6586,10 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       </div>
     );
   }
+  const vu = pcVideoUrlOf(rawBody0);
+  const rawBody = vu ? pcHideUrl(rawBody0, vu) : rawBody0;
   const hasRepost = repostHandles.length > 0 || repostLines.length > 0;
+  if (!rawBody && !hasRepost) return null;
   if (hasRepost) {
     const rawHandle =
       repostHandles[0] ||
@@ -6566,9 +6627,11 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
             </button>
           );
         })()}
+        {rawBody && (
         <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
           {renderContentWithTagsAndMentions(rawBody)}
         </div>
+        )}
       </div>
     );
   }
@@ -6612,8 +6675,11 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         if (postImage) return null;
         const firstUrl = pcFirstUrl(String(cleanPostBody || ''));
         if (!firstUrl) return null;
+        if (pcIsVideoUrl(firstUrl) && Boolean(renderEmbeddedPostCard(String(cleanPostBody || '').trim()))) return null; // shown inside the quote
         const ytId = pcYouTubeId(firstUrl);
         if (ytId) return <YouTubeInline id={ytId} url={firstUrl} />;
+        const sv = pcSocialVideo(firstUrl);
+        if (sv) return <SocialVideoCard v={sv} url={firstUrl} />;
         if (pcIsImageUrl(firstUrl)) {
           return (
             <a
@@ -6639,13 +6705,21 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         }
         return <PcLinkCard url={firstUrl} />;
       })()}
-            {Array.isArray(post.image_urls) && post.image_urls.length > 1 ? (
-              <PostImageCarousel
-                urls={post.image_urls.slice(0, 4)}
-                onOpen={(i) => setLightbox({ urls: post.image_urls.slice(0, 4), idx: i, postId: post.id })}
-              />
-            ) : (
-              postImage && (
+            {(() => {
+              const imgList: string[] = Array.isArray(post.image_urls) && post.image_urls.length > 1 ? post.image_urls.slice(0, 4) : postImage ? [postImage] : [];
+              // a video link next to the pictures goes into the same slider (quotes show theirs inside the quote frame)
+              const mv = imgList.length > 0 && !renderEmbeddedPostCard(String(cleanPostBody || '').trim()) ? pcVideoUrlOf(String(cleanPostBody || '')) : '';
+              if (imgList.length > 1 || (imgList.length === 1 && mv)) {
+                return (
+                  <PostImageCarousel
+                    urls={imgList}
+                    onOpen={(i) => setLightbox({ urls: imgList, idx: i, postId: post.id })}
+                    video={mv ? { ratio: pcVideoRatio(mv), render: () => pcVideoCard(mv, true) } : undefined}
+                  />
+                );
+              }
+              if (!postImage) return null;
+              return (
                 <div
                   className="overflow-hidden rounded-xl border border-gray-800 bg-gray-950 cursor-zoom-in"
                   onClick={(e) => {
@@ -6655,8 +6729,8 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                 >
                   <img src={postImage} alt="Post attachment" className="w-full max-h-80 object-cover" />
                 </div>
-              )
-            )}
+              );
+            })()}
             {postSongId && <SongCard id={postSongId} lang={lang} />}
             {postVoice && (
               <VoiceCard url={supabase.storage.from('voice').getPublicUrl(postVoice.path).data.publicUrl} secs={postVoice.secs} lang={lang} />
@@ -9010,12 +9084,12 @@ aria-label={dict.searchPlaceholder}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setShowSongPicker(true)}
-                      className={`inline-flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerSong ? 'text-amber-400 border-amber-500/40' : ''}`}
-                      aria-label="Song"
-                      title={lang === 'so' ? 'گۆرانی' : 'Stran'}
+                      onClick={() => { setVideoDlgUrl(''); setShowVideoDlg(true); }}
+                      className={`inline-flex items-center justify-center w-[30px] h-[30px] shrink-0 rounded-full border border-gray-800 bg-gray-950 text-gray-300 hover:text-amber-400 transition ${composerSong || pcVideoUrlOf(content) ? 'text-amber-400 border-amber-500/40' : ''}`}
+                      aria-label="Video"
+                      title={lang === 'so' ? 'ڤیدیۆ' : 'Vîdyo'}
                     >
-                      <NoteIcon className="w-4 h-4" />
+                      <VideoIcon className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
@@ -11607,6 +11681,50 @@ aria-label={dict.searchPlaceholder}
     }}
   />
 )}
+{showVideoDlg && (() => {
+  const v = videoDlgUrl.trim();
+  const ok = pcIsVideoUrl(v);
+  const so = lang === 'so';
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setShowVideoDlg(false)}>
+      <div className="w-full max-w-lg rounded-2xl border border-gray-700 bg-gray-900 p-4 shadow-2xl space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-gray-800 pb-2">
+          <span className="text-sm font-bold text-amber-400 inline-flex items-center gap-1.5"><VideoIcon className="w-4 h-4" />{so ? 'ڤیدیۆیەک زیاد بکە' : 'Vîdyoyek zêde bike'}</span>
+          <button type="button" onClick={() => setShowVideoDlg(false)} aria-label="Close" className="text-xs px-2.5 py-1 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700">✕</button>
+        </div>
+        <input
+          type="url"
+          value={videoDlgUrl}
+          onChange={(e) => setVideoDlgUrl(e.target.value)}
+          placeholder={so ? 'لینکی TikTok، Instagram، Facebook یان YouTube لێرە دابنێ…' : 'Lînka TikTok, Instagram, Facebook an YouTube li vir bixe…'}
+          dir="ltr"
+          autoFocus
+          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+        />
+        {v && !ok && <div className="text-xs text-red-400 px-1" dir="auto">{so ? 'ئەم لینکە ڤیدیۆی پشتگیریکراو نییە' : 'Ev lînka vîdyoyê nayê piştgirîkirin'}</div>}
+        <button
+          type="button"
+          disabled={!ok}
+          onClick={() => {
+            setContent((prev) => (prev.trimEnd() ? prev.trimEnd() + '\n' : '') + v);
+            setShowVideoDlg(false);
+            setTimeout(() => postTextareaRef.current?.focus(), 0);
+          }}
+          className="w-full py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-sm font-semibold text-gray-950 transition"
+        >
+          {so ? 'بەکاری بهێنە' : 'Bikar bîne'}
+        </button>
+        <button
+          type="button"
+          onClick={() => { setShowVideoDlg(false); setShowSongPicker(true); }}
+          className="w-full text-xs font-semibold text-amber-400 hover:underline"
+        >
+          {so ? 'یان گۆرانییەک هەڵبژێرە' : 'An stranek hilbijêre'}
+        </button>
+      </div>
+    </div>
+  );
+})()}
 {showSongPicker && (
   <SongPicker
     lang={lang}
