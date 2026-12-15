@@ -10,6 +10,7 @@ type Ov = {
   totals: { users: number; officials: number; bots: number };
   health: { news: { active: number; errors: number; lastPost: string | null } | null; bots: { active: number; errors: number; lastPost: string | null } | null; waitlistPending: number };
   visits: { views7: number; uniques7: number; signups7: number; viewsAll: number; uniquesAll: number; signupsAll: number } | null;
+  sources: { list: { source: string; uniques7: number; uniquesAll: number; signups7: number; signupsAll: number }[]; withSource: number } | null;
   latestMembers: { username: string; full_name: string; created_at: string }[];
   latestPosts: { id: string; handle: string; name: string; text: string; at: string }[];
 };
@@ -206,6 +207,30 @@ export default function StatsTab({ part = 'overview', onOpen }: { part?: 'overvi
                 <p className="text-xs text-gray-500">لتفعيل عدّ الزيارات شغّل ملف visit_stats.sql في Supabase.</p>
               </div>
             )}
+            <div className={panel}>
+              <div className="text-sm font-bold mb-1">من أين يأتي الزوار والأعضاء الجدد؟</div>
+              {!ov.sources ? (
+                <p className="text-xs text-gray-500">لتفعيل تتبع المصدر شغّل ملف utm_source.sql في Supabase، ثم ضع <span dir="ltr">?utm_source=meta</span> في رابط الإعلان.</p>
+              ) : ov.sources.list.length === 0 ? (
+                <p className="text-xs text-gray-500">التتبع يعمل. لم يصل أحد برابط يحمل utm_source بعد. مثال لرابط الإعلان: <span dir="ltr">https://rupel.app/?utm_source=meta</span></p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="text-xs text-gray-500 text-start"><th className="text-start py-1 font-medium">المصدر</th><th className="font-medium">زوار 7 أيام</th><th className="font-medium">حسابات 7 أيام</th><th className="font-medium">زوار (الكل)</th><th className="font-medium">حسابات (الكل)</th><th className="font-medium">النسبة</th></tr></thead>
+                    <tbody>
+                      {ov.sources.list.map((r) => (
+                        <tr key={r.source} className="border-t border-gray-100 text-center">
+                          <td className="text-start py-1.5 font-bold" dir="ltr">{r.source}</td>
+                          <td>{r.uniques7}</td><td>{r.signups7}</td><td>{r.uniquesAll}</td><td>{r.signupsAll}</td>
+                          <td>{r.uniquesAll > 0 ? Math.min(100, Math.round((r.signupsAll / r.uniquesAll) * 100)) + '%' : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="text-xs text-gray-400 mt-2">المصدر هو كلمة قصيرة فقط من الرابط (بلا عنوان IP ولا بيانات شخصية). يُحفظ أول مصدر جاء منه الشخص. من فتح الموقع بدون وسم لا يظهر هنا.</p>
+            </div>
             <div className={panel}>
               <div className="text-sm font-bold mb-2">من يملأ الخلاصة؟</div>
               <div className="flex h-4 rounded-full overflow-hidden bg-gray-100" dir="ltr">
