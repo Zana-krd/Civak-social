@@ -1818,6 +1818,28 @@ const pcYouTubeId = (url: string): string => {
   }
 };
 
+// A link that turns into a video card (YouTube, TikTok, Instagram, Facebook) is shown only as the card: its text is hidden.
+// Only the display changes. The stored text keeps the link, so reposts and quotes carry the video along.
+const pcIsVideoUrl = (url: string): boolean => Boolean(url) && (Boolean(pcYouTubeId(url)) || Boolean(pcSocialVideo(url)));
+const pcVideoUrlOf = (text: string): string => {
+  const u = pcFirstUrl(text);
+  return u && pcIsVideoUrl(u) ? u : '';
+};
+const pcHideUrl = (text: string, url: string): string => {
+  const i = url ? text.indexOf(url) : -1;
+  if (i < 0) return text;
+  const before = text.slice(0, i);
+  const after = text.slice(i + url.length);
+  const mid = /[ \t]$/.test(before) && /^[ \t]/.test(after) ? ' ' : '';
+  return (before.replace(/[ \t]+$/, '') + mid + after.replace(/^[ \t]+/, '')).replace(/\n{3,}/g, '\n\n').trim();
+};
+const pcVideoCard = (url: string) => {
+  const y = pcYouTubeId(url);
+  if (y) return <YouTubeInline id={y} url={url} />;
+  const sv = pcSocialVideo(url);
+  return sv ? <SocialVideoCard v={sv} url={url} /> : null;
+};
+
 // bump when the terms/privacy texts change materially
 const TERMS_VERSION = '2026-12';
 const pcIsImageUrl = (url: string): boolean => {
@@ -6505,21 +6527,30 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
           <>
             {frameWrap(<>
             {(() => {
-  const rawBody = String(cleanPostBody || "").trim();
-  if (!rawBody) return null;
-  const parsed = renderEmbeddedPostCard(rawBody);
+  const rawBody0 = String(cleanPostBody || "").trim();
+  if (!rawBody0) return null;
+  const parsed = renderEmbeddedPostCard(rawBody0);
   if (parsed) {
+    // a quote shows the video of the quoted text inside its frame (and the video of the person's own comment under the comment)
+    const cvu = !postImage ? pcVideoUrlOf(parsed.userComment) : '';
+    const qvu = !postImage ? pcVideoUrlOf(parsed.quotedBody) : '';
+    const cText = cvu ? pcHideUrl(parsed.userComment, cvu) : parsed.userComment;
+    const qText = qvu ? pcHideUrl(parsed.quotedBody, qvu) : parsed.quotedBody;
     return (
       <div className="space-y-2.5">
-        {parsed.userComment && (
+        {cText && (
           <div className="text-base text-gray-100 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
-            {renderContentWithTagsAndMentions(parsed.userComment)}
+            {renderContentWithTagsAndMentions(cText)}
           </div>
         )}
+        {cvu && pcVideoCard(cvu)}
         <div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
+          {qText && (
           <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
-            {renderContentWithTagsAndMentions(parsed.quotedBody)}
+            {renderContentWithTagsAndMentions(qText)}
           </div>
+          )}
+          {qvu && pcVideoCard(qvu)}
               {parsed.quotedHandle && (
             <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
               <span>@{parsed.quotedHandle}</span>
@@ -6529,7 +6560,10 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
       </div>
     );
   }
+  const vu = !postImage ? pcVideoUrlOf(rawBody0) : '';
+  const rawBody = vu ? pcHideUrl(rawBody0, vu) : rawBody0;
   const hasRepost = repostHandles.length > 0 || repostLines.length > 0;
+  if (!rawBody && !hasRepost) return null;
   if (hasRepost) {
     const rawHandle =
       repostHandles[0] ||
@@ -6567,9 +6601,11 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
             </button>
           );
         })()}
+        {rawBody && (
         <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">
           {renderContentWithTagsAndMentions(rawBody)}
         </div>
+        )}
       </div>
     );
   }
@@ -6613,6 +6649,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         if (postImage) return null;
         const firstUrl = pcFirstUrl(String(cleanPostBody || ''));
         if (!firstUrl) return null;
+        if (pcIsVideoUrl(firstUrl) && Boolean(renderEmbeddedPostCard(String(cleanPostBody || '').trim()))) return null; // shown inside the quote
         const ytId = pcYouTubeId(firstUrl);
         if (ytId) return <YouTubeInline id={ytId} url={firstUrl} />;
         const sv = pcSocialVideo(firstUrl);
