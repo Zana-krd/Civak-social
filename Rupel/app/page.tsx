@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useState, useEffect, useRef, useMemo, type ReactNode } from 'react';
+import PostImageCarousel from './PostImageCarousel';
 import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
@@ -483,6 +484,8 @@ const t = {
     pcScriptNote: 'Veguhastina alfabeyê ye, ne werger e. Nêzîk e.',
     pcShareImage: 'Wekî wêne parve bike',
     pcShareImageFail: 'Wêne nehat çêkirin.',
+    pcDownload: 'Wêneyê daxe',
+    pcDownloadFail: 'Wêne nehat daxistin.',
     pcShareLink: 'Girêdanê parve bike',
     pcShareFeed: 'Wêne · Feed',
     pcShareStory: 'Wêne · Story',
@@ -996,6 +999,8 @@ const t = {
     pcScriptNote: 'گۆڕینی ئەلفوبێیە، وەرگێڕان نییە. نزیکەیی دروستە.',
     pcShareImage: 'وەک وێنە هاوبەشی بکە',
     pcShareImageFail: 'نەتوانرا وێنە دروست بکرێت.',
+    pcDownload: 'وێنە دابگرە',
+    pcDownloadFail: 'نەتوانرا وێنە دابگیرێت.',
     pcShareLink: 'بەستەر هاوبەش بکە',
     pcShareFeed: 'وێنە · Feed',
     pcShareStory: 'وێنە · Story',
@@ -2312,7 +2317,8 @@ useEffect(() => {
   const [showProfileSongPicker, setShowProfileSongPicker] = useState(false);
   const [threadParts, setThreadParts] = useState<{ text: string; file: File | null }[]>([]);
   const [extraImages, setExtraImages] = useState<File[]>([]);
-  const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number } | null>(null);
+  const [lightbox, setLightbox] = useState<{ urls: string[]; idx: number; postId?: string | number | null } | null>(null);
+  const lbTouch = useRef<{ x: number; y: number } | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [vv, setVv] = useState<{ h: number; top: number }>({ h: 800, top: 0 });
   const composerReturnRef = useRef<{ section: any; viewed: any } | null>(null);
@@ -4537,6 +4543,23 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     const c = String(h || '').replace(/^@+/, '');
     return c ? `${base}/?ref=${encodeURIComponent(c)}` : base;
   };
+  // Saves a post picture; it always carries the Rûpel mark (band with the logo and the post link), there is no unmarked download.
+  const downloadMarkedImage = async (url: string, postId?: string | number | null, n = 1) => {
+    try {
+      const { makeMarkedImage } = await import('../lib/imageMark');
+      const id = postId !== null && postId !== undefined && String(postId) !== '' ? String(postId) : '';
+      const blob = await makeMarkedImage(url, 'rupel.app', getComputedStyle(document.body).fontFamily || 'sans-serif');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rupel-${id || 'wene'}-${n}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch {
+      alert(dict.pcDownloadFail);
+    }
+  };
   const sharePostLink = async (post: any, bodyText: string) => {
     const url = `https://rupel.app/p/${encodeURIComponent(String(post?.id ?? ''))}`;
     const snippet = stripStickers(stripSong(String(bodyText || ''))).replace(/https?:\/\/\S+/g, '').trim().slice(0, 120);
@@ -6617,33 +6640,17 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         return <PcLinkCard url={firstUrl} />;
       })()}
             {Array.isArray(post.image_urls) && post.image_urls.length > 1 ? (
-              <div className="grid grid-cols-2 gap-1 overflow-hidden rounded-xl border border-gray-800 bg-gray-950">
-                {post.image_urls.slice(0, 4).map((u: string, i: number) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setLightbox({ urls: post.image_urls.slice(0, 4), idx: i });
-                    }}
-                    className={`block bg-gray-950 cursor-zoom-in ${post.image_urls.length === 3 && i === 2 ? 'col-span-2' : ''}`}
-                  >
-                    <img
-                      src={u}
-                      alt=""
-                      loading="lazy"
-                      className={`w-full object-cover ${post.image_urls.length === 3 && i === 2 ? 'aspect-[2/1]' : 'aspect-square'}`}
-                    />
-                  </button>
-                ))}
-              </div>
+              <PostImageCarousel
+                urls={post.image_urls.slice(0, 4)}
+                onOpen={(i) => setLightbox({ urls: post.image_urls.slice(0, 4), idx: i, postId: post.id })}
+              />
             ) : (
               postImage && (
                 <div
                   className="overflow-hidden rounded-xl border border-gray-800 bg-gray-950 cursor-zoom-in"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setLightbox({ urls: [postImage], idx: 0 });
+                    setLightbox({ urls: [postImage], idx: 0, postId: post.id });
                   }}
                 >
                   <img src={postImage} alt="Post attachment" className="w-full max-h-80 object-cover" />
@@ -6826,6 +6833,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                     ['link', dict.pcShareLink],
                     ['feed', dict.pcShareFeed],
                     ['story', dict.pcShareStory],
+                    ...(postImage ? ([['download', dict.pcDownload]] as const) : []),
                   ] as const).map(([k, label]) => (
                     <button
                       key={k}
@@ -6835,6 +6843,7 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
                         setShareMenuId(null);
                         const body = String(cleanPostBody || '');
                         if (k === 'link') sharePostLink(post, body);
+                        else if (k === 'download') downloadMarkedImage(postImage, post.id, 1);
                         else sharePostImage(post, body, k);
                       }}
                     >
@@ -11499,6 +11508,18 @@ aria-label={dict.searchPlaceholder}
   <div
     className="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-3"
     onClick={() => setLightbox(null)}
+    onTouchStart={(e) => { const t = e.touches[0]; lbTouch.current = t ? { x: t.clientX, y: t.clientY } : null; }}
+    onTouchEnd={(e) => {
+      const st = lbTouch.current;
+      lbTouch.current = null;
+      const t = e.changedTouches[0];
+      if (!st || !t || lightbox.urls.length < 2) return;
+      const dx = t.clientX - st.x;
+      const dy = t.clientY - st.y;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const n = lightbox.urls.length;
+      setLightbox({ ...lightbox, idx: (lightbox.idx + (dx < 0 ? 1 : n - 1)) % n });
+    }}
   >
     <img
       src={lightbox.urls[lightbox.idx]}
@@ -11506,6 +11527,19 @@ aria-label={dict.searchPlaceholder}
       className="max-w-full max-h-full object-contain"
       onClick={(e) => e.stopPropagation()}
     />
+    {lightbox.urls.length > 1 && (
+      <span className="absolute top-5 start-4 text-white text-sm font-semibold pointer-events-none" dir="ltr">{lightbox.idx + 1} / {lightbox.urls.length}</span>
+    )}
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); downloadMarkedImage(lightbox.urls[lightbox.idx], lightbox.postId, lightbox.idx + 1); }}
+      className="absolute top-4 end-16 w-9 h-9 rounded-full flex items-center justify-center text-white"
+      style={{ background: 'rgba(255,255,255,0.15)' }}
+      aria-label={dict.pcDownload}
+      title={dict.pcDownload}
+    >
+      <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11" /><path d="m7 11 5 5 5-5" /><path d="M5 20h14" /></svg>
+    </button>
     <button
       type="button"
       onClick={() => setLightbox(null)}
