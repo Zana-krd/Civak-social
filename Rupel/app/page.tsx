@@ -2,6 +2,7 @@
 
 import { Fragment, useState, useEffect, useRef, useMemo, type ReactNode } from 'react';
 import PostImageCarousel from './PostImageCarousel';
+import { SocialVideoCard, pcSocialVideo } from './SocialVideo';
 import { createClient } from '@supabase/supabase-js';
 import './rupel-theme.css';
 import SuggestedUsersCard from './SuggestedUsersCard';
@@ -6614,6 +6615,8 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         if (!firstUrl) return null;
         const ytId = pcYouTubeId(firstUrl);
         if (ytId) return <YouTubeInline id={ytId} url={firstUrl} />;
+        const sv = pcSocialVideo(firstUrl);
+        if (sv) return <SocialVideoCard v={sv} url={firstUrl} />;
         if (pcIsImageUrl(firstUrl)) {
           return (
             <a
