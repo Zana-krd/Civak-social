@@ -56,18 +56,22 @@ export function SocialVideoCard({ v, url, fill = false }: { v: SocialVideo; url:
   const box = v.kind === 'facebook' ? { aspectRatio: v.ratio } : { aspectRatio: v.ratio, maxHeight: 620 };
   if (on) {
     return (
-      <div className="relative overflow-hidden rounded-xl border border-gray-800 bg-black mx-auto w-full" style={fill ? { height: '100%' } : { ...box, maxWidth: v.ratio === '16 / 9' ? '100%' : 360 }} onClick={(e) => e.stopPropagation()}>
-        <iframe
-          src={v.embed}
-          title={v.name}
-          className="w-full h-full"
-          style={{ border: 0 }}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          loading="lazy"
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-        <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc" className="absolute top-2 end-2 text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(0,0,0,0.65)', color: '#fff' }}>{v.name} ↗</a>
+      <div className={`mx-auto w-full ${fill ? 'h-full flex flex-col' : ''}`} style={fill ? undefined : { maxWidth: v.ratio === '16 / 9' ? '100%' : 360 }} onClick={(e) => e.stopPropagation()}>
+        <div className={`relative overflow-hidden rounded-xl border border-gray-800 bg-black w-full ${fill ? 'flex-1 min-h-0' : ''}`} style={fill ? undefined : box}>
+          <iframe
+            src={v.embed}
+            title={v.name}
+            className="w-full h-full"
+            style={{ border: 0 }}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        </div>
+        <div className="flex justify-end pt-1.5">
+          <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300 hover:text-amber-400">{v.name} ↗</a>
+        </div>
       </div>
     );
   }

@@ -6499,13 +6499,30 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
         {editingPostId === post.id ? (
           <div className="space-y-2">
             <textarea
-              value={textWithoutStickers(editingPostContent)}
-              onChange={(e) => setEditingPostContent(joinStickers(e.target.value, stickerTokensOf(editingPostContent)))}
+              value={(() => { const pt = textWithoutStickers(editingPostContent); const vu = pcVideoUrlOf(pt); return vu ? pcHideUrl(pt, vu).trim() : pt; })()}
+              onChange={(e) => { const vu = pcVideoUrlOf(textWithoutStickers(editingPostContent)); const base = vu ? (e.target.value.trimEnd() + '\n' + vu).trim() : e.target.value; setEditingPostContent(joinStickers(base, stickerTokensOf(editingPostContent))); }}
               maxLength={MAX_POST_LENGTH}
               rows={3}
               className="w-full bg-gray-950 border border-gray-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
               dir="auto"
             />
+            {(() => {
+              const vu = pcVideoUrlOf(textWithoutStickers(editingPostContent));
+              if (!vu) return null;
+              const nm = pcSocialVideo(vu)?.name || 'YouTube';
+              return (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-gray-950 ps-2.5 pe-1 py-1 text-xs font-semibold text-amber-400">
+                  <VideoIcon className="w-3.5 h-3.5" />
+                  <span>{lang === 'so' ? 'ڤیدیۆ' : 'Vîdyo'} {nm}</span>
+                  <button
+                    type="button"
+                    aria-label="Remove video"
+                    onClick={() => setEditingPostContent((prev) => { const u = pcVideoUrlOf(textWithoutStickers(prev)); return u ? pcHideUrl(prev, u).trim() : prev; })}
+                    className="w-5 h-5 rounded-full bg-gray-800 text-gray-300 hover:bg-gray-700 leading-none"
+                  >✕</button>
+                </div>
+              );
+            })()}
             <StickerStrip value={editingPostContent} onRemove={(i) => setEditingPostContent((prev) => removeStickerAt(prev, i))} size={48} />
                       {(() => { const qInfo = splitEditableQuote(stripSong(String(post?.content_ku || post?.content || ""))); if (!qInfo.isQuoted) return null; return (<div className="rounded-xl border border-gray-700/80 bg-gray-900/75 p-3 space-y-1.5 select-none" style={{ borderInlineStartWidth: 4, borderInlineStartColor: '#f59e0b' }}>
                             <div className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" dir="auto">{qInfo.quotedBody}</div>
