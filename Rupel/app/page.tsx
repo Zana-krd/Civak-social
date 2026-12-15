@@ -1563,11 +1563,22 @@ const KU_ERRORS: [RegExp, string, string][] = [
   [/different from the old|same.?password|should be different/i, 'Şîfreya nû divê ji ya berê cuda be.', 'وشەی نهێنی نوێ دەبێت جیاواز بێت لە کۆنەکە.'],
   [/password.*(short|least|characters|weak)|weak password/i, 'Şîfre herî kêm 8 tîp be.', 'وشەی نهێنی دەبێت لانیکەم ٨ پیت بێت.'],
   [/rate limit|too many|security purposes|over_.*_limit/i, 'Gelek hewl hatin dayîn. Piştî demekê dîsa biceribîne.', 'هەوڵی زۆر دراوە. دوای ماوەیەک دیسان هەوڵبدەرەوە.'],
+  [/statement timeout|canceling statement|deadlock|too many connections|server is busy/i, 'Server nuha mijûl e. Piştî çend çirkeyan dîsa biceribîne.', 'سێرڤەر ئێستا سەرقاڵە. دوای چەند چرکەیەک دیسان هەوڵبدەرەوە.'],
   [/failed to fetch|networkerror|network request|load failed|fetch failed|offline|timeout|timed out/i, 'Girêdana înternetê tune ye. Dîsa biceribîne.', 'پەیوەندی ئینتەرنێت نییە. دیسان هەوڵبدەرەوە.'],
   [/jwt|not authenticated|unauthorized|session.*(expired|missing|not found)|refresh token/i, 'Danişîna te qediya. Dîsa têkeve.', 'ماوەی چوونەژوورەوەت تەواو بوو. دیسان بچۆ ژوورەوە.'],
   [/row-level security|permission denied|policy|forbidden|no matching row|not allowed/i, 'Destûra te tune ye.', 'مۆڵەتت نییە.'],
   [/too long|value too long|exceeds/i, 'Nivîs pir dirêj e.', 'نووسینەکە زۆر درێژە.'],
 ];
+// Tells the server (anonymously, via /api/client-error) which step of publishing failed, so a "no connection" message can be traced.
+const reportPostFail = (stage: string, err: any) => {
+  try {
+    fetch('/api/client-error', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: ('post:' + stage).slice(0, 12), message: String((err && (err.message || err.error_description)) || err || '').slice(0, 280), path: 'compose', lang: '', ua: navigator.userAgent, offline: navigator.onLine === false }),
+    }).catch(() => {});
+  } catch {}
+};
 const kuErr = (raw: any, lang: string): string => {
   const m = String(raw ?? '');
   const hit = KU_ERRORS.find(([re]) => re.test(m));
@@ -2292,6 +2303,7 @@ useEffect(() => {
   const [composerVoice, setComposerVoice] = useState<Recorded | null>(null);
   const [voiceRecording, setVoiceRecording] = useState(false);
   const [composerMore, setComposerMore] = useState(false);
+  const [composerMoreUp, setComposerMoreUp] = useState(false); // open the "..." menu upward when the button is near the bottom of the screen
   const [showSongPicker, setShowSongPicker] = useState(false);
   // sticker picker: opened for the post composer or for the comment box of one post
   const [stkTarget, setStkTarget] = useState<{ kind: 'post' } | { kind: 'comment'; id: any } | null>(null);
@@ -2339,10 +2351,18 @@ useEffect(() => {
     const ext = (fileObj.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
     const uidPart = user?.id || "anon";
     const filePath = `${folder}/${uidPart}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "jpg"}`;
-    const { error: uploadError } = await supabase.storage
+    let { error: uploadError } = await supabase.storage
       .from("media")
       .upload(filePath, fileObj, { cacheControl: "3600", upsert: false });
+    if (uploadError && /failed to fetch|network|load failed|fetch failed/i.test(String(uploadError.message || uploadError))) {
+      // mobile networks drop requests now and then: wait a moment and try once more (same path; nothing was stored)
+      await new Promise((r) => setTimeout(r, 1500));
+      const again = await supabase.storage.from("media").upload(filePath, fileObj, { cacheControl: "3600", upsert: false });
+      // "already exists" means the first try did arrive: that is fine
+      uploadError = again.error && /already exists|duplicate/i.test(String(again.error.message || '')) ? null : again.error;
+    }
     if (uploadError) {
+      reportPostFail('upload', uploadError);
       throw uploadError;
     }
     const { data: pubData } = supabase.storage.from("media").getPublicUrl(filePath);
@@ -5405,6 +5425,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setComposerPoll(null);
       fetchPosts();
     } else {
+      reportPostFail('insert', error);
       alert(kuErr(error.message, lang));
     }
   };
@@ -9010,7 +9031,10 @@ aria-label={dict.searchPlaceholder}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setComposerMore((v) => !v)}
+                      onClick={(e) => {
+                        try { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setComposerMoreUp(window.innerHeight - r.bottom < 260); } catch {}
+                        setComposerMore((v) => !v);
+                      }}
                       aria-expanded={composerMore}
                       aria-label={lang === 'so' ? 'زیاتر' : 'Zêdetir'}
                       title={lang === 'so' ? 'زیاتر' : 'Zêdetir'}
@@ -9024,7 +9048,7 @@ aria-label={dict.searchPlaceholder}
                     {composerMore && (
                       <>
                         <div className="fixed inset-0 z-20" onClick={() => setComposerMore(false)} aria-hidden="true" />
-                        <div className="absolute start-0 top-full mt-2 z-30 w-52 rounded-xl border border-gray-700 bg-gray-900 p-1.5 shadow-xl">
+                        <div className={`absolute start-0 ${composerMoreUp ? 'bottom-full mb-2' : 'top-full mt-2'} z-30 w-52 rounded-xl border border-gray-700 bg-gray-900 p-1.5 shadow-xl`}>
                           {([
                             ['sticker', dict.stkTitle, false, () => setStkTarget({ kind: 'post' })],
                             ['quote', dict.cpQuote, Boolean(composerQuote), () => { if (!composerQuote) setShowQuotePicker(true); }],
