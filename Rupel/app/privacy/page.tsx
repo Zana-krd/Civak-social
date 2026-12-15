@@ -23,7 +23,7 @@ const KU: Sec[] = [
     'Daneyên te li ser xizmetên Supabase (danegeh û têketin) û Vercel (mêvandariya malperê) têne parastin.',
     'Ji bo agahdariyên Push, gerokên te (Google, Apple, Mozilla) navnîşana agahdariyê bi kar tînin.',
     'Dema tu girêdan, stran an vîdyoyek di postê de dixî, serverê me dikare ji wê malperê (wekî Deezer, Apple Music, YouTube) kurtezanyariyê bigire.',
-    'Dema tu li ser vîdyoyeke YouTube, TikTok, Instagram an Facebook ya di postê de dikî, lejkera wê malperê di nav postê de tê vekirin û dikare cookie û agahdariyên teknîkî ji te bigire. Berî ku tu bitikînî, ji wan malperan tiştek nayê barkirin.',
+    'Dema postek vîdyoyeke TikTok, Instagram an Facebook dihewîne û nêzîkî ekranê dibe, lejkera wê malperê di nav postê de tê barkirin û dikare cookie û agahdariyên teknîkî ji te bigire. YouTube tenê piştî tikandinê tê barkirin.',
   ] },
   { h: 'Cookie û depoya gerokê', p: ['Em tenê tiştên pêwîst di gerokê de tomar dikin: têketina te, zarave, moda ronahî/tarî, bijare û mîhengan. Em cookieyên reklamê an şopandinê bi kar neynin.'] },
   { h: 'Mafên te', p: [
@@ -53,7 +53,7 @@ const SO: Sec[] = [
     'زانیارییەکانت لەسەر خزمەتگوزاریی Supabase (بنکەدراوە و چوونەژوورەوە) و Vercel (مێوانداریی ماڵپەڕ) پارێزراون.',
     'بۆ ئاگادارکردنەوەی Push، وێبگەڕەکەت (Google، Apple، Mozilla) ناونیشانی ئاگادارکردنەوە بەکار دەهێنێت.',
     'کاتێک بەستەر، گۆرانی یان ڤیدیۆیەک لە پۆستێکدا دادەنێیت، سێرڤەری ئێمە دەتوانێت پوختەی زانیاری لەو ماڵپەڕە (وەک Deezer، Apple Music، YouTube) وەربگرێت.',
-    'کاتێک کلیک لە ڤیدیۆیەکی YouTube، TikTok، Instagram یان Facebook دەکەیت کە لە پۆستێکدایە، لێدەرەکەی ئەو ماڵپەڕە لەناو پۆستەکەدا دەکرێتەوە و دەتوانێت کووکی و زانیاری تەکنیکی لە تۆ وەربگرێت. پێش کلیککردن هیچ شتێک لەو ماڵپەڕانە بار ناکرێت.',
+    'کاتێک پۆستێک ڤیدیۆی TikTok، Instagram یان Facebook لەخۆ دەگرێت و نزیک شاشە دەبێتەوە، لێدەرەکەی ئەو ماڵپەڕە لەناو پۆستەکەدا بار دەکرێت و دەتوانێت کووکی و زانیاری تەکنیکی لە تۆ وەربگرێت. YouTube تەنها دوای کلیککردن بار دەکرێت.',
   ] },
   { h: 'کووکی و پاشەکەوتی وێبگەڕ', p: ['تەنها ئەوەی پێویستە لە وێبگەڕدا هەڵدەگرین: چوونەژوورەوەکەت، شێوەزار، دۆخی ڕووناک/تاریک، دڵخوازەکان و ڕێکخستنەکان. کووکیی ڕیکلام یان شوێنکەوتن بەکار ناهێنین.'] },
   { h: 'مافەکانت', p: [

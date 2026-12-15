@@ -334,8 +334,7 @@ export function YouTubeInline({ id, url, fill = false, portrait = false }: { id:
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
-        <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc" className="absolute top-2 end-2 text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(0,0,0,0.65)', color: '#fff' }}>YouTube ↗</a>
-      </div>
+              </div>
     );
   }
   return (

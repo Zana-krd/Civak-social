@@ -5,6 +5,9 @@ import { useState } from 'react';
 
 export type SocialVideo = { kind: 'tiktok' | 'instagram' | 'facebook'; embed: string; ratio: string; name: string };
 
+// true: the player is shown right away (it loads when the post comes near the screen); false: a card first, the player loads after one tap.
+export const SOCIAL_AUTOLOAD = true;
+
 export const pcSocialVideo = (url: string): SocialVideo | null => {
   try {
     const u = new URL(url);
@@ -23,7 +26,7 @@ export const pcSocialVideo = (url: string): SocialVideo | null => {
       const code = i >= 0 ? parts[i + 1] || '' : '';
       if (/^[A-Za-z0-9_-]{5,20}$/.test(code)) {
         const t = parts[i] === 'reels' ? 'reel' : parts[i];
-        return { kind: 'instagram', embed: `https://www.instagram.com/${t}/${code}/embed`, ratio: '4 / 5', name: 'Instagram' };
+        return { kind: 'instagram', embed: `https://www.instagram.com/${t}/${code}/embed`, ratio: '3 / 4', name: 'Instagram' };
       }
       return null;
     }
@@ -52,11 +55,11 @@ export const VideoIcon = ({ className = 'w-4 h-4' }: { className?: string }) => 
 );
 
 export function SocialVideoCard({ v, url, fill = false }: { v: SocialVideo; url: string; fill?: boolean }) {
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(SOCIAL_AUTOLOAD);
   const box = v.kind === 'facebook' ? { aspectRatio: v.ratio } : { aspectRatio: v.ratio, maxHeight: 620 };
   if (on) {
     return (
-      <div className={`mx-auto w-full ${fill ? 'h-full flex flex-col' : ''}`} style={fill ? undefined : { maxWidth: v.ratio === '16 / 9' ? '100%' : 360 }} onClick={(e) => e.stopPropagation()}>
+      <div className={`mx-auto w-full ${fill ? 'h-full flex flex-col' : ''}`} style={fill ? undefined : { maxWidth: v.ratio === '16 / 9' ? '100%' : v.kind === 'instagram' ? 480 : 360 }} onClick={(e) => e.stopPropagation()}>
         <div className={`relative overflow-hidden rounded-xl border border-gray-800 bg-black w-full ${fill ? 'flex-1 min-h-0' : ''}`} style={fill ? undefined : box}>
           <iframe
             src={v.embed}
@@ -65,12 +68,10 @@ export function SocialVideoCard({ v, url, fill = false }: { v: SocialVideo; url:
             style={{ border: 0 }}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
+            sandbox="allow-scripts allow-same-origin allow-presentation"
             loading="lazy"
             referrerPolicy="strict-origin-when-cross-origin"
           />
-        </div>
-        <div className="flex justify-end pt-1.5">
-          <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300 hover:text-amber-400">{v.name} ↗</a>
         </div>
       </div>
     );
