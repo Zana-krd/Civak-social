@@ -2507,12 +2507,18 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const closeWhatsNew = () => {
     setWnOpen(false);
     try { localStorage.setItem('rupel_wn_seen_' + String(user?.id || ''), WHATS_NEW_ID); } catch {}
+    // also remember it on the account, so it does not come back on another device / browser / the installed app
+    try { supabase.auth.updateUser({ data: { wn_seen: WHATS_NEW_ID } }); } catch {}
   };
   useEffect(() => {
     if (!user?.id) return;
     let seen = '';
     try { seen = localStorage.getItem('rupel_wn_seen_' + String(user.id)) || ''; } catch {}
     if (seen === WHATS_NEW_ID) return;
+    if ((user as any).user_metadata?.wn_seen === WHATS_NEW_ID) {
+      try { localStorage.setItem('rupel_wn_seen_' + String(user.id), WHATS_NEW_ID); } catch {}
+      return;
+    }
     const created = Date.parse(String(user.created_at || ''));
     if (created && created > WHATS_NEW_RELEASE) {
       try { localStorage.setItem('rupel_wn_seen_' + String(user.id), WHATS_NEW_ID); } catch {}
@@ -7735,6 +7741,7 @@ aria-label={dict.searchPlaceholder}
               <Bell className="w-4 h-4" />
               <span>{dict.notificationsTitle}</span>
             </h2>
+{Date.now() < WHATS_NEW_RELEASE + 7 * 86400000 && (
             <button
               type="button"
               onClick={() => { setShowNotificationsModal(false); setWnOpen(true); }}
@@ -7745,6 +7752,7 @@ aria-label={dict.searchPlaceholder}
               </span>
               <span className="text-sm font-semibold text-gray-100 min-w-0 truncate">{dict.wnRow}</span>
             </button>
+)}
             {modNotices.filter((m) => !modHidden.includes(m.id) && (!m.is_read || modNewIds.has(m.id) || Date.now() - (Date.parse(String(m.created_at || '')) || 0) < 3 * 86400000)).length > 0 && (
               <div className="space-y-2 max-h-[30vh] overflow-y-auto">
                 {modNotices.filter((m) => !modHidden.includes(m.id) && (!m.is_read || modNewIds.has(m.id) || Date.now() - (Date.parse(String(m.created_at || '')) || 0) < 3 * 86400000)).map((m) => {
@@ -10486,6 +10494,16 @@ aria-label={dict.searchPlaceholder}
                       ]}
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setWnOpen(true)}
+                    className="w-full flex items-center gap-3 bg-gray-900 border border-amber-500/40 rounded-2xl px-4 py-3 text-start hover:bg-gray-800 transition"
+                  >
+                    <span className="w-8 h-8 rounded-full bg-amber-400 flex items-center justify-center shrink-0">
+                      <RIcon name="sun" className="w-[18px] h-[18px]" />
+                    </span>
+                    <span className="text-sm font-semibold text-gray-100 min-w-0 truncate">{dict.wnRow}</span>
+                  </button>
                 </>
               )}
 
