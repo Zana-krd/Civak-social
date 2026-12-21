@@ -3106,7 +3106,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
     return () => clearTimeout(t);
   }, [feedPrio]);
   const discoverProfiles = useMemo(() => visibleProfiles.filter((p: any) => p?.hidden !== true), [visibleProfiles]);
-  const [tierStats, setTierStats] = useState<Record<string, { posts: number; recent: number; followers: number }> | null>(null);
+  const [tierStats, setTierStats] = useState<Record<string, { posts: number; recent: number; followers: number; orig?: number; inter?: number }> | null>(null);
   const [viewedAuthor, setViewedAuthorState] = useState<{
     name: string;
     handle: string;
@@ -4290,12 +4290,15 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       try {
         const { data, error } = await supabase.rpc('profile_stats');
         if (error || !Array.isArray(data) || cancelled) return;
-        const m: Record<string, { posts: number; recent: number; followers: number }> = {};
+        const m: Record<string, { posts: number; recent: number; followers: number; orig?: number; inter?: number }> = {};
         for (const r of data as any[]) {
           m[String(r.user_id)] = {
             posts: Number(r.posts_total) || 0,
             recent: Number(r.posts_30d) || 0,
             followers: Number(r.followers) || 0,
+            // only present after tier_stats_v2.sql has been run
+            orig: r.orig_posts == null ? undefined : Number(r.orig_posts) || 0,
+            inter: r.interactions == null ? undefined : Number(r.interactions) || 0,
           };
         }
         setTierStats(m);
@@ -6224,8 +6227,9 @@ const handleSaveEditedPost = async (id: number) => {
     setShowNotificationsModal(true);
   };
 const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
-    // Levels: new (Nûhatî) < 1 month AND < 20 posts; influencer (Bandor) > 6 months AND > 100 posts
-    // AND >= 5000 followers AND >= 10 posts in the last 30 days; everything else = active (Çalak).
+    // Levels (v2, needs tier_stats_v2.sql): active (Çalak) = >= 14 days AND >= 7 own posts AND >= 50 interactions;
+    // influencer (Bandor) > 6 months AND > 100 posts AND >= 5000 followers AND >= 10 posts in the last 30 days;
+    // everything else = new (Nûhatî). Before the SQL runs, the old rule applies (new < 1 month AND < 20 posts).
     // Counts use the posts loaded in the app.
     const uid = String(userIdRaw || '');
     const h = normHandle(handleRaw).replace(/^@+/, '');
@@ -6257,7 +6261,13 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     const nRecent = ex ? ex.recent : recent;
     const nFollowers = ex ? ex.followers : followers;
     let tier = 'active';
-    if (ageDays < 30 && nPosts < 20) tier = 'new';
+    if (ex && typeof ex.inter === 'number') {
+      // v2 levels: Çalak = account >= 14 days AND >= 7 own posts (not reposts) AND >= 50 interactions made
+      // (likes + comments + reposts); Bandor as before; everything else = Nûhatî
+      tier = 'new';
+      if (ageDays >= 180 && nPosts > 100 && nFollowers >= 5000 && nRecent >= 10) tier = 'influencer';
+      else if ((!Number.isFinite(ageDays) || ageDays >= 14) && (ex.orig || 0) >= 7 && ex.inter >= 50) tier = 'active';
+    } else if (ageDays < 30 && nPosts < 20) tier = 'new';
     else if (ageDays >= 180 && nPosts > 100 && nFollowers >= 5000 && nRecent >= 10) tier = 'influencer';
     return { tier, postsCount: nPosts, followers: nFollowers };
   };
