@@ -6224,8 +6224,8 @@ const handleSaveEditedPost = async (id: number) => {
     setShowNotificationsModal(true);
   };
 const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
-    // Levels: new (Nûhatî) < 1 month AND < 20 posts; influencer (Bandor) > 6 months AND > 100 posts
-    // AND >= 5000 followers AND >= 10 posts in the last 30 days; everything else = active (Çalak).
+    // Levels: active (Çalak) = account >= 14 days old AND >= 3 posts; influencer (Bandor) > 6 months AND > 100 posts
+    // AND >= 5000 followers AND >= 10 posts in the last 30 days; everything else = new (Nûhatî).
     // Counts use the posts loaded in the app.
     const uid = String(userIdRaw || '');
     const h = normHandle(handleRaw).replace(/^@+/, '');
@@ -6256,9 +6256,9 @@ const getTierInfo = (userIdRaw?: string | null, handleRaw?: string | null) => {
     const nPosts = ex ? ex.posts : mine.length;
     const nRecent = ex ? ex.recent : recent;
     const nFollowers = ex ? ex.followers : followers;
-    let tier = 'active';
-    if (ageDays < 30 && nPosts < 20) tier = 'new';
-    else if (ageDays >= 180 && nPosts > 100 && nFollowers >= 5000 && nRecent >= 10) tier = 'influencer';
+    let tier = 'new';
+    if (ageDays >= 180 && nPosts > 100 && nFollowers >= 5000 && nRecent >= 10) tier = 'influencer';
+    else if ((!Number.isFinite(ageDays) || ageDays >= 14) && nPosts >= 3) tier = 'active';
     return { tier, postsCount: nPosts, followers: nFollowers };
   };
 
