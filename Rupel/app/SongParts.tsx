@@ -12,14 +12,14 @@ const T = {
     fail: 'Lêgerîn niha nayê kirin', hint: 'Stranên Kurdî zêde li YouTube hene: tabê YouTube bikar bîne.',
     play: 'Lêxe', pause: 'Raweste', full: 'Bi temamî guhdar bike', gone: 'Ev stran nayê lêxistin', close: 'Bigire', remove: 'Rake',
     tabDz: 'Deezer', tabIt: 'Apple', tabYt: 'YouTube', ytPaste: 'Lînka YouTube an YouTube Music li vir bixe…', ytBad: 'Ev ne lînkeke YouTube ya derbasdar e', ytOpen: 'Vekirî', ytHint: 'Stran li YouTube bibîne, lînkê kopî bike û li vir bixe.',
-    from: 'Destpêk', to: 'Dawî', use: 'Vê bikar bîne', back: 'Vegere', pick: 'Beşa ku tu dixwazî hilbijêre', edit: 'Biguherîne',
+    orLink: 'an lînkekê bixe', from: 'Destpêk', to: 'Dawî', use: 'Vê bikar bîne', back: 'Vegere', pick: 'Beşa ku tu dixwazî hilbijêre', edit: 'Biguherîne',
   },
   so: {
     title: 'گۆرانییەک هەڵبژێرە', search: 'ناوی گۆرانی یان هونەرمەند بنووسە…', none: 'هیچ نەدۆزرایەوە',
     fail: 'گەڕان لەم کاتەدا بەردەست نییە', hint: 'گۆرانی کوردی زۆر لە یوتیوبە: تابی یوتیوب بەکاربهێنە.',
     play: 'لێدان', pause: 'وەستاندن', full: 'بە تەواوی گوێی لێ بگرە', gone: 'ئەم گۆرانییە ناتوانرێت لێبدرێت', close: 'داخستن', remove: 'لابردن',
     tabDz: 'Deezer', tabIt: 'Apple', tabYt: 'YouTube', ytPaste: 'لینکی یوتیوب یان یوتیوب میوزیک لێرە دابنێ…', ytBad: 'ئەمە لینکێکی دروستی یوتیوب نییە', ytOpen: 'کراوەتەوە', ytHint: 'گۆرانییەکە لە یوتیوب بدۆزەرەوە، لینکەکەی کۆپی بکە و لێرە دایبنێ.',
-    from: 'دەستپێک', to: 'کۆتایی', use: 'ئەمە بەکاربهێنە', back: 'گەڕانەوە', pick: 'ئەو بەشە هەڵبژێرە کە دەتەوێت', edit: 'دەستکاری',
+    orLink: 'یان لینکێک دابنێ', from: 'دەستپێک', to: 'کۆتایی', use: 'ئەمە بەکاربهێنە', back: 'گەڕانەوە', pick: 'ئەو بەشە هەڵبژێرە کە دەتەوێت', edit: 'دەستکاری',
   },
 } as const;
 
@@ -259,6 +259,33 @@ export function SongPicker({ onPick, onClose, lang = 'ku' }: { onPick: (s: Picke
   const [yt, setYt] = useState('');
   const [ytRow, setYtRow] = useState<Row | null>(null);
   const [ytState, setYtState] = useState<'idle' | 'busy' | 'bad'>('idle');
+  // search by name (hidden automatically when the server has no YouTube key or today's limit is used up)
+  const [q, setQ] = useState('');
+  const [qRows, setQRows] = useState<Row[]>([]);
+  const [qState, setQState] = useState<'idle' | 'busy' | 'none' | 'fail'>('idle');
+  const [searchOff, setSearchOff] = useState(false);
+  useEffect(() => {
+    const v = q.trim();
+    setQRows([]);
+    if (v.length < 2) { setQState('idle'); return; }
+    setQState('busy');
+    let live = true;
+    const tm = setTimeout(async () => {
+      try {
+        const r = await fetch('/api/music?src=yt&q=' + encodeURIComponent(v));
+        if (!live) return;
+        if (r.status === 503) { setSearchOff(true); return; }
+        if (!r.ok) { setQState('fail'); return; }
+        const j = await r.json();
+        const items: Row[] = Array.isArray(j?.items) ? j.items : [];
+        setQRows(items);
+        setQState(items.length ? 'idle' : 'none');
+      } catch {
+        if (live) setQState('fail');
+      }
+    }, 600);
+    return () => { live = false; clearTimeout(tm); };
+  }, [q]);
 
   useEffect(() => {
     const v = yt.trim();
@@ -288,13 +315,49 @@ export function SongPicker({ onPick, onClose, lang = 'ku' }: { onPick: (s: Picke
           <button type="button" onClick={onClose} aria-label={t.close} className="text-xs px-2.5 py-1 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700">✕</button>
         </div>
         <div className="space-y-3 overflow-y-auto">
+          {!searchOff && (
+            <>
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={t.search}
+                dir="auto"
+                autoFocus
+                className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+              />
+              {qState === 'busy' && <div className="text-xs text-gray-500 px-1">…</div>}
+              {qState === 'none' && <div className="text-xs text-gray-400 px-1" dir="auto">{t.none}</div>}
+              {qState === 'fail' && <div className="text-xs text-red-400 px-1" dir="auto">{t.fail}</div>}
+              {qRows.length > 0 && (
+                <div className="space-y-1.5">
+                  {qRows.map((r) => (
+                    <button
+                      key={String(r.id)}
+                      type="button"
+                      onClick={() => onPick({ src: 'yt', id: String(r.id), title: r.title, artist: r.artist, cover: r.cover, s: 0, e: 30 })}
+                      className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400 text-start select-none"
+                    >
+                      <img src={r.cover} alt="" referrerPolicy="no-referrer" className="w-14 h-10 rounded-md object-cover shrink-0 bg-gray-900" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-gray-100 truncate" dir="auto">{r.title}</span>
+                        <span className="block text-xs text-gray-400 truncate" dir="auto">{r.artist}</span>
+                      </span>
+                      <span className="shrink-0 text-xs font-bold text-amber-400">{t.use}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="text-[11px] text-gray-500 text-center">— {t.orLink} —</div>
+            </>
+          )}
           <input
             type="url"
             value={yt}
             onChange={(e) => setYt(e.target.value)}
             placeholder={t.ytPaste}
             dir="ltr"
-            autoFocus
+            autoFocus={searchOff}
             className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
           />
           {ytState === 'busy' && <div className="text-xs text-gray-500 px-1">…</div>}
