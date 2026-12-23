@@ -2335,6 +2335,7 @@ useEffect(() => {
   const [showQuotePicker, setShowQuotePicker] = useState(false);
   const [composerPlace, setComposerPlace] = useState('');
   const [composerSong, setComposerSong] = useState<PickedSong | null>(null);
+  const [composerSongPlay, setComposerSongPlay] = useState(false);
   const [composerVoice, setComposerVoice] = useState<Recorded | null>(null);
   const [voiceRecording, setVoiceRecording] = useState(false);
   const [composerMore, setComposerMore] = useState(false);
@@ -5482,7 +5483,7 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
       setPostAspect(0);
       setComposerQuote(null);
       setComposerPlace('');
-      setComposerSong(null);
+      setComposerSong(null); setComposerSongPlay(false);
       setComposerVoice(null);
       setVoiceRecording(false);
       setComposerMore(false);
@@ -8831,7 +8832,7 @@ aria-label={dict.searchPlaceholder}
                         })}
                       </div>
                     )}
-                    {composerSong && (
+                    {composerSong && (<>
                       <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-amber-500/40 bg-gray-950 p-2 select-none">
                         {composerSong.cover ? (
                           <img src={composerSong.cover} alt="" className="w-10 h-10 rounded-md object-cover shrink-0" />
@@ -8847,11 +8848,29 @@ aria-label={dict.searchPlaceholder}
                               : `▶ 0:${String(composerSong.s).padStart(2, '0')}–0:${String(composerSong.e).padStart(2, '0')} · ${lang === 'so' ? 'دەستکاری' : 'Biguherîne'}`}
                           </span>
                         </button>
-                        <button type="button" onClick={() => setComposerSong(null)} aria-label="Remove" className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800">
+                        {composerSong.src === 'yt' && (
+                          <button type="button" onClick={() => setComposerSongPlay((v) => !v)} aria-label="Preview" className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-amber-500 text-gray-950 hover:bg-amber-400">
+                            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                          </button>
+                        )}
+                        <button type="button" onClick={() => { setComposerSong(null); setComposerSongPlay(false); }} aria-label="Remove" className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-800">
                           <X className="w-4 h-4" />
                         </button>
                       </div>
-                    )}
+                      {composerSongPlay && composerSong.src === 'yt' && (
+                        <div className="mt-2 overflow-hidden rounded-xl border border-gray-800 bg-black">
+                          <iframe
+                            key={String(composerSong.id)}
+                            src={`https://www.youtube-nocookie.com/embed/${composerSong.id}?autoplay=1&rel=0&playsinline=1`}
+                            title="YouTube"
+                            className="w-full aspect-video"
+                            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                            allowFullScreen
+                            referrerPolicy="strict-origin-when-cross-origin"
+                          />
+                        </div>
+                      )}
+                    </>)}
                     {voiceRecording && (
                       <VoiceRecorderPanel
                         lang={lang}
@@ -11757,7 +11776,7 @@ aria-label={dict.searchPlaceholder}
           <SongResults
             q={v}
             lang={lang}
-            onPick={(sg) => { setComposerSong(sg); setShowVideoDlg(false); setVideoDlgUrl(''); }}
+            onPick={(sg) => { setComposerSong(sg); setComposerSongPlay(false); setShowVideoDlg(false); setVideoDlgUrl(''); }}
           />
         )}
         <button
@@ -11780,7 +11799,7 @@ aria-label={dict.searchPlaceholder}
   <SongPicker
     lang={lang}
     onClose={() => setShowSongPicker(false)}
-    onPick={(sg) => { setComposerSong(sg); setShowSongPicker(false); }}
+    onPick={(sg) => { setComposerSong(sg); setComposerSongPlay(false); setShowSongPicker(false); }}
   />
 )}
 {showPlacePicker && (
