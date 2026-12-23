@@ -12,7 +12,7 @@ import { stickerToken, stripStickers, stickerTokensOf, textWithoutStickers, join
 import { convertScript, hasArabicScript } from '../lib/kurdishScript';
 import { readClientInfo } from '../lib/clientInfo';
 import { VoiceCard, VoiceRecorderPanel, MicIcon, voiceOf, voiceToken, voiceT, type Recorded } from './VoiceParts';
-import { SongCard, SongPicker, YouTubeInline, NoteIcon, songIdOf, stripSong, mediaTokensOf, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
+import { SongCard, SongPicker, SongResults, YouTubeInline, NoteIcon, songIdOf, stripSong, mediaTokensOf, songToken, makeRef, SONG_REF_RE, type PickedSong } from './SongParts';
 import {
   Heart,
   Send,
@@ -11733,6 +11733,7 @@ aria-label={dict.searchPlaceholder}
 {showVideoDlg && (() => {
   const v = videoDlgUrl.trim();
   const ok = pcIsVideoUrl(v);
+  const isLinkLike = /^(https?:\/\/|www\.)/i.test(v) || /^[^\s]+\.[a-z]{2,}\//i.test(v);
   const so = lang === 'so';
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setShowVideoDlg(false)}>
@@ -11742,15 +11743,23 @@ aria-label={dict.searchPlaceholder}
           <button type="button" onClick={() => setShowVideoDlg(false)} aria-label="Close" className="text-xs px-2.5 py-1 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700">✕</button>
         </div>
         <input
-          type="url"
+          type="text"
+          inputMode="url"
           value={videoDlgUrl}
           onChange={(e) => setVideoDlgUrl(e.target.value)}
-          placeholder={so ? 'لینکی TikTok، Instagram، Facebook یان YouTube لێرە دابنێ…' : 'Lînka TikTok, Instagram, Facebook an YouTube li vir bixe…'}
+          placeholder={so ? 'لینک یان ناوی گۆرانی بنووسە…' : 'Lînk an navê stranê bixe…'}
           dir="ltr"
           autoFocus
           className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
         />
-        {v && !ok && <div className="text-xs text-red-400 px-1" dir="auto">{so ? 'ئەم لینکە ڤیدیۆی پشتگیریکراو نییە' : 'Ev lînka vîdyoyê nayê piştgirîkirin'}</div>}
+        {v && !ok && isLinkLike && <div className="text-xs text-red-400 px-1" dir="auto">{so ? 'ئەم لینکە ڤیدیۆی پشتگیریکراو نییە' : 'Ev lînka vîdyoyê nayê piştgirîkirin'}</div>}
+        {v && !isLinkLike && (
+          <SongResults
+            q={v}
+            lang={lang}
+            onPick={(sg) => { setComposerSong(sg); setShowVideoDlg(false); setVideoDlgUrl(''); }}
+          />
+        )}
         <button
           type="button"
           disabled={!ok}
@@ -11762,13 +11771,6 @@ aria-label={dict.searchPlaceholder}
           className="w-full py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-sm font-semibold text-gray-950 transition"
         >
           {so ? 'بەکاری بهێنە' : 'Bikar bîne'}
-        </button>
-        <button
-          type="button"
-          onClick={() => { setShowVideoDlg(false); setShowSongPicker(true); }}
-          className="w-full text-xs font-semibold text-amber-400 hover:underline"
-        >
-          {so ? 'یان گۆرانییەک هەڵبژێرە' : 'An stranek hilbijêre'}
         </button>
       </div>
     </div>
