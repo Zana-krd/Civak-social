@@ -253,6 +253,57 @@ const ytIdOf = (input: string): string => {
 
 type Row = { src: SongSrc; id: string | number; title: string; artist: string; cover: string };
 
+/** Search-by-name results (used inside the video dialog). Renders nothing when the server has no YouTube key. */
+export function SongResults({ q, onPick, lang = 'ku' }: { q: string; onPick: (s: PickedSong) => void; lang?: Lang }) {
+  const t = T[lang];
+  const [rows, setRows] = useState<Row[]>([]);
+  const [st, setSt] = useState<'idle' | 'busy' | 'none' | 'fail' | 'off'>('idle');
+  useEffect(() => {
+    const v = q.trim();
+    setRows([]);
+    if (v.length < 2) { setSt('idle'); return; }
+    setSt('busy');
+    let live = true;
+    const tm = setTimeout(async () => {
+      try {
+        const r = await fetch('/api/music?src=yt&q=' + encodeURIComponent(v));
+        if (!live) return;
+        if (r.status === 503) { setSt('off'); return; }
+        if (!r.ok) { setSt('fail'); return; }
+        const j = await r.json();
+        const items: Row[] = Array.isArray(j?.items) ? j.items : [];
+        setRows(items);
+        setSt(items.length ? 'idle' : 'none');
+      } catch {
+        if (live) setSt('fail');
+      }
+    }, 600);
+    return () => { live = false; clearTimeout(tm); };
+  }, [q]);
+  if (st === 'off') return null;
+  return (
+    <div className="space-y-1.5 max-h-[50vh] overflow-y-auto">
+      {st === 'busy' && <div className="text-xs text-gray-500 px-1">…</div>}
+      {st === 'none' && <div className="text-xs text-gray-400 px-1" dir="auto">{t.none}</div>}
+      {st === 'fail' && <div className="text-xs text-red-400 px-1" dir="auto">{t.fail}</div>}
+      {rows.map((r) => (
+        <button
+          key={String(r.id)}
+          type="button"
+          onClick={() => onPick({ src: 'yt', id: String(r.id), title: r.title, artist: r.artist, cover: r.cover, s: 0, e: 30 })}
+          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl bg-gray-950 border border-gray-800 hover:border-amber-400 text-start select-none"
+        >
+          <img src={r.cover} alt="" referrerPolicy="no-referrer" className="w-14 h-10 rounded-md object-cover shrink-0 bg-gray-900" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-gray-100 truncate" dir="auto">{r.title}</span>
+            <span className="block text-xs text-gray-400 truncate" dir="auto">{r.artist}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Pick a song from YouTube / YouTube Music: paste a link, check the title and thumbnail, use it. */
 export function SongPicker({ onPick, onClose, lang = 'ku' }: { onPick: (s: PickedSong) => void; onClose: () => void; lang?: Lang }) {
   const t = T[lang];
