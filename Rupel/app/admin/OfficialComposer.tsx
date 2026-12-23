@@ -2,6 +2,9 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Btn, Field, inputCls } from './ui';
+import { SongResults, songToken, makeRef, type PickedSong } from '../SongParts';
+import { StickerPicker } from '../StickerParts';
+import { stickerToken } from '../../lib/stickers';
 
 type Acc = { id: string; username: string; full_name: string };
 type QP = { id: string; author_handle: string; content_ku: string };
@@ -36,6 +39,10 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
   const [parts, setParts] = useState<Part[]>([]);
   const [quotes, setQuotes] = useState<QP[]>([]);
   const [quoteId, setQuoteId] = useState('');
+  const [vidIn, setVidIn] = useState('');
+  const [song, setSong] = useState<PickedSong | null>(null);
+  const [songPlay, setSongPlay] = useState(false);
+  const [stkOpen, setStkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -57,6 +64,9 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         const body = String(q.content_ku || '').replace(/[❝❞“”]/g, '').trim().slice(0, 500);
         content = `${content} ❝${body} @${String(q.author_handle).replace(/^@+/, '')} ❞`.trim();
       }
+      const vurl = /^https?:\/\//i.test(vidIn.trim()) ? vidIn.trim() : '';
+      if (vurl) content = (content + '\n' + vurl).trim();
+      if (song) content = (content + '\n' + songToken(makeRef(song.src, song.id, song.s, song.e))).trim();
       const imgs: string[] = [];
       for (const f of files.slice(0, 4)) imgs.push(await upload(f, acc.id));
       const o = opts.map((x) => x.trim()).filter(Boolean);
@@ -74,7 +84,7 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         });
         if (r.error) throw r.error;
       }
-      setText(''); setFiles([]); setPlace(''); setPollOn(false); setOpts(['', '']); setParts([]); setQuoteId(''); setOpen({});
+      setText(''); setFiles([]); setPlace(''); setPollOn(false); setOpts(['', '']); setParts([]); setQuoteId(''); setOpen({}); setVidIn(''); setSong(null); setSongPlay(false);
       onDone('تم النشر.');
     } catch (e: any) {
       setError(String(e?.message || e));
@@ -96,6 +106,8 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
 
       <div className="flex flex-wrap gap-2">
         <Tool k="img" label={`صور${files.length ? ` (${files.length})` : ''}`} on={!!open.img || files.length > 0} />
+        <Tool k="vid" label={`فيديو / أغنية${song || vidIn.trim() ? ' ✓' : ''}`} on={!!open.vid || !!song || !!vidIn.trim()} />
+        <button type="button" onClick={() => setStkOpen(true)} className="px-3 h-8 rounded-full text-sm font-semibold border bg-white border-gray-300 text-gray-700">ملصق</button>
         <Tool k="place" label="موقع" on={!!open.place || !!place.trim()} />
         <button type="button" onClick={() => { setPollOn(!pollOn); }} className={`px-3 h-8 rounded-full text-sm font-semibold border ${pollOn ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-white border-gray-300 text-gray-700'}`}>استطلاع</button>
         {quotes.length > 0 && <Tool k="quote" label="اقتباس" on={!!open.quote || !!quoteId} />}
@@ -108,6 +120,33 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
             <input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 4))} />
           </Field>
           {files.length > 0 && <p className="text-xs text-gray-500 mt-1">{files.length} صورة مختارة</p>}
+        </div>
+      )}
+
+      {(open.vid || !!song || !!vidIn.trim()) && (
+        <div className="space-y-2 p-3 bg-gray-50 border border-gray-100 rounded-xl">
+          <Field label="رابط فيديو (TikTok · Instagram · Facebook · YouTube) أو اسم أغنية للبحث في يوتيوب">
+            <input className={inputCls} dir="ltr" value={vidIn} onChange={(e) => { setVidIn(e.target.value); if (song) setSong(null); }} placeholder="https://… / Kirasê Te" />
+          </Field>
+          {vidIn.trim() && !/^https?:\/\//i.test(vidIn.trim()) && !song && (
+            <SongResults q={vidIn.trim()} lang="ku" onPick={(sg) => { setSong(sg); setSongPlay(false); setVidIn(''); }} />
+          )}
+          {song && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 p-2 bg-white border border-amber-300 rounded-xl">
+                {song.cover && <img src={song.cover} alt="" className="w-14 h-10 rounded-md object-cover" />}
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold truncate" dir="auto">{song.title}</div>
+                  <div className="text-xs text-gray-500 truncate" dir="auto">{song.artist}</div>
+                </div>
+                {song.src === 'yt' && <Btn onClick={() => setSongPlay((v) => !v)}>▶ معاينة</Btn>}
+                <Btn kind="danger" onClick={() => { setSong(null); setSongPlay(false); }}>حذف</Btn>
+              </div>
+              {songPlay && song.src === 'yt' && (
+                <iframe key={String(song.id)} src={`https://www.youtube-nocookie.com/embed/${song.id}?autoplay=1&rel=0&playsinline=1`} title="YouTube" className="w-full aspect-video rounded-xl" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -158,6 +197,14 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
           ))}
           {parts.length < 8 && <Btn onClick={() => setParts([...parts, { text: '', file: null }])}>+ إضافة جزء</Btn>}
         </div>
+      )}
+
+      {stkOpen && (
+        <StickerPicker
+          lang="ku"
+          onClose={() => setStkOpen(false)}
+          onPick={(pk, k) => { setText((prev) => { const next = (prev.trimEnd() ? prev.trimEnd() + ' ' : '') + stickerToken(pk, k); return next.length > 2000 ? prev : next; }); setStkOpen(false); }}
+        />
       )}
 
       <Btn kind="primary" disabled={busy || !text.trim() || parts.some((p) => !p.text.trim())} onClick={send}>
