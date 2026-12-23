@@ -11766,11 +11766,12 @@ aria-label={dict.searchPlaceholder}
           inputMode="url"
           value={videoDlgUrl}
           onChange={(e) => setVideoDlgUrl(e.target.value)}
-          placeholder={so ? 'لینک یان ناوی گۆرانی بنووسە…' : 'Lînk an navê stranê bixe…'}
+          placeholder={so ? 'لینک یان ناوی گۆرانی بنووسە…' : 'Lînk, yan navê stranê binivîse…'}
           dir="ltr"
           autoFocus
           className="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
         />
+        {!v && <div className="text-xs text-gray-500 px-1" dir="ltr">TikTok · Instagram · Facebook · YouTube</div>}
         {v && !ok && isLinkLike && <div className="text-xs text-red-400 px-1" dir="auto">{so ? 'ئەم لینکە ڤیدیۆی پشتگیریکراو نییە' : 'Ev lînka vîdyoyê nayê piştgirîkirin'}</div>}
         {v && !isLinkLike && (
           <SongResults
