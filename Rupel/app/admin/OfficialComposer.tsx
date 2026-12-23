@@ -28,7 +28,7 @@ async function upload(f: File, accId: string): Promise<string> {
   return supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
 
-// One composer per official account: text, up to 4 images, place, poll, thread (Rêz) and a quote of another official post.
+// One composer per official account: text, up to 4 images, video/song, stickers, place, poll, thread (Rêz), and repost-or-quote of another official post.
 export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; otherIds: string[]; onDone: (m: string) => void }) {
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -38,7 +38,6 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
   const [days, setDays] = useState(1);
   const [parts, setParts] = useState<Part[]>([]);
   const [quotes, setQuotes] = useState<QP[]>([]);
-  const [quoteId, setQuoteId] = useState('');
   const [repostId, setRepostId] = useState('');
   const [vidIn, setVidIn] = useState('');
   const [song, setSong] = useState<PickedSong | null>(null);
@@ -61,23 +60,24 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
     try {
       let content = text.trim();
       const rp = quotes.find((x) => String(x.id) === repostId);
-      if (rp) {
+      const isQuote = !!rp && !!content;          // text typed above = quote with a comment
+      const isRepost = !!rp && !content;          // empty text = plain repost
+      if (rp && isQuote) {
+        const body = String(rp.content_ku || '').replace(/[❝❞“”]/g, '').trim().slice(0, 500);
+        content = `${content} ❝${body} @${String(rp.author_handle).replace(/^@+/, '')} ❞`.trim();
+      }
+      if (rp && isRepost) {
         const raw = String(rp.content_ku || '');
         const body = stripSong(raw);
         const handle = '@' + String(rp.author_handle).replace(/^@+/, '');
         const media = mediaTokensOf(raw);
         content = (`${body}\n\n🔁 ${handle}` + (media.length ? '\n' + media.join('\n') : '')).slice(0, 2000);
       }
-      const q = rp ? undefined : quotes.find((x) => String(x.id) === quoteId);
-      if (q) {
-        const body = String(q.content_ku || '').replace(/[❝❞“”]/g, '').trim().slice(0, 500);
-        content = `${content} ❝${body} @${String(q.author_handle).replace(/^@+/, '')} ❞`.trim();
-      }
       const vurl = /^https?:\/\//i.test(vidIn.trim()) ? vidIn.trim() : '';
-      if (vurl) content = (content + '\n' + vurl).trim();
-      if (song) content = (content + '\n' + songToken(makeRef(song.src, song.id, song.s, song.e))).trim();
+      if (vurl && !isRepost) content = (content + '\n' + vurl).trim();
+      if (song && !isRepost) content = (content + '\n' + songToken(makeRef(song.src, song.id, song.s, song.e))).trim();
       const imgs: string[] = [];
-      if (rp) {
+      if (isRepost && rp) {
         const src = Array.isArray(rp.image_urls) && rp.image_urls.length ? rp.image_urls : rp.image_url ? [rp.image_url] : [];
         imgs.push(...src.slice(0, 4));
       } else {
@@ -98,7 +98,7 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         });
         if (r.error) throw r.error;
       }
-      setText(''); setFiles([]); setPlace(''); setPollOn(false); setOpts(['', '']); setParts([]); setQuoteId(''); setRepostId(''); setOpen({}); setVidIn(''); setSong(null); setSongPlay(false);
+      setText(''); setFiles([]); setPlace(''); setPollOn(false); setOpts(['', '']); setParts([]); setRepostId(''); setOpen({}); setVidIn(''); setSong(null); setSongPlay(false);
       onDone('تم النشر.');
     } catch (e: any) {
       setError(String(e?.message || e));
@@ -124,8 +124,7 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         <button type="button" onClick={() => setStkOpen(true)} className="px-3 h-8 rounded-full text-sm font-semibold border bg-white border-gray-300 text-gray-700">ملصق</button>
         <Tool k="place" label="موقع" on={!!open.place || !!place.trim()} />
         <button type="button" onClick={() => { setPollOn(!pollOn); }} className={`px-3 h-8 rounded-full text-sm font-semibold border ${pollOn ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-white border-gray-300 text-gray-700'}`}>استطلاع</button>
-        {quotes.length > 0 && <Tool k="quote" label="اقتباس" on={!!open.quote || !!quoteId} />}
-        {quotes.length > 0 && <Tool k="repost" label="إعادة نشر 🔁" on={!!open.repost || !!repostId} />}
+        {quotes.length > 0 && <Tool k="repost" label="إعادة نشر / اقتباس 🔁" on={!!open.repost || !!repostId} />}
         <Tool k="thread" label="سلسلة Rêz" on={!!open.thread || parts.length > 0} />
       </div>
 
@@ -189,26 +188,21 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         </div>
       )}
 
-      {quotes.length > 0 && (open.quote || !!quoteId) && (
-        <div className="p-3 bg-gray-50 border border-gray-100 rounded-xl">
-          <Field label="اقتباس منشور من حساب رسمي آخر">
-            <select className={inputCls} value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
-              <option value="">بدون اقتباس</option>
-              {quotes.map((q) => <option key={q.id} value={String(q.id)}>{q.author_handle} — {String(q.content_ku).slice(0, 50)}</option>)}
-            </select>
-          </Field>
-        </div>
-      )}
-
       {quotes.length > 0 && (open.repost || !!repostId) && (
         <div className="p-3 bg-gray-50 border border-gray-100 rounded-xl space-y-2">
-          <Field label="إعادة نشر منشور من حساب رسمي آخر (Ji nû ve biweşîne)">
-            <select className={inputCls} value={repostId} onChange={(e) => { setRepostId(e.target.value); if (e.target.value) setQuoteId(''); }}>
+          <Field label="منشور من حساب رسمي آخر (Ji nû ve biweşîne)">
+            <select className={inputCls} value={repostId} onChange={(e) => setRepostId(e.target.value)}>
               <option value="">بدون إعادة نشر</option>
               {quotes.map((q) => <option key={q.id} value={String(q.id)}>{q.author_handle} — {stripSong(String(q.content_ku)).slice(0, 50)}</option>)}
             </select>
           </Field>
-          {repostId && <p className="text-xs text-gray-500">سيُنشر المنشور كما هو (مع صوره) وتحته 🔁 واسم الحساب الأصلي. نص الصندوق أعلاه وأدوات الصور لن تُستخدم.</p>}
+          {repostId && (
+            <p className="text-xs text-gray-500">
+              {text.trim()
+                ? 'اقتباس: سيُنشر تعليقك (نص الصندوق أعلاه) وتحته المنشور الأصلي مقتبَساً.'
+                : 'إعادة نشر: سيُنشر المنشور كما هو (مع صوره) وتحته 🔁 واسم الحساب الأصلي. اكتب نصاً في الصندوق أعلاه إن أردت أن يصير اقتباساً بتعليقك.'}
+            </p>
+          )}
         </div>
       )}
 
@@ -235,7 +229,7 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
       )}
 
       <Btn kind="primary" disabled={busy || (!text.trim() && !repostId) || parts.some((p) => !p.text.trim())} onClick={send}>
-        {busy ? 'جارٍ النشر…' : repostId ? `إعادة نشر من ${String(acc.username).replace(/^@+/, '')}` : parts.length ? `نشر السلسلة (${total} منشورات)` : `نشر من ${String(acc.username).replace(/^@+/, '')}`}
+        {busy ? 'جارٍ النشر…' : repostId ? `${text.trim() ? 'اقتباس' : 'إعادة نشر'} من ${String(acc.username).replace(/^@+/, '')}` : parts.length ? `نشر السلسلة (${total} منشورات)` : `نشر من ${String(acc.username).replace(/^@+/, '')}`}
       </Btn>
     </div>
   );
