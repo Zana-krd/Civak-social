@@ -120,6 +120,9 @@ const DEFAULT_PREFS: Prefs = {
 // one-time "what's new" popup: bump WHATS_NEW_ID to show it again after the next release
 const WHATS_NEW_ID = '2026-12-12';
 const WHATS_NEW_RELEASE = Date.parse('2026-12-12T19:30:00Z'); // accounts created after this already see the new things
+// one-time popup for a single new feature (song / video search); accounts created after FEAT_RELEASE already know it
+const FEAT_ID = '2026-12-23-song';
+const FEAT_RELEASE = Date.parse('2026-12-23T19:30:00Z');
 const WHATS_NEW_ITEMS: { icon: string; t: string; b: string }[] = [
   { icon: 'alphabet', t: 'wn1T', b: 'wn1B' },
   { icon: 'newpost', t: 'wn2T', b: 'wn2B' },
@@ -644,6 +647,19 @@ const t = {
     wnTitle: 'Nûjenî li Rûpelê',
     wnSub: 'Me çend tiştên nû zêde kirin',
     wnOk: 'Baş e',
+    ftTitle: 'Stranekê bi lêgerîna navê wê zêde bike',
+    ftSub: 'Taybetmendiyeke nû li Rûpelê',
+    ftS1: 'Îkona vîdyoyê bitikîne',
+    ftC1: 'Di qutiya nivîsandina postê de îkona vîdyoyê bitikîne.',
+    ftS2: 'Navê stranê binivîse',
+    ftC2: 'Navê stranê binivîse, an lînkekê bixe. Encam li jêr xuya dibin.',
+    ftS3: 'Berî weşandinê guhdarî bike',
+    ftC3: 'Bi tikandina bişkoka zer, stran lê dide.',
+    ftS4: 'Biweşîne',
+    ftC4: 'Piştî weşandinê, stran wekî vîdyoyê di postê de lê dide.',
+    ftNote: 'Lînkên TikTok, Instagram, Facebook û YouTube jî dixebitin.',
+    ftNext: 'Pêş',
+    ftBack: 'Paş',
     wn1T: 'Alfabeya xwe hilbijêre',
     wn1B: 'Di Mîhengan de hilbijêre ku nivîs bi Latînî an bi Erebî xuya bibin.',
     wn2T: 'Postên xweşiktir',
@@ -1159,6 +1175,19 @@ const t = {
     wnTitle: 'نوێکارییەکان لە رووپەل',
     wnSub: 'چەند شتێکی نوێمان زیاد کرد',
     wnOk: 'باشە',
+    ftTitle: 'گۆرانییەک بە گەڕانی ناوەکەی زیاد بکە',
+    ftSub: 'تایبەتمەندییەکی نوێ لە رووپەل',
+    ftS1: 'لەسەر ئایکۆنی ڤیدیۆ دابگرە',
+    ftC1: 'لە بەشی نووسینی بابەت، ئایکۆنی ڤیدیۆ دابگرە.',
+    ftS2: 'ناوی گۆرانییەکە بنووسە',
+    ftC2: 'ناوی گۆرانییەکە بنووسە یان لینکێک دابنێ. ئەنجامەکان لە خوارەوە دەردەکەون.',
+    ftS3: 'پێش بڵاوکردنەوە گوێی لێ بگرە',
+    ftC3: 'بە دابگرتنی دوگمەی زەرد، گۆرانییەکە دەست پێ دەکات.',
+    ftS4: 'بڵاوی بکەرەوە',
+    ftC4: 'دوای بڵاوکردنەوە، گۆرانییەکە وەک ڤیدیۆ لەناو بابەتەکەدا کار دەکات.',
+    ftNote: 'لینکی TikTok، Instagram، Facebook و YouTube یش کار دەکەن.',
+    ftNext: 'دواتر',
+    ftBack: 'پێشوو',
     wn1T: 'ئەلفوبێی خۆت هەڵبژێرە',
     wn1B: 'لە ڕێکخستنەکان هەڵیبژێرە نووسینەکان بە لاتینی یان بە عەرەبی پیشان بدرێن.',
     wn2T: 'پۆستی جوانتر',
@@ -2505,6 +2534,30 @@ const [likedPostIds, setLikedPostIds] = useState<number[]>([]);
   const [flSort, setFlSort] = useState<'new' | 'old'>('new');
   const [flTimes, setFlTimes] = useState<Record<string, number>>({});
   const [wnOpen, setWnOpen] = useState(false);
+  const [featOpen, setFeatOpen] = useState(false);
+  const [featStep, setFeatStep] = useState(0);
+  const closeFeat = () => {
+    setFeatOpen(false);
+    try { localStorage.setItem('rupel_feat_seen_' + String(user?.id || ''), FEAT_ID); } catch {}
+    try { supabase.auth.updateUser({ data: { feat_seen: FEAT_ID } }); } catch {}
+  };
+  useEffect(() => {
+    if (!user?.id) return;
+    let seen = '';
+    try { seen = localStorage.getItem('rupel_feat_seen_' + String(user.id)) || ''; } catch {}
+    if (seen === FEAT_ID) return;
+    if ((user as any).user_metadata?.feat_seen === FEAT_ID) {
+      try { localStorage.setItem('rupel_feat_seen_' + String(user.id), FEAT_ID); } catch {}
+      return;
+    }
+    const created = Date.parse(String(user.created_at || ''));
+    if (created && created > FEAT_RELEASE) {
+      try { localStorage.setItem('rupel_feat_seen_' + String(user.id), FEAT_ID); } catch {}
+      return;
+    }
+    const t = setTimeout(() => setFeatOpen(true), 3200);
+    return () => clearTimeout(t);
+  }, [user?.id]);
   const closeWhatsNew = () => {
     setWnOpen(false);
     try { localStorage.setItem('rupel_wn_seen_' + String(user?.id || ''), WHATS_NEW_ID); } catch {}
@@ -7924,6 +7977,45 @@ aria-label={dict.searchPlaceholder}
             <button type="button" onClick={closeWhatsNew} className="mt-3 w-full rounded-full bg-amber-600 text-white text-sm font-semibold py-2.5 hover:bg-amber-500 transition">
               {dict.wnOk}
             </button>
+          </div>
+        </div>
+      )}
+
+      {featOpen && !wnOpen && user && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[70]" onClick={closeFeat}>
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-sm shadow-2xl relative max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={closeFeat} className="absolute top-4 end-4 text-gray-400 hover:text-white" aria-label="Close">
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-lg font-bold text-amber-400 pe-8 leading-snug" dir="auto">{dict.ftTitle}</h2>
+            <p className="text-xs text-gray-400 mb-3" dir="auto">{dict.ftSub}</p>
+            <div className="rounded-xl overflow-hidden bg-gray-950 border border-gray-800">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img key={featStep} src={`/whatsnew/song-${featStep + 1}.webp`} alt="" width={840} height={525} className="w-full h-auto block" />
+            </div>
+            <div className="flex gap-3 mt-3">
+              <span className="w-8 h-8 rounded-full bg-amber-900/60 text-amber-400 text-sm font-bold flex items-center justify-center shrink-0">{featStep + 1}</span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-gray-100 leading-snug" dir="auto">{(dict as any)['ftS' + (featStep + 1)]}</p>
+                <p className="text-xs text-gray-400 leading-relaxed mt-0.5" dir="auto">{(dict as any)['ftC' + (featStep + 1)]}</p>
+              </div>
+            </div>
+            {featStep === 3 && <p className="text-[11px] text-gray-500 mt-2" dir="auto">{dict.ftNote}</p>}
+            <div className="flex justify-center gap-1.5 mt-3">
+              {[0, 1, 2, 3].map((i) => (
+                <span key={i} className={`h-1.5 rounded-full transition-all ${i === featStep ? 'w-5 bg-amber-400' : 'w-1.5 bg-gray-700'}`} />
+              ))}
+            </div>
+            <div className="flex gap-2 mt-3">
+              {featStep > 0 && (
+                <button type="button" onClick={() => setFeatStep(featStep - 1)} className="flex-1 rounded-full border border-gray-700 text-gray-200 text-sm font-semibold py-2.5 hover:bg-gray-800 transition">
+                  {dict.ftBack}
+                </button>
+              )}
+              <button type="button" onClick={() => (featStep < 3 ? setFeatStep(featStep + 1) : closeFeat())} className="flex-[2] rounded-full bg-amber-600 text-white text-sm font-semibold py-2.5 hover:bg-amber-500 transition">
+                {featStep < 3 ? dict.ftNext : dict.wnOk}
+              </button>
+            </div>
           </div>
         </div>
       )}
