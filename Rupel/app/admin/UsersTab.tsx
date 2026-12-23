@@ -5,6 +5,7 @@ import { Badge, Btn, Card, Field, fmtDate, inputCls } from './ui';
 import AccountsCard from './AccountsCard';
 import DeleteReasonsCard from './DeleteReasonsCard';
 import ReactivationCard from './ReactivationCard';
+import LevelProgressCard from './LevelProgressCard';
 import { logAdmin } from '../../lib/adminLog';
 
 type Client = { platform: string; os: string; device: string; browser: string; pwa: boolean; lang: string; last: string };
@@ -286,6 +287,7 @@ export default function UsersTab() {
           )}
         </div>
       )}
+      <LevelProgressCard />
       {kind === 'unconfirmed' && (() => {
         const un = rows.filter((r) => kindOf(r) === 'unconfirmed');
         const counts = { critical: un.filter((r) => bucketOf(r) === 'critical').length, soon: un.filter((r) => bucketOf(r) === 'soon').length, safe: un.filter((r) => bucketOf(r) === 'safe').length };
