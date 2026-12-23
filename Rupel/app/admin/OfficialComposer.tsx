@@ -2,12 +2,12 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Btn, Field, inputCls } from './ui';
-import { SongResults, songToken, makeRef, type PickedSong } from '../SongParts';
+import { SongResults, songToken, makeRef, stripSong, mediaTokensOf, type PickedSong } from '../SongParts';
 import { StickerPicker } from '../StickerParts';
 import { stickerToken } from '../../lib/stickers';
 
 type Acc = { id: string; username: string; full_name: string };
-type QP = { id: string; author_handle: string; content_ku: string };
+type QP = { id: string; author_handle: string; content_ku: string; image_url?: string | null; image_urls?: string[] | null };
 type Part = { text: string; file: File | null };
 
 const newUuid = () =>
@@ -39,6 +39,7 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
   const [parts, setParts] = useState<Part[]>([]);
   const [quotes, setQuotes] = useState<QP[]>([]);
   const [quoteId, setQuoteId] = useState('');
+  const [repostId, setRepostId] = useState('');
   const [vidIn, setVidIn] = useState('');
   const [song, setSong] = useState<PickedSong | null>(null);
   const [songPlay, setSongPlay] = useState(false);
@@ -50,8 +51,8 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
 
   useEffect(() => {
     if (!otherIds.length) return;
-    supabase.from('posts').select('id,author_handle,content_ku').in('user_id', otherIds)
-      .order('created_at', { ascending: false }).limit(10)
+    supabase.from('posts').select('id,author_handle,content_ku,image_url,image_urls').in('user_id', otherIds)
+      .order('created_at', { ascending: false }).limit(20)
       .then((r) => { if (!r.error && Array.isArray(r.data)) setQuotes(r.data as any); });
   }, [otherIds]);
 
@@ -59,7 +60,15 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
     setBusy(true); setError('');
     try {
       let content = text.trim();
-      const q = quotes.find((x) => String(x.id) === quoteId);
+      const rp = quotes.find((x) => String(x.id) === repostId);
+      if (rp) {
+        const raw = String(rp.content_ku || '');
+        const body = stripSong(raw);
+        const handle = '@' + String(rp.author_handle).replace(/^@+/, '');
+        const media = mediaTokensOf(raw);
+        content = (`${body}\n\n🔁 ${handle}` + (media.length ? '\n' + media.join('\n') : '')).slice(0, 2000);
+      }
+      const q = rp ? undefined : quotes.find((x) => String(x.id) === quoteId);
       if (q) {
         const body = String(q.content_ku || '').replace(/[❝❞“”]/g, '').trim().slice(0, 500);
         content = `${content} ❝${body} @${String(q.author_handle).replace(/^@+/, '')} ❞`.trim();
@@ -68,7 +77,12 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
       if (vurl) content = (content + '\n' + vurl).trim();
       if (song) content = (content + '\n' + songToken(makeRef(song.src, song.id, song.s, song.e))).trim();
       const imgs: string[] = [];
-      for (const f of files.slice(0, 4)) imgs.push(await upload(f, acc.id));
+      if (rp) {
+        const src = Array.isArray(rp.image_urls) && rp.image_urls.length ? rp.image_urls : rp.image_url ? [rp.image_url] : [];
+        imgs.push(...src.slice(0, 4));
+      } else {
+        for (const f of files.slice(0, 4)) imgs.push(await upload(f, acc.id));
+      }
       const o = opts.map((x) => x.trim()).filter(Boolean);
       const poll = pollOn && o.length >= 2 ? { options: o.slice(0, 4), ends_at: new Date(Date.now() + days * 86400000).toISOString() } : null;
       const thread = parts.length ? newUuid() : null;
@@ -84,7 +98,7 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         });
         if (r.error) throw r.error;
       }
-      setText(''); setFiles([]); setPlace(''); setPollOn(false); setOpts(['', '']); setParts([]); setQuoteId(''); setOpen({}); setVidIn(''); setSong(null); setSongPlay(false);
+      setText(''); setFiles([]); setPlace(''); setPollOn(false); setOpts(['', '']); setParts([]); setQuoteId(''); setRepostId(''); setOpen({}); setVidIn(''); setSong(null); setSongPlay(false);
       onDone('تم النشر.');
     } catch (e: any) {
       setError(String(e?.message || e));
@@ -111,6 +125,7 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         <Tool k="place" label="موقع" on={!!open.place || !!place.trim()} />
         <button type="button" onClick={() => { setPollOn(!pollOn); }} className={`px-3 h-8 rounded-full text-sm font-semibold border ${pollOn ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-white border-gray-300 text-gray-700'}`}>استطلاع</button>
         {quotes.length > 0 && <Tool k="quote" label="اقتباس" on={!!open.quote || !!quoteId} />}
+        {quotes.length > 0 && <Tool k="repost" label="إعادة نشر 🔁" on={!!open.repost || !!repostId} />}
         <Tool k="thread" label="سلسلة Rêz" on={!!open.thread || parts.length > 0} />
       </div>
 
@@ -185,6 +200,18 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         </div>
       )}
 
+      {quotes.length > 0 && (open.repost || !!repostId) && (
+        <div className="p-3 bg-gray-50 border border-gray-100 rounded-xl space-y-2">
+          <Field label="إعادة نشر منشور من حساب رسمي آخر (Ji nû ve biweşîne)">
+            <select className={inputCls} value={repostId} onChange={(e) => { setRepostId(e.target.value); if (e.target.value) setQuoteId(''); }}>
+              <option value="">بدون إعادة نشر</option>
+              {quotes.map((q) => <option key={q.id} value={String(q.id)}>{q.author_handle} — {stripSong(String(q.content_ku)).slice(0, 50)}</option>)}
+            </select>
+          </Field>
+          {repostId && <p className="text-xs text-gray-500">سيُنشر المنشور كما هو (مع صوره) وتحته 🔁 واسم الحساب الأصلي. نص الصندوق أعلاه وأدوات الصور لن تُستخدم.</p>}
+        </div>
+      )}
+
       {(open.thread || parts.length > 0) && (
         <div className="space-y-2 p-3 bg-gray-50 border border-gray-100 rounded-xl">
           <b className="block text-sm text-gray-700">سلسلة Rêz: أجزاء تتبع المنشور الأول{total ? ` (${total} منشورات)` : ''}</b>
@@ -207,8 +234,8 @@ export default function OfficialComposer({ acc, otherIds, onDone }: { acc: Acc; 
         />
       )}
 
-      <Btn kind="primary" disabled={busy || !text.trim() || parts.some((p) => !p.text.trim())} onClick={send}>
-        {busy ? 'جارٍ النشر…' : parts.length ? `نشر السلسلة (${total} منشورات)` : `نشر من ${String(acc.username).replace(/^@+/, '')}`}
+      <Btn kind="primary" disabled={busy || (!text.trim() && !repostId) || parts.some((p) => !p.text.trim())} onClick={send}>
+        {busy ? 'جارٍ النشر…' : repostId ? `إعادة نشر من ${String(acc.username).replace(/^@+/, '')}` : parts.length ? `نشر السلسلة (${total} منشورات)` : `نشر من ${String(acc.username).replace(/^@+/, '')}`}
       </Btn>
     </div>
   );
