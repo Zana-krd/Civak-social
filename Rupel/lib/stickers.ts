@@ -135,7 +135,7 @@ export const STICKER_PACKS: StickerPack[] = [
 const KNOWN = new Set(STICKER_PACKS.flatMap((p) => p.items.map(([k]) => p.id + '/' + k)));
 const CAPS = new Map(STICKER_PACKS.flatMap((p) => p.items.map(([k, c]) => [p.id + '/' + k, c] as [string, string])));
 export const stickerToken = (pack: string, key: string) => `[[stk:${pack}/${key}]]`;
-export const stickerUrl = (pack: string, key: string) => `/stickers/${pack}/${key}.webp`;
+export const stickerUrl = (pack: string, key: string) => `/stickers/${pack}/${key}.webp?v=2`;
 export const stickerCaption = (pack: string, key: string) => CAPS.get(pack + '/' + key) || '';
 export const STK_SPLIT_RE = /(\[\[stk:[a-z0-9]+\/[a-z0-9]+\]\])/g;
 export type StkPart = { t: 'text'; v: string } | { t: 'stk'; pack: string; key: string };
